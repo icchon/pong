@@ -1,6 +1,6 @@
 # setup
 ```
-make setup
+make env
 ```
 で各ディレクトリにある .env.exampleが.envにコピーされるので必要な環境変数を入力（今はなし）
 
