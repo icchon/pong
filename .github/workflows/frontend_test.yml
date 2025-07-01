@@ -1,0 +1,29 @@
+name: Frontend Tests
+
+on:
+  push:
+    branches: [ main ]
+    paths: ['frontend/**']
+  pull_request:
+    branches: [ main ]
+    paths: ['frontend/**']
+  workflow_dispatch:  
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build test image
+        run: docker build -t frontend-test ./frontend
+
+      - name: Run tests
+        run: docker run --rm frontend-test npm run test:ci
+
+      - name: Check formatting
+        run: docker run --rm frontend-test npm run format:check
+
+      - name: Check linting  
+        run: docker run --rm frontend-test npm run lint:check

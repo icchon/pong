@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: ./backend/api
+      dockerfile: Dockerfile
+    container_name: api
+    volumes:
+      - ./backend/api:/api
+      - /api/node_modules
+      - /api/dist
+      - ./backend/api/db:/api/db
+    ports:
+      - "3100:3100"
+    env_file:
+      - ./backend/api/.env
+    networks:
+      - sqlite_network
+  
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    volumes:
+      - ./frontend:/app
+      - /app/dist
+      - /app/node_modules
+    ports:
+      - "8080:8080"
+    env_file:
+      - ./frontend/.env
+    depends_on:
+      - api
+  
+  sqlite3:
+    image: nouchka/sqlite3
+    container_name: sqlite3
+    volumes:
+      - ./backend/api/db:/db
+    working_dir: /db
+    profiles:
+      - tools
+    networks:
+      - sqlite_network
+
+  sqlitebrowser:
+    image: lscr.io/linuxserver/sqlitebrowser
+    container_name: sqlitebrowser
+    environment:
+      - PUID=1000
+      - PGID=1000
+    volumes:
+      - ./backend/api/db:/db
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    networks:
+      - sqlite_network
+  
+networks:
+  sqlite_network:
+    driver: bridge
+    name: sqlite_network
