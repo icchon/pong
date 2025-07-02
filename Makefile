@@ -1,4 +1,4 @@
-include .env
+-include .env
 
 ROOT_ENV := ./.env
 API_ENV := ./backend/api/.env
@@ -33,6 +33,6 @@ test:
 	cd frontend && npm ci && npm run test
 
 lint:
-	cd backend/api && npm ci npm run lint && npm run lint:check
-	cd frontend && npm ci npm run lint && npm run lint:check
+	cd backend/api && npm ci  && npm run lint && npm run lint:check
+	cd frontend && npm ci npm && run lint && npm run lint:check
 
