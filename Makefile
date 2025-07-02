@@ -1,4 +1,4 @@
-include .env
+-include .env
 
 ROOT_ENV := ./.env
 API_ENV := ./backend/api/.env
@@ -33,6 +33,15 @@ test:
 	cd frontend && npm ci && npm run test
 
 lint:
-	cd backend/api && npm ci npm run lint && npm run lint:check
-	cd frontend && npm ci npm run lint && npm run lint:check
+	cd backend/api && npm ci  && npm run lint && npm run lint:check
+	cd frontend && npm ci && npm run lint && npm run lint:check
 
+docker-clean:
+	docker-compose down --volumes --remove-orphans
+	docker-compose --profile tools down --volumes --remove-orphans
+	docker-compose --profile init down --volumes --remove-orphans
+
+fclean: clean docker-clean
+	docker system prune -f
+	docker volume prune -f
+	
