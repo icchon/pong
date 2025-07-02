@@ -8,6 +8,8 @@ ENV_FILES := $(ROOT_ENV) $(API_ENV) $(FRONT_ENV)
 
 all: 
 
+setup: env dbinit
+
 env:
 	for file in $(ENV_FILES); do \
    	if [ ! -f $$file ]; then \
