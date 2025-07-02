@@ -34,7 +34,7 @@ test:
 
 lint:
 	cd backend/api && npm ci  && npm run lint && npm run lint:check
-	cd frontend && npm ci npm && run lint && npm run lint:check
+	cd frontend && npm ci && npm run lint && npm run lint:check
 
 docker-clean:
 	docker-compose down --volumes --remove-orphans
