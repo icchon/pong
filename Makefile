@@ -26,6 +26,10 @@ format:
 	cd backend/api && npm ci && npm run format && npm run format:check
 	cd frontend && npm ci && npm run format && npm run format:check
 
+test:
+	cd backend/api && npm ci && npm run test
+	cd frontend && npm ci && npm run test
+
 lint:
 	cd backend/api && npm ci npm run lint && npm run lint:check
 	cd frontend && npm ci npm run lint && npm run lint:check
