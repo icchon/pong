@@ -11,7 +11,7 @@ app.register(require("@fastify/cors"), {
 	origin: true,
 });
 
-const db = new sqlite3.Database("./db/test.db", (err: Error | null) => {
+const db = new sqlite3.Database("../db/data/test.db", (err: Error | null) => {
 	if (err) {
 		console.error("データベース接続エラー:", err.message);
 	} else {
@@ -46,16 +46,13 @@ app.get(
 		_reply: FastifyReply,
 	): Promise<ApiResponse<User[]>> => {
 		return new Promise((resolve, reject) => {
-			db.all(
-				"SELECT * FROM test_table",
-				(err: Error | null, rows: User[]) => {
-					if (err) {
-						reject(err);
-					} else {
-						resolve({ users: rows });
-					}
-				},
-			);
+			db.all("SELECT * FROM user", (err: Error | null, rows: User[]) => {
+				if (err) {
+					reject(err);
+				} else {
+					resolve({ users: rows });
+				}
+			});
 		});
 	},
 );
