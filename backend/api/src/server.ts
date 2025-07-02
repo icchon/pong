@@ -46,16 +46,13 @@ app.get(
 		_reply: FastifyReply,
 	): Promise<ApiResponse<User[]>> => {
 		return new Promise((resolve, reject) => {
-			db.all(
-				"SELECT * FROM user",
-				(err: Error | null, rows: User[]) => {
-					if (err) {
-						reject(err);
-					} else {
-						resolve({ users: rows });
-					}
-				},
-			);
+			db.all("SELECT * FROM user", (err: Error | null, rows: User[]) => {
+				if (err) {
+					reject(err);
+				} else {
+					resolve({ users: rows });
+				}
+			});
 		});
 	},
 );
