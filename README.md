@@ -1,8 +1,9 @@
 # setup
 ```
-make env
+make setup
 ```
-で各ディレクトリにある .env.exampleが.envにコピーされるので必要な環境変数を入力（今はなし）
+* .env.exampleが.envにコピーされるので必要な環境変数を入力（今はなし）
+* databaseのschema作成　→　初期データ挿入
 
 # docker-compose
 apiサーバ、フロントエンドアプリサーバ、sqliteのGUIサーバの立ち上げ  
@@ -14,28 +15,17 @@ sqliteのCUIの立ち上げ
   docker-compose --profile tools run --rm sqlite3 sqlite3
   ```
 # Local環境のあれこれ
-frontend/　や　backend/api/　直下でやる
 * ## Test
   ```
-  npm run test
+  make test
   ```
 * ## format
-  format適用
   ```
-  npm run format
-  ```
-  formatチェック
-  ```
-  npm run format:check
+  make format
   ```
 * ## ESlint
-  ESlint適用
     ```
-    npm run lint
-    ```
-  ESlintチェック
-    ```
-    npm run lint:check
+    make lint
     ```
 
 # CI/CD

@@ -8,6 +8,8 @@ ENV_FILES := $(ROOT_ENV) $(API_ENV) $(FRONT_ENV)
 
 all: 
 
+setup: env dbinit
+
 env:
 	for file in $(ENV_FILES); do \
    	if [ ! -f $$file ]; then \
@@ -25,6 +27,10 @@ clean:
 format:
 	cd backend/api && npm ci && npm run format && npm run format:check
 	cd frontend && npm ci && npm run format && npm run format:check
+
+test:
+	cd backend/api && npm ci && npm run test
+	cd frontend && npm ci && npm run test
 
 lint:
 	cd backend/api && npm ci npm run lint && npm run lint:check
