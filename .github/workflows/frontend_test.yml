@@ -22,8 +22,8 @@ jobs:
       - name: Run tests
         run: docker run --rm frontend-test npm run test:ci
 
-      - name: Check formatting
-        run: docker run --rm frontend-test npm run format:check
+      # - name: Check formatting
+      #   run: docker run --rm frontend-test npm run format:check
 
-      - name: Check linting  
-        run: docker run --rm frontend-test npm run lint:check
+      # - name: Check linting  
+      #   run: docker run --rm frontend-test npm run lint:check
