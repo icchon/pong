@@ -23,7 +23,7 @@ dbinit: clean
 frontinit: 
 	docker-compose -f docker-compose-prod.yml --profile init run --rm frontend_init
 
-prod: dbinit frontinit
+prod: frontinit
 	docker-compose -f docker-compose-prod.yml up -d
 
 dbcui:
