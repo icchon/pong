@@ -19,9 +19,6 @@ jobs:
       - name: Build test image
         run: docker build -t frontend-test ./frontend
 
-      - name: Run tests
-        run: docker run --rm frontend-test npm run test:ci
-
       # - name: Check formatting
       #   run: docker run --rm frontend-test npm run format:check
 

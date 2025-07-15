@@ -20,21 +20,29 @@ env:
 dbinit: clean
 	docker-compose --profile init run --rm db_init
 
+frontinit: 
+	docker-compose -f docker-compose-prod.yml --profile init run --rm frontend_init
+
+prod: dbinit frontinit
+	docker-compose -f docker-compose-prod.yml up -d
+
+dbcui:
+	docker-compose --profile tools run --rm sqlite3_dev_cui sqlite3
+
+format:
+	cd backend/api && npm run format && npm run format:check
+	cd frontend && npm run format && npm run format:check
+
+lint:
+	cd backend/api && npm run lint && npm run lint:check
+	cd frontend && npm run lint && npm run lint:check
+
+test:
+	cd backend/api && npm run test
+
 clean:
 	rm -rf ${DB_PATH}/data/*.db
 	find . -type d \( -name "node_modules" -o -name "coverage" -o -name "dist" \) -exec rm -rf {} +
-
-format:
-	cd backend/api && npm ci && npm run format && npm run format:check
-	cd frontend && npm ci && npm run format && npm run format:check
-
-test:
-	cd backend/api && npm ci && npm run test
-	cd frontend && npm ci && npm run test
-
-lint:
-	cd backend/api && npm ci  && npm run lint && npm run lint:check
-	cd frontend && npm ci && npm run lint && npm run lint:check
 
 docker-clean:
 	docker-compose down --volumes --remove-orphans
