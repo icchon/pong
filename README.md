@@ -8,6 +8,7 @@ make setup
 docker-compose up -d
 ```
 - 開発用dockerコンテナが立ち上がる
+- 下記構成図以外にも開発用のDBコンテナ GUI(port: 3000)と CUI が使用可能
 
 ![alt text](docs/images/transcendence_dev.drawio.png)
 
