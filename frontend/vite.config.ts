@@ -7,7 +7,12 @@ export default defineConfig({
     port: 8080,           
     host: true,
     strictPort: true,
-    open: true
+    open: true,
+    hmr: {
+        host: 'localhost',
+        port: 8080,
+        clientPort: 80,
+    }
   },
   build: {
     outDir: 'dist',
