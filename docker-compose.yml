@@ -1,6 +1,19 @@
 version: '3.8'
 
 services:
+  nginx:
+    image: nginx:alpine
+    container_name: nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.dev.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - api
+      - front_dev_server
+    networks:
+      - transcendence_network
+
   api:
     build:
       context: ./backend/api
@@ -11,39 +24,37 @@ services:
       - /api/node_modules
       - /api/dist
       - ${DB_PATH}:/db
-    ports:
-      - "3100:3100"
     env_file:
       - ./backend/api/.env
     networks:
-      - sqlite_network
+      - transcendence_network
   
-  frontend:
+  front_dev_server:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
-    container_name: frontend
+      dockerfile: Dockerfile.dev
+    container_name: front_dev_server
     volumes:
       - ./frontend:/app
       - /app/dist
       - /app/node_modules
-    ports:
-      - "8080:8080"
     env_file:
       - ./frontend/.env
     depends_on:
       - api
+    networks:
+      - transcendence_network
   
-  sqlite3:
+  sqlite3_dev_cui:
     image: nouchka/sqlite3
-    container_name: sqlite3
+    container_name: sqlite3_dev_cui
     volumes:
       - ${DB_PATH}:/db
     working_dir: /db/data
     profiles:
       - tools
     networks:
-      - sqlite_network
+      - transcendence_network
 
   sqlitebrowser:
     image: lscr.io/linuxserver/sqlitebrowser
@@ -57,7 +68,7 @@ services:
       - "3000:3000"
     restart: unless-stopped
     networks:
-      - sqlite_network
+      - transcendence_network
   
   db_init:
     image: alpine:latest
@@ -73,8 +84,10 @@ services:
       "
     profiles:
       - init
+    networks:
+      - transcendence_network
 
 networks:
-  sqlite_network:
+  transcendence_network:
     driver: bridge
-    name: sqlite_network
+    name: transcendence_network
