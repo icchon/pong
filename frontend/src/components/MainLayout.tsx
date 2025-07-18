@@ -1,4 +1,8 @@
+import { useContext } from "react";
 import { Outlet } from "react-router-dom";
+import { AuthContext } from '../context';
+import { FriendList } from "./FriendList"; // Import FriendList
+
 
 const LeftSidebar = () => {
     return (
@@ -9,9 +13,24 @@ const LeftSidebar = () => {
 };
 
 const RightSidebar = () => {
+    const auth = useContext(AuthContext);
+
+    // サンプルフレンドリスト
+    const friends = ["いっちょん", "ゆった", "きたごうです", "oshuhei", "シュッ"];
+
     return (
         <div className="right-sidebar">
             <h2>Right Sidebar</h2>
+            {auth?.isAuthenticated ? (
+                <>
+                    {/* TODO: ニックネームが設定されたらそれを表示する */}
+                    <p>おす！ {auth.user?.nickname}!</p>
+                    {/* TODO: フレンドリストをAPIから取得する処理を追加 */}
+                    <FriendList title="Friends" friends={friends} />
+                </>
+            ) : (
+                <p>ログインしてね</p>
+            )}
         </div>
     );
 };

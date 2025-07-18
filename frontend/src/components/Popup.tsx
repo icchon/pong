@@ -1,3 +1,5 @@
+import { ReactNode } from 'react';
+
 type PopupButton = {
   label: string
   onClick: () => void
@@ -8,9 +10,10 @@ type PopupProps = {
   message?: string
   onClose: () => void
   buttons?: PopupButton[]
+  children?: ReactNode;
 }
 
-export function Popup({ title, message, onClose, buttons }: PopupProps) {
+export function Popup({ title, message, onClose, buttons, children }: PopupProps) {
   return (
     <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-gray-200 p-4 shadow-lg rounded-md">
       <div className="flex justify-between items-center mb-4">
@@ -23,6 +26,8 @@ export function Popup({ title, message, onClose, buttons }: PopupProps) {
           {message}
         </div>
       )}
+
+      {children} {/* children をレンダリングする */}
 
       {buttons && buttons.length > 0 && (
         <div className="space-y-2">
