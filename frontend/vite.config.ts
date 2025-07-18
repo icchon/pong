@@ -12,7 +12,7 @@ export default defineConfig({
     hmr: {
         host: 'localhost',
         port: 8080,
-        clientPort: 80,
+        clientPort: 8080,
     }
   },
   build: {
