@@ -3,7 +3,7 @@ import { Popup } from "./Popup";
 
 type GoogleLoginPopupProps = {
 	onClose: () => void;
-	onLoginSuccess: () => void;
+	onLoginSuccess: () => void;//認証が成功した場合の処理をここに書く
 };
 
 export function GoogleLoginPopup({
@@ -12,7 +12,7 @@ export function GoogleLoginPopup({
 }: GoogleLoginPopupProps) {
 	const handleCredentialResponse = (response: any) => {
 		console.log("JWT:", response.credential);
-		// サーバー送信処理を書く
+		// サーバー送信処理(バリデーション含む)を書く
 		// デコードして表示はいらない
 		onLoginSuccess();
 	};
