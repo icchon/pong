@@ -1,6 +1,6 @@
-import { Routes, Route, Link } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 import "./App.css";
-import Home from "./pages/Home";
+import Home from "./pages/Top";
 import OnlineMain from "./pages/OnlineMain";
 import Duel from "./pages/Duel";
 import { MainLayout } from "./components/MainLayout";

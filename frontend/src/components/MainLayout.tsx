@@ -41,8 +41,8 @@ export const MainLayout = () => {
             <aside className="bg-blue-200 w-64">
                 <LeftSidebar />
             </aside>
-            <main className="bg-pink-200 flex-1 p-4">
-                <h1>Main Content Area</h1>
+            <main className="bg-pink-200 flex-1">
+                <p>Main Content Area</p>
                 <Outlet />
             </main>
             <aside className="bg-green-200 w-64">

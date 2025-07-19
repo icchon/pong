@@ -1,107 +1,91 @@
-import { useState, useContext, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { AuthContext } from '../context';
-import { NicknamePopup } from '../components/NicknamePopup';
-import { MenuButton } from '../components/MenuButton';
-import { Title } from '../components/Title';
-import { Popup } from '../components/Popup';
+import { useState, useContext, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { AuthContext } from "../context";
+import { NicknamePopup } from "../components/popups/NicknamePopup";
+import { TournamentJoinPopup } from "../components/popups/TournamentJoinPopup";
+import { MenuButton } from "../components/MenuButton";
+import { Title } from "../components/Title";
+import { DuelJoinPopup } from "../components/popups/DuelJoinPopup";
 
 const OnlineMain = () => {
-    const auth = useContext(AuthContext);
-    const navigate = useNavigate();
-    const [showNicknamePopup, setShowNicknamePopup] = useState(false);
-    const [showDuelPopup, setShowDuelPopup] = useState(false);
-    const [showTournamentPopup, setShowTournamentPopup] = useState(false);
+	const auth = useContext(AuthContext);
+	const navigate = useNavigate();
 
-    // 認証されていない場合はホームにリダイレクト
-    useEffect(() => {
-        if (!auth?.isAuthenticated) {
-            navigate('/');
-        }
-    }, [auth?.isAuthenticated, navigate]);
+	const [nicknamePopup, setNicknamePopup] = useState(false);
+	const [duelPopup, setDuelPopup] = useState(false);
+	const [tournamentPopup, setTournamentPopup] = useState(false);
 
-    useEffect(() => {
-        if (auth?.isAuthenticated && (!auth.user || auth.user.nickname === '')) {
-            setShowNicknamePopup(true);
-        }
-    }, [auth?.isAuthenticated, auth?.user]);
+	// 認証されていない場合はホームにリダイレクト
+	useEffect(() => {
+		if (!auth?.isAuthenticated) {
+			navigate("/");
+		}
+	}, [auth?.isAuthenticated, navigate]);
 
-    const handleSaveNickname = (nickname: string) => {
-        // TODO: ニックネームをバックエンドに保存する処理
-        console.log('Saving nickname:', nickname);
-        if (auth?.user) {
-            auth.user.nickname = nickname; // 仮でAuthContextのuserオブジェクトを更新
-        }
-        setShowNicknamePopup(false);
-    };
+	// ニックネームが設定されていない場合はポップアップを表示
+	useEffect(() => {
+		if (
+			auth?.isAuthenticated &&
+			(!auth.user || auth.user.nickname === "")
+		) {
+			setNicknamePopup(true);
+		}
+	}, [auth?.isAuthenticated, auth?.user]);
 
+	const handleSaveNickname = (nickname: string) => {
+		// TODO: ニックネームをバックエンドに保存する処理
+		console.log("Saving nickname:", nickname);
+		if (auth?.user) {
+			auth.user.nickname = nickname; // 仮でAuthContextのuserオブジェクトを更新
+		}
+		setNicknamePopup(false);
+	};
 
+	const handleDuelClick = () => {
+		setDuelPopup(true);
+	};
 
-    const handleDuelClick = () => {
-        setShowDuelPopup(true);
-    };
+	const handleCloseDuelPopup = () => {
+		setDuelPopup(false);
+	};
 
-    const handleCloseDuelPopup = () => {
-        setShowDuelPopup(false);
-    };
+	const handleTournamentClick = () => {
+		setTournamentPopup(true);
+	};
 
-    const handleTournamentClick = () => {
-        setShowTournamentPopup(true);
-    };
+	const handleCloseTournamentPopup = () => {
+		setTournamentPopup(false);
+	};
 
-    const handleCloseTournamentPopup = () => {
-        setShowTournamentPopup(false);
-    };
+	return (
+		<div className="flex flex-col justify-center items-center h-screen">
+			<Title text="超越Pong" />
+			<div className="flex flex-col space-y-4 mt-8">
+				<MenuButton text="1on1" onClick={handleDuelClick} />
+				<MenuButton
+					text="トーナメント"
+					onClick={handleTournamentClick}
+				/>
+			</div>
 
-    return (
-        <div className="flex flex-col justify-center items-center h-screen">
-            <Title text="超越Pong"/>
-            <div className="flex flex-col space-y-4 mt-8">
-                <MenuButton text="1on1" onClick={handleDuelClick}/>
-                <MenuButton text="トーナメント" onClick={handleTournamentClick}/>
-            </div>
+			{nicknamePopup && (
+				<NicknamePopup
+					onClose={() => setNicknamePopup(false)}
+					onSave={handleSaveNickname}
+				/>
+			)}
 
-            {showNicknamePopup && (
-                <NicknamePopup
-                    onClose={() => setShowNicknamePopup(false)}
-                    onSave={handleSaveNickname}
-                />
-            )}
+			{duelPopup && (
+                <DuelJoinPopup
+					onClose={handleCloseDuelPopup}
+				/>
+			)}
 
-            {showDuelPopup && (
-                <Popup
-                    title="1on1対戦"
-                    message="ランダムマッチかカスタムマッチを選択してください"
-                    onClose={handleCloseDuelPopup}
-                    buttons={[
-                        {
-                            label: "ランダムマッチ", onClick: () => { navigate('/duel/'); }
-                        },
-                        {
-                            label: "カスタムマッチ", onClick: () => { navigate('/duel/'); }
-                        }
-                    ]}
-                />
-            )}
-
-            {showTournamentPopup && (
-                <Popup
-                    title="トーナメント"
-                    message="トーナメントの詳細を選択してください"
-                    onClose={handleCloseTournamentPopup}
-                    buttons={[
-                        {
-                            label: "カスタムマッチ参加", onClick: () => { navigate('/tournament/'); }
-                        },
-                        {
-                            label: "カスタムマッチ作成", onClick: () => { navigate('/tournament/'); }
-                        }
-                    ]}
-                
-                />
-            )}
-        </div>
-    );
+			{tournamentPopup && (
+				<TournamentJoinPopup onClose={handleCloseTournamentPopup} />
+			)}
+		</div>
+	);
 };
 
 export default OnlineMain;
