@@ -38,14 +38,14 @@ const RightSidebar = () => {
 export const MainLayout = () => {
     return (
         <div className = "flex">
-            <aside className="bg-blue-200 w-64">
+            <aside className="bg-blue-200 flex-2 w-64">
                 <LeftSidebar />
             </aside>
-            <main className="bg-pink-200 flex-1">
+            <main className="bg-pink-200 flex-4">
                 <p>Main Content Area</p>
                 <Outlet />
             </main>
-            <aside className="bg-green-200 w-64">
+            <aside className="bg-green-200 flex-2 w-64">
                 <RightSidebar />
             </aside>
         </div>
