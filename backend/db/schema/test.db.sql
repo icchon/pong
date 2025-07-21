@@ -5,7 +5,7 @@ BEGIN TRANSACTION;
 /*
     ユーザーに関するテーブル
     - users: ユーザーの基本情報
-    - user_auth: ユーザー認証情報
+        - user_auth: ユーザー認証情報
 */
 
 CREATE TABLE IF NOT EXISTS "users" (
