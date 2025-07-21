@@ -27,7 +27,7 @@ prod: frontinit
 	docker-compose -f docker-compose-prod.yml up -d
 
 dbcui:
-	docker-compose --profile tools run --rm sqlite3_dev_cui sqlite3
+	docker-compose --profile tools run --rm sqlite3_dev_cui test.db
 
 format:
 	cd backend/api && npm run format && npm run format:check
