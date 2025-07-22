@@ -19,7 +19,6 @@ frontend/src
 ├── type // フロント依存の型定義
 └── pages // 各ページに対応するトップレベルのコンポーネント
 
-
 backend
 ├── api
 │   ├── src
@@ -34,6 +33,9 @@ backend
     ├── data // sqliteの保存先
     ├── scripts // 初期化スクリプト
     └── schema // データベーススキーマ
+
+shared
+└── types // front/backendで共通の型定義
 ```
 
 # 開発環境
