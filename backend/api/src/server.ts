@@ -4,12 +4,16 @@ import fastify, {
 	FastifyReply,
 } from "fastify";
 import sqlite3 from "sqlite3";
+import authRoutes from "./routes/googleauth";
 
 const app: FastifyInstance = fastify();
 
 app.register(require("@fastify/cors"), {
 	origin: true,
+	methods: ['POST', 'OPTIONS']
 });
+
+app.register(authRoutes);
 
 const db = new sqlite3.Database("../db/data/test.db", (err: Error | null) => {
 	if (err) {
