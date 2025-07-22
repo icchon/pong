@@ -27,6 +27,7 @@ backend
 │   │   │   ├── oauth
 │   │   │   ├── duel
 │   │   │   ├── tournament
+│   │   │   ├── game-common
 │   │   │   └── users
 │   │   └── server.ts // サーバーセットアップ
 └── db
