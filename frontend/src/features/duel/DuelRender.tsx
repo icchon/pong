@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { DuelGameFinishPopup } from "../popups/DuelGameFinishPopup";
+import { DuelGameFinishPopup } from "./DuelGameFinishPopup";
 
 const GAME_WIDTH = 600;
 const PADDLE_HEIGHT = 15;

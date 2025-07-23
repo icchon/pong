@@ -2,7 +2,7 @@ import { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { Title } from "../components/atoms/Title";
 import { Button } from "../components/atoms/Button";
-import { GoogleLoginPopup } from "../components/popups/GoogleLoginPopup";
+import { GoogleLoginPopup } from "../features/oauth/GoogleLoginPopup";
 import { AuthContext } from "../context";
 
 const Home = () => {

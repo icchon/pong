@@ -1,7 +1,7 @@
 import React from "react";
-import { GameConfig } from "../GameConfig";
+import { GameConfig } from "../game-common/GameConfig";
 import { AuthContext } from "../../context";
-import { Title } from "../atoms/Title";
+import { Title } from "../../components/atoms/Title";
 
 interface DuelLobbyProps {
 	setRenderState: (state: "lobby" | "playing") => void; // 親コンポーネントの状態を更新する関数

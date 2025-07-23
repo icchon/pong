@@ -1,7 +1,7 @@
-import { Popup } from "./Popup";
+import { Popup } from "../../components/organisms/Popup";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CustomMatchJoinPopup } from "./CustomMatchJoinPopup"; 
+import { CustomMatchJoinPopup } from "../../features/game-common/CustomMatchJoinPopup"; 
 
 type DuelJoinPopupProps = {
 	onClose: () => void;

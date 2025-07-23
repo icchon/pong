@@ -1,11 +1,11 @@
 import { useState, useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context";
-import { NicknamePopup } from "../components/popups/NicknamePopup";
-import { TournamentJoinPopup } from "../components/popups/TournamentJoinPopup";
+import { NicknamePopup } from "../features/online-menu/NicknamePopup";
+import { TournamentJoinPopup } from "../features/tournament/TournamentJoinPopup";
 import { Button } from "../components/atoms/Button";
 import { Title } from "../components/atoms/Title";
-import { DuelJoinPopup } from "../components/popups/DuelJoinPopup";
+import { DuelJoinPopup } from "../features/duel/DuelJoinPopup";
 
 const OnlineMain = () => {
 	const auth = useContext(AuthContext);

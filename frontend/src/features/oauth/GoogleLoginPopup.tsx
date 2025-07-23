@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Popup } from "./Popup";
+import { Popup } from "../../components/organisms/Popup";
 
 type GoogleLoginPopupProps = {
 	onClose: () => void;
