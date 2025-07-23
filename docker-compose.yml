@@ -19,6 +19,8 @@ services:
       context: ./backend/api
       dockerfile: Dockerfile
     container_name: api
+    ports:
+      - "3100:3100"
     volumes:
       - ./backend/api:/api
       - /api/node_modules
