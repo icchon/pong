@@ -1,9 +1,11 @@
 import { useEffect } from "react";
 import { Popup } from "../../components/organisms/Popup";
+const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
 
 type GoogleLoginPopupProps = {
 	onClose: () => void;
-	onLoginSuccess: () => void;//認証が成功した場合の処理をここに書く
+	// onLoginSuccess: () => void;//認証が成功した場合の処理をここに書く
+	onLoginSuccess: (opts: { needsNickname: boolean }) => void;
 };
 
 export function GoogleLoginPopup({
@@ -11,10 +13,31 @@ export function GoogleLoginPopup({
 	onLoginSuccess,
 }: GoogleLoginPopupProps) {
 	const handleCredentialResponse = (response: any) => {
-		console.log("JWT:", response.credential);
-		// サーバー送信処理(バリデーション含む)を書く
-		// デコードして表示はいらない
-		onLoginSuccess();
+		// console.log("JWT:", response.credential);
+		// サーバーにJWTを送る
+		fetch("http://localhost:3100/auth/google", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+			},
+			body: JSON.stringify({ token: response.credential }),
+		})
+			.then((res) => {
+				if (!res.ok) throw new Error(`HTTP ${res.status}`);
+				return res.json();
+			})
+			.then((data) => {
+				console.log("認証が成功した", data);
+
+				// サーバーは { needsNickname: true/false } を返す想定
+				onLoginSuccess({ needsNickname: data.needsNickname });
+			})
+			.catch((err) => {
+				console.error("サーバー送信エラー", err);
+				// エラー時は閉じる or 別処理
+				onClose();
+			});	
+		// onLoginSuccess();
 	};
 
 	useEffect(() => {
@@ -24,7 +47,7 @@ export function GoogleLoginPopup({
 
 				window.google.accounts.id.initialize({
 					client_id:
-						"863504859834-8m56edm2hp610escrt456aij42uqpbct.apps.googleusercontent.com",
+						clientId,
 					callback: handleCredentialResponse,
 				});
 

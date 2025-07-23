@@ -17,11 +17,11 @@ CREATE TABLE IF NOT EXISTS "users" (
 
     -- ON DELETE CASCADE 対応するusersのレコードが削除されると、user_authのレコードも削除される
 CREATE TABLE IF NOT EXISTS "user_auth" (
-    "auth_id" VARCHAR(255) PRIMARY KEY,
+    "auth_id"  INTEGER PRIMARY KEY AUTOINCREMENT,
     "user_id" INTEGER NOT NULL,
     "auth_type" VARCHAR(50) NOT NULL, 
     "identifier" VARCHAR(255) NOT NULL,
-    "credentials" VARCHAR(255) NOT NULL,
+    "credentials" VARCHAR(255),
     "created_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
     "updated_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
     FOREIGN KEY("user_id") REFERENCES "users"("user_id") ON DELETE CASCADE
