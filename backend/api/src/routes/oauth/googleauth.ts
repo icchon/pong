@@ -2,8 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { OAuth2Client } from 'google-auth-library';
 import { Database } from "sqlite3";
 
-const CLIENT_ID =
-  '863504859834-8m56edm2hp610escrt456aij42uqpbct.apps.googleusercontent.com';
+const CLIENT_ID = process.env.GOOGLE_CLIENT_ID as string;
 
 const client = new OAuth2Client(CLIENT_ID);
 
@@ -40,14 +39,8 @@ export default async function authRoutes(fastify: FastifyInstance) {
       const picture = payload.picture;
 
       // DB検索コールバック関数
-      const user_id = await findUserByGoogleId(googleId);
-      // 同じテーブル内のuser_idでみる
-      if (user_id) {
-        reply.send({ user_id });
-      } else {
-        reply.send({ user_id });
-        // user_auth tableに新しい認証
-      }
+      const user_name = await find_createUserByGoogleId(googleId);
+      reply.send({ user_name: user_name })
     } catch (err) {
       console.error('Token verification error', err);
       reply.status(401).send({ error: 'Invalid token' });
@@ -55,31 +48,53 @@ export default async function authRoutes(fastify: FastifyInstance) {
   });
 }
 
-// user_auth tableに新しい認証
-
-INSERT INTO user_auth (column1, column2) VALUES (value1, value2)
-ON CONFLICT(target_column) DO NOTHING;
-
-// DB検索
-async function findUserByGoogleId(googleID:string): Promise<{ nickname?: string } | null> {
+async function find_createUserByGoogleId(googleID: string): Promise<string | null> {
   return new Promise((resolve, reject) => {
+    // まず user_auth で検索
+    // DB内のレコードの中身を読み込んで、そのレコードのデータを返す
     db.get(
-      // identifierがない場合、user_authをmerge insert sort
-      "INSERT INTO user_auth (identifier, user_id) VALUES (?, ?)",
-      [googleID, ]
-      "ON CONFLICT(identifier) DO NOTHING",
-      "SELECT user_id FROM user_auth WHERE identifier = ?",
+      `SELECT u.user_id, u.name
+       FROM user_auth ua
+       JOIN users u ON ua.user_id = u.user_id
+       WHERE ua.identifier = ?`,
       [googleID],
-      (err, row) => {
+      (err, row: {user_id: number, name: string} | undefined) => {
         if (err) {
-          reject(err);
+          return reject(err);
+        }
+
+        if (row) {
+          // ユーザーが見つかった場合
+          resolve(row.user_id.toString());
         } else {
-          resolve(row || null);
+          // 見つからない場合は新規作成
+          db.run(
+            `INSERT INTO users (name) VALUES (NULL)`,
+            function (err) {
+              if (err) {
+                return reject(err);
+              }
+              const newUserId = this.lastID;
+              // DBに書き込むだけでデータは返さず、INSERTした件数とlastIDだけthisにセット
+              db.run(
+                `INSERT INTO user_auth (user_id, auth_type, identifier, credentials)
+                 VALUES ( ?, 'google', ?, '')`,
+                [newUserId, googleID],
+                (err) => {
+                  if (err) {
+                    return reject(err);
+                  }
+                  resolve(null);
+                }
+              );
+            }
+          );
         }
       }
     );
   });
 }
+
 
 
 // DBにニックネームを新規登録するエンドポイント

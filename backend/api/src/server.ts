@@ -4,7 +4,7 @@ import fastify, {
 	FastifyReply,
 } from "fastify";
 import sqlite3 from "sqlite3";
-import authRoutes from "./routes/googleauth";
+import authRoutes from "./routes/oauth/googleauth";
 
 const app: FastifyInstance = fastify();
 

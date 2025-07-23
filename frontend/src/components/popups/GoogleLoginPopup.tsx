@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Popup } from "./Popup";
+const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
 
 type GoogleLoginPopupProps = {
 	onClose: () => void;
@@ -12,7 +13,7 @@ export function GoogleLoginPopup({
 	onLoginSuccess,
 }: GoogleLoginPopupProps) {
 	const handleCredentialResponse = (response: any) => {
-		console.log("JWT:", response.credential);
+		// console.log("JWT:", response.credential);
 		// サーバーにJWTを送る
 		fetch("http://localhost:3100/auth/google", {
 			method: "POST",
@@ -26,7 +27,7 @@ export function GoogleLoginPopup({
 				return res.json();
 			})
 			.then((data) => {
-				console.log("サーバーのレスポンス", data);
+				console.log("認証が成功した", data);
 
 				// サーバーは { needsNickname: true/false } を返す想定
 				onLoginSuccess({ needsNickname: data.needsNickname });
@@ -46,7 +47,7 @@ export function GoogleLoginPopup({
 
 				window.google.accounts.id.initialize({
 					client_id:
-						"863504859834-8m56edm2hp610escrt456aij42uqpbct.apps.googleusercontent.com",
+						clientId,
 					callback: handleCredentialResponse,
 				});
 
