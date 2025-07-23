@@ -4,7 +4,7 @@ import { AuthContext } from "../context";
 import { NicknamePopup } from "../components/popups/NicknamePopup";
 import { TournamentJoinPopup } from "../components/popups/TournamentJoinPopup";
 import { MenuButton } from "../components/MenuButton";
-import { Title } from "../components/Title";
+import { Title } from "../components/atoms/Title";
 import { DuelJoinPopup } from "../components/popups/DuelJoinPopup";
 
 const OnlineMain = () => {

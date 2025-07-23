@@ -1,7 +1,7 @@
 import React from "react";
 import { GameConfig } from "../GameConfig";
 import { AuthContext } from "../../context";
-import { Title } from "../Title";
+import { Title } from "../atoms/Title";
 
 interface TournamentLobbyProps {
     setRenderState: (state: "lobby" | "playing") => void; // 親コンポーネントの状態を更新する関数

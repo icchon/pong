@@ -1,9 +1,10 @@
 import { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
-import { Title } from "../components/Title";
+import { Title } from "../components/atoms/Title";
 import { MenuButton } from "../components/MenuButton";
 import { GoogleLoginPopup } from "../components/popups/GoogleLoginPopup";
 import { AuthContext } from "../context";
+import { UserProfile } from "../components/organisms/UserProfile";
 
 const Home = () => {
 	const navigate = useNavigate();
@@ -26,7 +27,7 @@ const Home = () => {
 
 	return (
 		<div className="flex flex-col justify-center items-center h-screen">
-			<Title text="超越Pong" />
+			<Title text="超越Pong" variant="primary" />
 			<div className="flex flex-col space-y-4 mt-8">
 				<MenuButton
 					text="ローカル対戦"
