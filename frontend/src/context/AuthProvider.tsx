@@ -12,8 +12,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         // google OAuthの実装
         setIsAuthenticated(true);
         // 実際にはOAuthのレスポンスからemailを取得し、dbに追加、idを振り分ける
+
         // 仮のユーザーデータ
         setUser({ id: 1, nickname: "", email: "test@example.com", statsUrl: "" });
+        // 仮のフレンドリスト
+        setFriends([
+            { id: 2, nickname: "いっちょん", statsUrl: "" },
+            { id: 3, nickname: "湯っちょむ", statsUrl: "" }, 
+            { id: 4, nickname: "きたごウ", statsUrl: "" },
+            { id: 5, nickname: "oshuhei", statsUrl: "" },
+            { id: 6, nickname: "シュッ", statsUrl: "" },
+            { id: 7, nickname: "タイミーさん", statsUrl: "" },
+        ]);
     };
 
     const logout = () => {

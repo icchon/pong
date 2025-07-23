@@ -16,10 +16,6 @@ const LeftSidebar = () => {
 const RightSidebar = () => {
     const auth = useContext(AuthContext);
 
-    // サンプルフレンドリスト
-    // const friends = [{ name: "いっちょん" }, { name: "ゆった" }, { name: "きたごうです" }, { name: "oshuhei" }, { name: "シュッ" }];
-
-
     return (
         <div className="right-sidebar">
             <h2>Right Sidebar</h2>
