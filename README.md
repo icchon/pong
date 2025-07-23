@@ -7,8 +7,10 @@ frontend/src
 ├── api // バックエンドとの通信api
 ├── assets // 画像などの静的アセット
 ├── components // 再利用可能なUIコンポーネント
-│   ├── button
-│   └── popups
+│   ├── atoms // 基礎コンポーネント ボタン、インプット等
+│   ├── molecules // atomsから構成される部品
+│   ├── organisms // ページの一部を構成する共通コンポーネント
+│   └── MainLayout.tsx
 ├── context // 状態管理
 ├── features // 機能ごとの実装
 │   ├── oauth
