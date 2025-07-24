@@ -4,7 +4,7 @@ import fastify, {
 	FastifyReply,
 } from "fastify";
 import sqlite3 from "sqlite3";
-import authRoutes from "./routes/oauth/googleauth";
+import authRoutes from "./googleauth";
 
 const app: FastifyInstance = fastify();
 
@@ -15,7 +15,7 @@ app.register(require("@fastify/cors"), {
 
 app.register(authRoutes);
 
-const db = new sqlite3.Database("../db/data/test.db", (err: Error | null) => {
+const db = new sqlite3.Database("./db/data/test.db", (err: Error | null) => {
 	if (err) {
 		console.error("データベース接続エラー:", err.message);
 	} else {

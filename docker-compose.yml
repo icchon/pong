@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   nginx:
     image: nginx:alpine
@@ -16,18 +14,18 @@ services:
 
   api:
     build:
-      context: ./backend/api
+      context: ./backend/
       dockerfile: Dockerfile
     container_name: api
     ports:
       - "3100:3100"
     volumes:
-      - ./backend/api:/api
+      - ./backend/:/api
       - /api/node_modules
       - /api/dist
       - ${DB_PATH}:/db
     env_file:
-      - ./backend/api/.env
+      - ./backend/.env
     networks:
       - transcendence_network
   

@@ -6,7 +6,7 @@ const CLIENT_ID = process.env.GOOGLE_CLIENT_ID as string;
 
 const client = new OAuth2Client(CLIENT_ID);
 
-const db = new Database("../../db/data/test.db");
+const db = new Database("./db/data/test.db");
 
 export default async function authRoutes(fastify: FastifyInstance) {
   // JWTの受取・Googleの署名検証・subがDBにいるか確認するエンドポイント
