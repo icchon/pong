@@ -1,11 +1,11 @@
 import { useState, useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context";
-import { NicknamePopup } from "../components/popups/NicknamePopup";
-import { TournamentJoinPopup } from "../components/popups/TournamentJoinPopup";
-import { MenuButton } from "../components/MenuButton";
-import { Title } from "../components/Title";
-import { DuelJoinPopup } from "../components/popups/DuelJoinPopup";
+import { NicknamePopup } from "../features/online-menu/NicknamePopup";
+import { TournamentJoinPopup } from "../features/tournament/TournamentJoinPopup";
+import { Button } from "../components/atoms/Button";
+import { Title } from "../components/atoms/Title";
+import { DuelJoinPopup } from "../features/duel/DuelJoinPopup";
 
 const OnlineMain = () => {
 	const auth = useContext(AuthContext);
@@ -61,8 +61,8 @@ const OnlineMain = () => {
 		<div className="flex flex-col justify-center items-center h-screen">
 			<Title text="超越Pong" />
 			<div className="flex flex-col space-y-4 mt-8">
-				<MenuButton text="1on1" onClick={handleDuelClick} />
-				<MenuButton
+				<Button text="1on1" onClick={handleDuelClick} />
+				<Button
 					text="トーナメント"
 					onClick={handleTournamentClick}
 				/>

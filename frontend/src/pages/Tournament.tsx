@@ -1,8 +1,8 @@
 import { useState, useEffect, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context";
-import { TournamentLobby } from "../components/rooms/TournamentLobby";
-import { TournamentRender } from "../components/rooms/TournamentRender";
+import { TournamentLobby } from "../features/tournament/TournamentLobby";
+import { TournamentRender } from "../features/tournament/TournamentRender";
 
 const Tournament = () => {
 	const navigate = useNavigate();

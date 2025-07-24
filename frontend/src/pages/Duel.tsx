@@ -1,8 +1,8 @@
 import { useState, useEffect, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context";
-import { DuelLobby } from "../components/rooms/DuelLobby";
-import { DuelRender } from "../components/rooms/DuelRender";
+import { DuelLobby } from "../features/duel/DuelLobby";
+import { DuelRender } from "../features/duel/DuelRender";
 
 const Duel = () => {
 	const navigate = useNavigate();

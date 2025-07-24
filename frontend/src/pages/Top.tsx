@@ -1,8 +1,8 @@
 import { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
-import { Title } from "../components/Title";
-import { MenuButton } from "../components/MenuButton";
-import { GoogleLoginPopup } from "../components/popups/GoogleLoginPopup";
+import { Title } from "../components/atoms/Title";
+import { Button } from "../components/atoms/Button";
+import { GoogleLoginPopup } from "../features/oauth/GoogleLoginPopup";
 import { AuthContext } from "../context";
 
 const Home = () => {
@@ -26,13 +26,13 @@ const Home = () => {
 
 	return (
 		<div className="flex flex-col justify-center items-center h-screen">
-			<Title text="超越Pong" />
+			<Title text="超越Pong" variant="primary" />
 			<div className="flex flex-col space-y-4 mt-8">
-				<MenuButton
+				<Button
 					text="ローカル対戦"
 					onClick={() => alert("ローカル対戦未対応です")}
 				/>
-				<MenuButton
+				<Button
 					text="オンライン対戦"
 					onClick={handleOnlineMatchClick}
 				/>

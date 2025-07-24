@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
-import { DuelGameFinishPopup } from "../popups/DuelGameFinishPopup";
+import { useState, useEffect, useCallback } from "react";
+import { DuelGameFinishPopup } from "./DuelGameFinishPopup";
 
 const GAME_WIDTH = 600;
 const PADDLE_HEIGHT = 15;
@@ -8,7 +7,6 @@ const PADDLE_WIDTH = 100;
 const BALL_SIZE = 15;
 
 export const DuelRender = () => {
-    const navigate = useNavigate();
     const [gameHeight, setGameHeight] = useState(window.innerHeight);
     // ボールの位置
     const [ballPosition, setBallPosition] = useState<{ x: number, y: number }>({ x: GAME_WIDTH / 2 - BALL_SIZE / 2, y: gameHeight / 2 - BALL_SIZE / 2 });
