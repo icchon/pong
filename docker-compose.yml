@@ -11,6 +11,7 @@ services:
       - front_dev_server
     networks:
       - transcendence_network
+    restart: unless-stopped
 
   api:
     build:

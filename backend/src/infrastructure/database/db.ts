@@ -1,7 +1,6 @@
-import sqlite3 from "sqlite3";
-
+const Database = require("better-sqlite3");
 const dbpath = "../../../db/data/test.db";
 
-export const db = new sqlite3.Database(dbpath);
+export const db = new Database(dbpath);
 
 console.log("Connected to the database at", dbpath);

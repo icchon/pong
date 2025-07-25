@@ -8,7 +8,7 @@ import { FindOrCreateUserDTO } from "./dto/FindOrCreateUserFromOAuth.dto";
  * @returns ユーザー情報
  * @throws ユーザーが存在しない場合は新規作成される
  */
-export class FindOrCreateUserUseCase {
+export class FindOrCreateUser {
     constructor(private userRepository: IUserRepository) {}
 
     async execute(dto: FindOrCreateUserDTO): Promise<User> {
