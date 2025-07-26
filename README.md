@@ -37,9 +37,24 @@ backend
     ├── scripts // 初期化スクリプト
     └── schema // データベーススキーマ
 
-shared
-└── types // front/backendで共通の型定義
+backend/src
+├── __tests__ 
+├── app.ts # アプリケーション全体のエントリーポイント。依存性の注入(DI)
+├── application # アプリケーション層: ドメイン層のロジックを使い、具体的なユースケースを実装する
+│   ├── services # アプリケーション固有のサービス
+│   └── usecases # システムのユースケース（利用例）を定義する
+├── domain # ドメイン層: システムのコアとなるビジネスルールとエンティティを定義。他のどの層にも依存しない
+│   ├── entities # ビジネスルールをカプセル化
+│   └── repositories # Repositoryのインターフェース
+├── infrastructure # インフラストラクチャ層: DB、外部API、Webフレームワークなど具体的な技術を実装
+│   ├── database # データベース関連の実装
+│   ├── externalApi # 外部APIとの連携に関する実装
+│   └── web # FastifyなどWebサーバーの具体的な設定と起動
+└── presentation # ユーザーとのインターフェース。主にHTTPリクエストの受付とレスポンスの返却
+    ├── controllers
+    └── routes
 ```
+
 
 # 開発環境
 ```
