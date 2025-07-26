@@ -1,7 +1,6 @@
 export interface AuthServiceOutputDTO {
     provider: "google"; // | "github" | "42";
     identifier: string;
-    nickname: string; // desplay name
+    displayName: string; // display name
     // avatarUrl: string | null;
 }
-    

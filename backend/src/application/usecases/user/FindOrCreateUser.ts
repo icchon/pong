@@ -1,5 +1,5 @@
 import { User } from "../../../domain/entities/User";
-import { IUserRepository } from "../../../domain/repositories/IUserRepositories";
+import { IUserRepository } from "../../../domain/repositories/IUserRepository";
 import { FindOrCreateUserDTO } from "./dto/FindOrCreateUserFromOAuth.dto";
 
 /**
@@ -12,11 +12,14 @@ export class FindOrCreateUser {
     constructor(private userRepository: IUserRepository) {}
 
     async execute(dto: FindOrCreateUserDTO): Promise<User> {
+        console.log("Executing FindOrCreateUser with DTO:", dto);
         const existUser = await this.userRepository.findByIdentifier(dto.identifier);
+        console.log("Existing user found:", existUser);
         if (existUser) {
             return existUser;
         }
         const newUser = new User(null, dto.identifier, dto.nickname);
+        console.log("Creating new user:", newUser);
         return this.userRepository.create(newUser);
     }
 }

@@ -1,5 +1,5 @@
 import { User } from "../../../domain/entities/User";
-import { IUserRepository } from "../../../domain/repositories/IUserRepositories";
+import { IUserRepository } from "../../../domain/repositories/IUserRepository";
 
 /**
  * ユーザー情報を更新する

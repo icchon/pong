@@ -1,4 +1,4 @@
-import { IUserRepository } from "../../../domain/repositories/IUserRepositories";
+import { IUserRepository } from "../../../domain/repositories/IUserRepository";
 import { User } from "../../../domain/entities/User";
 import { Database } from "better-sqlite3";
 import { db } from "../../database/db";
@@ -24,6 +24,9 @@ export class SqliteUserRepository implements IUserRepository {
     create(user: User): User {
         const stmt = this.db.prepare("INSERT INTO users (name) VALUES (@name)");
         const info = stmt.run({ name: user.name });
+        const userID = info.lastInsertRowid;
+        const authStmt = this.db.prepare("INSERT INTO user_auth (user_id, identifier, auth_type) VALUES (?, ?, ?)");
+        authStmt.run(userID, user.identifier, user.auth_type || "default");
         return new User(Number(info.lastInsertRowid), user.identifier, user.name);
     }
 
