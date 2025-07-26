@@ -1,7 +1,7 @@
 import { IAuthService, AuthProviderType } from "./IAuthService";
 import { IUserRepository } from "../../domain/repositories/IUserRepository";
 import { AuthServiceOutputDTO } from './dto/AuthServiceOutPut.dto';
-import { IAuthProvider } from "../../infrastructure/externalApi/IAuthProvider"; // u------n
+import { IAuthProvider } from "../../infrastructure/externalApi/IAuthProvider";
 import { FindOrCreateUserDTO } from "../usecases/user/dto/FindOrCreateUserFromOAuth.dto";
 import { FindOrCreateUser } from "../usecases/user/FindOrCreateUser";
 import { User } from "../../domain/entities/User";
@@ -23,7 +23,7 @@ export class AuthService implements IAuthService {
         }
 
         const userPayload: AuthServiceOutputDTO | null = await authProvider.verify(token);
-        
+
         const dto: FindOrCreateUserDTO = {
             identifier: userPayload?.identifier || "",
             nickname: userPayload?.displayName || "",

@@ -12,10 +12,9 @@ export class FindOrCreateUser {
     constructor(private userRepository: IUserRepository) {}
 
     async execute(dto: FindOrCreateUserDTO): Promise<User> {
-        console.log("Executing FindOrCreateUser with DTO:", dto);
         const existUser = await this.userRepository.findByIdentifier(dto.identifier);
-        console.log("Existing user found:", existUser);
         if (existUser) {
+            console.log("User already exists:", existUser);
             return existUser;
         }
         const newUser = new User(null, dto.identifier, dto.nickname);
