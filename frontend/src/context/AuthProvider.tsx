@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { AuthContext } from "./AuthContext";
 import type { User, Friend } from "./types";
+// import { }
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -12,9 +13,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         // google OAuthの実装
         setIsAuthenticated(true);
         // 実際にはOAuthのレスポンスからemailを取得し、dbに追加、idを振り分ける
-
+        
         // 仮のユーザーデータ
-        setUser({ id: 1, nickname: "", email: "test@example.com", statsUrl: "" });
+        console.log(user?.nickname);
+        setUser({ id: 1, nickname: "hi", email: "test@example.com", statsUrl: "" });
         // 仮のフレンドリスト
         setFriends([
             { id: 2, nickname: "いっちょん", statsUrl: "" },

@@ -1,6 +1,6 @@
 import { IAuthService, AuthProviderType } from "./IAuthService";
 import { IUserRepository } from "../../domain/repositories/IUserRepository";
-import { AuthServiceOutputDTO } from './dto/AuthServiceOutPut.dto';
+import { AuthServiceOutputDTO } from "./dto/AuthServiceOutPut.dto";
 import { IAuthProvider } from "../../infrastructure/externalApi/IAuthProvider";
 import { FindOrCreateUserDTO } from "../usecases/user/dto/FindOrCreateUserFromOAuth.dto";
 import { FindOrCreateUser } from "../usecases/user/FindOrCreateUser";

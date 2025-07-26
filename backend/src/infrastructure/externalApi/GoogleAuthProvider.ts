@@ -1,6 +1,6 @@
-import { OAuth2Client } from 'google-auth-library';
-import { IAuthProvider } from './IAuthProvider';
-import { AuthServiceOutputDTO } from '../../application/services/dto/AuthServiceOutPut.dto';
+import { OAuth2Client } from "google-auth-library";
+import { IAuthProvider } from "./IAuthProvider";
+import { AuthServiceOutputDTO } from "../../application/services/dto/AuthServiceOutPut.dto";
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 
@@ -22,7 +22,7 @@ export class GoogleAuthProvider implements IAuthProvider {
             return null;
         }
 
-        console.log('Google Payload:', payload);
+        console.log("Google Payload:", payload);
 
         return {
             provider: "google",

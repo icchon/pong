@@ -1,4 +1,4 @@
-import { AuthServiceOutputDTO } from './dto/AuthServiceOutPut.dto';
+import { AuthServiceOutputDTO } from "./dto/AuthServiceOutPut.dto";
 
 export type AuthProviderType = "google"; // | "github" | "42";
 // u------n wakaran
