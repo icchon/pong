@@ -1,4 +1,4 @@
-import { UserName } from "../atoms/UserName";
+import { UserName } from "./UserName";
 
 export const NameDisplay = (({name} : { name: string }) => { 
     return (

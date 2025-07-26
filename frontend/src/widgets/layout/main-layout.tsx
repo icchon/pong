@@ -1,8 +1,8 @@
 import { useContext } from "react";
 import { Outlet } from "react-router-dom";
-import { AuthContext } from '../context';
-import { FriendList } from "./organisms/FriendList.tsx"; // Import FriendList
-import { UserProfile } from "./organisms/UserProfile"; // Import UserProfile
+import { AuthContext } from "../../context/index";
+import { FriendList } from "../friend-list/index"; // Import FriendList
+import { UserProfile } from "../user-profile/index"; // Import UserProfile
 
 
 const LeftSidebar = () => {

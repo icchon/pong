@@ -1,9 +1,9 @@
 import { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
-import { Title } from "../components/atoms/Title";
-import { Button } from "../components/atoms/Button";
-import { GoogleLoginPopup } from "../features/oauth/GoogleLoginPopup";
-import { AuthContext } from "../context";
+import { Title } from "../../shared/ui/Title";
+import { Button } from "../../shared/ui/Button";
+import { GoogleLoginPopup } from "../../features/auth-by-google";
+import { AuthContext } from "../../context";
 
 const Home = () => {
 	const navigate = useNavigate();

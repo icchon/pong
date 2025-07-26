@@ -1,10 +1,10 @@
 import { Routes, Route } from "react-router-dom";
 import "./App.css";
-import Home from "./pages/Top";
-import OnlineMain from "./pages/OnlineMain";
-import Duel from "./pages/Duel";
-import { MainLayout } from "./components/MainLayout";
-import Tournament from "./pages/Tournament";
+import Home from "./pages/top/index";
+import OnlineMain from "./pages/online-main/index";
+import Duel from "./pages/duel/index";
+import { MainLayout } from "./widgets/layout/main-layout";
+import Tournament from "./pages/tournament/index";
 
 function App() {
 	return (

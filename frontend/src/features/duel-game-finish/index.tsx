@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Popup } from "../../components/organisms/Popup";
+import { Popup } from "../../shared/ui/Popup";
 
 export const DuelGameFinishPopup = () => {
     const navigate = useNavigate();

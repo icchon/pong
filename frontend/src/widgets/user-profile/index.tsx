@@ -1,4 +1,4 @@
-import { NameDisplay } from "../molecules/NameDisplay";
+import { NameDisplay } from "../../entities/user/ui/NameDisplay";
 
 export const UserProfile = ({name}: {name: string}) => {
     return (

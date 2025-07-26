@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { DuelGameFinishPopup } from "./DuelGameFinishPopup";
+import { DuelGameFinishPopup } from "../../duel-game-finish/index";
 
 const GAME_WIDTH = 600;
 const PADDLE_HEIGHT = 15;

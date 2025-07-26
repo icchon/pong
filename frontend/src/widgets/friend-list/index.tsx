@@ -1,4 +1,4 @@
-import { NameDisplay } from "../molecules/NameDisplay";
+import { NameDisplay } from "../../entities/user/ui/NameDisplay";
 import type { Friend } from "../../context/types";
 
 export const FriendList = ({ friends }: { friends: Friend[] }) => {

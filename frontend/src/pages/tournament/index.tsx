@@ -1,10 +1,10 @@
 import { useState, useEffect, useContext } from "react";
 import { useNavigate } from "react-router-dom";
-import { AuthContext } from "../context";
-import { DuelLobby } from "../features/duel/DuelLobby";
-import { DuelRender } from "../features/duel/DuelRender";
+import { AuthContext } from "../../context";
+import { TournamentLobby } from "../../features/tournament/TournamentLobby";
+import { TournamentRender } from "../../features/tournament/TournamentRender";
 
-const Duel = () => {
+const Tournament = () => {
 	const navigate = useNavigate();
 	const auth = useContext(AuthContext);
 	const [renderingState, setRenderState] = useState<"lobby" | "playing">(
@@ -19,21 +19,21 @@ const Duel = () => {
 	}, [auth?.isAuthenticated, navigate]);
 
 	// wsで受け取ったtypeに応じてレンダリング状態を更新
-	const duelRendering = () => {
+	const tournamentRendering = () => {
 		switch (renderingState) {
 			case "lobby":
-				return <DuelLobby setRenderState={setRenderState} />;
+				return <TournamentLobby setRenderState={setRenderState} />;
 			case "playing":
-				return <DuelRender />;
+				return <TournamentRender />;
 			default:
 				return null;
 		}
 	};
 	return (
 		<div className="flex flex-col justify-center items-center h-screen">
-			{duelRendering()}
+			{tournamentRendering()}
 		</div>
 	);
 };
 
-export default Duel;
+export default Tournament;

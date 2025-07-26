@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Popup } from "../../components/organisms/Popup";
+import { Popup } from "../../shared/ui/Popup";
 const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
 
 type GoogleLoginPopupProps = {
