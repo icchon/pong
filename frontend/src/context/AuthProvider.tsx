@@ -12,6 +12,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         // google OAuthの実装
         setIsAuthenticated(true);
         // 実際にはOAuthのレスポンスからemailを取得し、dbに追加、idを振り分ける
+        // この部分に処理は含めない
 
         // 仮のユーザーデータ
         setUser({ id: 1, nickname: "", email: "test@example.com", statsUrl: "" });
