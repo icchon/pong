@@ -1,25 +1,27 @@
 # ディレクトリ構成
 ```
 frontend/src
-├── App.css
-├── App.tsx // アプリケーションのルートコンポーネント
-├── main.tsx // アプリケーションのエントリーポイント
-├── api // バックエンドとの通信api
-├── assets // 画像などの静的アセット
-├── components // 再利用可能なUIコンポーネント
-│   ├── atoms // 基礎コンポーネント ボタン、インプット等
-│   ├── molecules // atomsから構成される部品
-│   ├── organisms // ページの一部を構成する共通コンポーネント
-│   └── MainLayout.tsx
-├── context // 状態管理
-├── features // 機能ごとの実装
-│   ├── oauth
-│   ├── duel
-│   ├── tournament
-│   ├── game-common
-│   └── online-menu
-├── type // フロント依存の型定義
-└── pages // 各ページに対応するトップレベルのコンポーネント
+├── app # アプリケーションのコア機能
+│   ├── index.ts # modelとuiの集約
+│   ├── model # データモデルと型定義
+│   └── ui # UIコンポーネント
+├── features # 機能ごとのコンポーネント
+│   ├── duel-game-finish # 1v1対戦終了時のポップアップ
+│   ├── join-duel-game # 1v1対戦への参加機能
+│   ├── online-menu # オンラインメニュー
+│   └── etc..
+├── pages # 各ページのコンポーネント
+│   ├── duel # 1v1対戦ページ
+│   ├── online-main # オンラインメニューのメインページ
+│   ├── top # トップページ
+│   └── tournament # トーナメントページ
+├── shared # 複数のコンポーネントで共有されるUIや機能
+│   └── ui # 共有UIコンポーネント
+├── widgets # 複数のコンポーネントを組み合わせた複合的なUI
+│   ├── friend-list # フレンドリスト
+│   ├── layout # 全体のレイアウト
+│   └── user-profile # ユーザープロフィール
+└── main.tsx # アプリケーションのエントリーポイント
 
 backend
 ├── api
