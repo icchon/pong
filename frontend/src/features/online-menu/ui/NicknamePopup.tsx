@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Popup } from "../../shared/ui/Popup";
+import { Popup } from "../../../shared/ui/Popup";
 
 type NicknamePopupProps = {
 	onClose: () => void;

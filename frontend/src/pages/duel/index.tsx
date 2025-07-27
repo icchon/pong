@@ -1,6 +1,6 @@
 import { useState, useEffect, useContext } from "react";
 import { useNavigate } from "react-router-dom";
-import { AuthContext } from "../../context";
+import { AuthContext } from "../../app/index";
 import { DuelLobby, DuelRender } from "../../features/duel-game/index";
 
 const Duel = () => {

@@ -1,7 +1,7 @@
 import React from "react";
-import { GameConfig } from "../game-common/GameConfig";
-import { AuthContext } from "../../context";
-import { Title } from "../../shared/ui/Title";
+import { GameConfig } from "../../../shared/ui/GameConfig";
+import { AuthContext } from "../../../app/index";
+import { Title } from "../../../shared/ui/Title";
 
 interface TournamentLobbyProps {
     setRenderState: (state: "lobby" | "playing") => void; // 親コンポーネントの状態を更新する関数

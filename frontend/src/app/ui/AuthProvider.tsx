@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { AuthContext } from "./AuthContext";
-import type { User, Friend } from "./types";
+import { AuthContext } from "../model/AuthContext";
+import type { User, Friend } from "../model/types";
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [isAuthenticated, setIsAuthenticated] = useState(false);

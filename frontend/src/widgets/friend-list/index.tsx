@@ -1,5 +1,5 @@
 import { NameDisplay } from "../../entities/user/ui/NameDisplay";
-import type { Friend } from "../../context/types";
+import type { Friend } from "../../app/model/types";
 
 export const FriendList = ({ friends }: { friends: Friend[] }) => {
 

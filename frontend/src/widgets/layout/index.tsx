@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import { Outlet } from "react-router-dom";
-import { AuthContext } from "../../context/index";
+import { AuthContext } from "../../app/index";
 import { FriendList } from "../friend-list/index"; // Import FriendList
 import { UserProfile } from "../user-profile/index"; // Import UserProfile
 
@@ -25,7 +25,7 @@ const RightSidebar = () => {
     );
 };
 
-export const MainLayout = () => {
+export const Layout = () => {
     return (
         <div className = "flex">
             <aside className="bg-blue-200 flex-2 w-64">

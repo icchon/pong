@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Popup } from "../../shared/ui/Popup";
+import { Popup } from "./Popup";
 
 type CustomMatchJoinPopupProps = {
     onClose: () => void;
