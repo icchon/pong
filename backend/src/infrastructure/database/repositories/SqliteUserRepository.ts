@@ -1,7 +1,6 @@
 import { IUserRepository } from "../../../domain/repositories/IUserRepository";
 import { User } from "../../../domain/entities/User";
 import { Database } from "better-sqlite3";
-import { db } from "../../database/db";
 
 type UserRow = {
     user_id: number;
@@ -17,7 +16,7 @@ type UserAuthRow = {
 export class SqliteUserRepository implements IUserRepository {
     private db: Database;
 
-    constructor() {
+    constructor(db: Database) {
         this.db = db;
     }
 

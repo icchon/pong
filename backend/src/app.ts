@@ -2,6 +2,7 @@
 import { createServer } from "./infrastructure/web/server";
 import { SqliteUserRepository } from "./infrastructure/database/repositories/SqliteUserRepository";
 import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvider";
+import { FastifyInstance } from "fastify";
 
 // application
 import { FindOrCreateUser } from "./application/usecases/user/FindOrCreateUser";
@@ -11,11 +12,14 @@ import { AuthService } from "./application/services/AuthService";
 import { UserController } from "./presentation/controllers/UserController";
 import { createUserRoutes } from "./presentation/routes/UserRoutes";
 
-import { FastifyInstance } from "fastify";
+const Database = require("better-sqlite3");
+const dbpath = "../db/data/test.db";
 
 async function main() {
     console.log("\nStarting server...");
-    const userRepository = new SqliteUserRepository();
+    const db = new Database(dbpath);
+
+    const userRepository = new SqliteUserRepository(db);
 
     const findOrCreateUser = new FindOrCreateUser(userRepository);
 
