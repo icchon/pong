@@ -15,13 +15,13 @@ services:
 
   api:
     build:
-      context: ./backend/
+      context: ./backend
       dockerfile: Dockerfile
     container_name: api
     ports:
       - "3100:3100"
     volumes:
-      - ./backend/:/api
+      - ./backend:/api
       - /api/node_modules
       - /api/dist
       - ${DB_PATH}:/db
