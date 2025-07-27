@@ -16,11 +16,11 @@ services:
 
   api:
     build:
-      context: ./backend/api
+      context: ./backend
       dockerfile: Dockerfile
     container_name: api
     volumes:
-      - ./backend/api:/api
+      - ./backend:/api
       - /api/node_modules
       - /api/dist
       - ${DB_PATH}:/db

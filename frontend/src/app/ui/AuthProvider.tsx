@@ -15,7 +15,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         // この部分に処理は含めない
 
         // 仮のユーザーデータ
-        setUser({ id: 1, nickname: "", email: "test@example.com", statsUrl: "" });
+        console.log(user?.nickname);
+        setUser({ id: 1, nickname: "hi", email: "test@example.com", statsUrl: "" });
         // 仮のフレンドリスト
         setFriends([
             { id: 2, nickname: "いっちょん", statsUrl: "" },

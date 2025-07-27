@@ -1,7 +1,7 @@
 -include .env
 
 ROOT_ENV := ./.env
-API_ENV := ./backend/api/.env
+API_ENV := ./backend/.env
 FRONT_ENV := ./frontend/.env
 
 ENV_FILES := $(ROOT_ENV) $(API_ENV) $(FRONT_ENV)
