@@ -64,7 +64,7 @@ export class SqliteUserRepository implements IUserRepository {
 
     saveAppToken(userId: number, appToken: string): void {
         this.db
-            .prepare("UPDATE user_auth SET credential = ? WHERE user_id = ?")
+            .prepare("UPDATE user_auth SET credentials = ? WHERE user_id = ?")
             .run(appToken, userId)
     }
 }

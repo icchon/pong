@@ -30,6 +30,7 @@ export function createServer(registerRoutes: RegisterRoutesCallback): FastifyIns
             expiresIn: "1d",
         },
     });
+
     // request.jwtVerify用の認証デコレータ
     server.decorate(
         "authenticate",
