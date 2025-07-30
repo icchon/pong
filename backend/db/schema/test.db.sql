@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS "user_auth" (
 
 CREATE TABLE IF NOT EXISTS "rooms" (
     "room_id" INTEGER PRIMARY KEY AUTOINCREMENT,
+    "game_type" VARCHAR(50) NOT NULL,
     "status" VARCHAR(50) NOT NULL,
     "owner_id" INTEGER NOT NULL,
     "game_setting_id" INTEGER NOT NULL,
@@ -61,7 +62,8 @@ CREATE TABLE IF NOT EXISTS "tournaments" (
     "created_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
     "updated_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
     "finished_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    FOREIGN KEY("winner_id") REFERENCES "users"("user_id") ON DELETE SET NULL
+    FOREIGN KEY("winner_id") REFERENCES "users"("user_id") ON DELETE SET NULL,
+    FOREIGN KEY ("tournament_id") REFERENCES "rooms"("room_id") ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS "tournament_matches" (
@@ -86,7 +88,8 @@ CREATE TABLE IF NOT EXISTS "tournament_participants" (
 CREATE TABLE IF NOT EXISTS "duels" (
     "duels_id" INTEGER PRIMARY KEY AUTOINCREMENT,
     "match_id" INTEGER NOT NULL,
-    FOREIGN KEY("match_id") REFERENCES "matches"("match_id") ON DELETE CASCADE
+    FOREIGN KEY("match_id") REFERENCES "matches"("match_id") ON DELETE CASCADE,
+    FOREIGN KEY("duels_id") REFERENCES "rooms"("room_id") ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS "matches" (
