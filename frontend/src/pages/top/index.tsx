@@ -2,7 +2,7 @@ import { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { Title } from "../../shared/ui/Title";
 import { Button } from "../../shared/ui/Button";
-import { GoogleLoginPopup } from "../../features/auth-by-google/ui/GoogleLoginPopup";
+import { GoogleLoginPopup, AuthByGoogle } from "../../features/auth-by-google";
 import { AuthContext } from "../../app/index";
 
 const Home = () => {
@@ -38,7 +38,7 @@ const Home = () => {
 				/>
 			</div>
 			{isLoginPopupOpen && (
-				<GoogleLoginPopup
+				<AuthByGoogle
 					onClose={() => setIsLoginPopupOpen(false)}
 					onLoginSuccess={handleLoginSuccess}
 				/>

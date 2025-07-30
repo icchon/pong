@@ -1,9 +1,12 @@
 import { useEffect } from "react";
 import { Popup } from "../../../shared/ui/Popup";
 
+const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
+
+
 type Props = {
     onClose: () => void;
-    onLoginSuccess: (opts: { needsNickname: boolean }) => void;
+    onLoginSuccess: (opts: { token: string; needsNickname: boolean }) => void;
 };
 
 export function GoogleLoginPopup({ onClose, onLoginSuccess }: Props) {
@@ -12,12 +15,15 @@ export function GoogleLoginPopup({ onClose, onLoginSuccess }: Props) {
             if (window.google) {
                 clearInterval(interval);
                 window.google.accounts.id.initialize({
-                    client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+                    client_id: clientId,
                     callback: (response: any) => {
-                        onLoginSuccess({ needsNickname: false/*仮*/});
+                        console.log("[GSI] credential:", response.credential);
+                        onLoginSuccess({ 
+                            token: response.credential,
+                            needsNickname: false/*仮*/});
                     },
                 });
-            window.google.accounts.id.renderButton(
+                window.google.accounts.id.renderButton(
                 document.getElementById("google-login-button")!,
                 { theme: "outline", size: "large" }
             );

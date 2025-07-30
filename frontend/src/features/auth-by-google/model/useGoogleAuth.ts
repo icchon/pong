@@ -7,10 +7,11 @@ export function useGoogleAuth() {
     const auth = useContext(AuthContext);
 
     async function login(token:string): Promise<AuthResult> {
+        console.log("[useGoogleAuth] sending to BE:");
         const res = await fetch("http://localhost:3100/auth/google", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringfy({ token }),
+            body: JSON.stringify({ token }),
         });
         if (!res.ok) throw new Error('HTTP ${res.status}');
         const data: AuthResult = await res.json();
@@ -19,5 +20,6 @@ export function useGoogleAuth() {
         // auth?.setUser(...);
         return data;
     }
+    console.log("JWT get", )
     return { login };
 }

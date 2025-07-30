@@ -1,6 +1,7 @@
 export { useGoogleAuth } from "./model/useGoogleAuth";
 export type { AuthResult } from "./model/types";
 export { AuthByGoogle } from "./ui/AuthByGoogleContainer";
+export { GoogleLoginPopup } from "./ui/GoogleLoginPopup";
 
 // import { useEffect, useContext } from "react";
 // import { Popup } from "../../shared/ui/Popup";

@@ -17,26 +17,33 @@ const dbpath = "../db/data/test.db";
 
 async function main() {
     console.log("\nStarting server...");
-    const db = new Database(dbpath);
 
+    // DB接続・リポジトリ
+    const db = new Database(dbpath);
     const userRepository = new SqliteUserRepository(db);
 
-    const findOrCreateUser = new FindOrCreateUser(userRepository);
-
+    // Fastifyサーバー立ち上げ
+    const server: FastifyInstance = createServer((fastify) => {
+        // 本来ルート登録だけここ
+    })
+    // AuthService生成
+    console.log("server.jwt is", server.jwt);
     const authService = new AuthService(
         userRepository,
-        {
-            google: new GoogleAuthProvider(),
-        },
+        { google: new GoogleAuthProvider() },
+        server.jwt
     );
 
+    // コントローラーとルート登録
+    const findOrCreateUser = new FindOrCreateUser(userRepository);
     const userController = new UserController(authService, findOrCreateUser);
+    createUserRoutes(server, userController);
+    // const server = createServer((fastify: FastifyInstance) => {
+    //     createUserRoutes(fastify, userController);
+    //     console.log("User routes created");
+    // });
 
-    const server = createServer((fastify: FastifyInstance) => {
-        createUserRoutes(fastify, userController);
-        console.log("User routes created");
-    });
-
+    // サーバー起動
     try {
         await server.listen({ port: 3100, host: "0.0.0.0" });
         console.log("Server is running on http://localhost:3100");

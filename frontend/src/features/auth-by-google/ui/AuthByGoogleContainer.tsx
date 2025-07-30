@@ -5,14 +5,16 @@ import { GoogleLoginPopup } from "./GoogleLoginPopup"
 //　modelとuiを結びつけるコンテナコンポーネント
 // useGoogleAuthを呼び出して、GoogleLoginPopupに渡す
 export function AuthByGoogle() {
+    console.log("[Container] AuthByGoogle render");
     const [open, setOpen] = useState(true);
     const { login } = useGoogleAuth();
 
     const handleClose = () => setOpen(false);
-    const handleSuccess = async ({ needsNickname }: { needsNickname: boolean }) => {
+    const handleSuccess = async ({ token, needsNickname }: { token: string,needsNickname: boolean }) => {
+        console.log("[Container] handleSuccess called.")
         try {
-            const result = await login(window.sessionStorage.getItem("googleToken")!);
-            // 必要に応じてニックネーム入力画面へ遷移？ポップ出す？
+            console.log("Got Google token, calling BE:");
+            const result = await login(token);
             console.log("ニックネーム要否：", result.needsNickname);
         } catch {
             handleClose();

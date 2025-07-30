@@ -1,6 +1,7 @@
 import { OAuth2Client } from "google-auth-library";
-import { IAuthProvider } from "./IAuthProvider";
-import { AuthServiceOutputDTO } from "../../application/services/dto/AuthServiceOutPut.dto";
+import { IAuthProvider, AuthProviderPayloadDTO } from "./IAuthProvider";
+// import { AuthServiceOutputDTO } from "../../application/services/dto/AuthServiceOutPut.dto";
+
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 
@@ -11,7 +12,7 @@ export class GoogleAuthProvider implements IAuthProvider {
         this.client = new OAuth2Client(GOOGLE_CLIENT_ID);
     }
 
-    async verify(token: string): Promise<AuthServiceOutputDTO | null> {
+    async verify(token: string): Promise<AuthProviderPayloadDTO | null> {
         const ticket = await this.client.verifyIdToken({
             idToken: token,
             audience: GOOGLE_CLIENT_ID,
