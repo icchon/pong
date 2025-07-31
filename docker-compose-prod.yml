@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   nginx:
     image: nginx:alpine
@@ -25,7 +23,7 @@ services:
       - /api/dist
       - ${DB_PATH}:/db
     env_file:
-      - ./backend/api/.env
+      - ./backend/.env
     networks:
       - transcendence_network
   
