@@ -14,6 +14,7 @@ export class UserController {
         try {
             const { token } = req.body;
             // google以外入らないので、この部分をいつか拡張する
+            console.log("process of handling find or create user");
             const authOutput: AuthServiceOutputDTO = await this.authService.authenticate("google", token || "");
 
             const dto: FindOrCreateUserDTO = {
