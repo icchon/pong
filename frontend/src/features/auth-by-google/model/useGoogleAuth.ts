@@ -15,7 +15,7 @@ export function useGoogleAuth() {
         });
         if (!res.ok) throw new Error('HTTP ${res.status}');
         const data: AuthResult = await res.json();
-
+        auth.login();
         // AuthContextにもセット
         // nickname,user_id,auth_token
         // auth?.setUser(...);

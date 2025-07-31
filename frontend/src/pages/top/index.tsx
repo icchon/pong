@@ -38,10 +38,7 @@ const Home = () => {
 				/>
 			</div>
 			{isLoginPopupOpen && (
-				<AuthByGoogle
-					onClose={() => setIsLoginPopupOpen(false)}
-					onLoginSuccess={handleLoginSuccess}
-				/>
+				<AuthByGoogle />
 			)}
 		</div>
 	);
