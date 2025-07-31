@@ -16,8 +16,8 @@ services:
 
   api:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: ./
+      dockerfile: ./backend/Dockerfile
     container_name: api
     volumes:
       - ./backend:/api
@@ -31,8 +31,8 @@ services:
   
   frontend_init:
     build:
-      context: ./frontend
-      dockerfile: Dockerfile.prod
+      context: ./
+      dockerfile: ./frontend/Dockerfile.prod
     container_name: frontend_init
     volumes:
       - frontend_build:/app/dist

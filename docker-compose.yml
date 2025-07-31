@@ -15,8 +15,8 @@ services:
 
   api:
     build:
-      context: .
-      dockerfile: backend/Dockerfile
+      context: ./
+      dockerfile: ./backend/Dockerfile
     container_name: api
     ports:
       - "3100:3100"
@@ -32,8 +32,8 @@ services:
   
   front_dev_server:
     build:
-      context: .
-      dockerfile: frontend/Dockerfile.dev
+      context: ./
+      dockerfile: ./frontend/Dockerfile.dev
     container_name: front_dev_server
     volumes:
       - ./frontend:/app
