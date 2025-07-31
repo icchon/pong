@@ -1,7 +1,6 @@
-// import { MatchStateDTO } from '@shared/types/match-state.dto';
+import { MatchStateDTO } from "@pong/shared/types/index";
 
-// export class ServerGame implements MatchStateDTO {
-export class MatchStateDTO {
+export class ServerGame implements MatchStateDTO {
     constructor(
         public ball: { x: number; y: number },
         public player1: {

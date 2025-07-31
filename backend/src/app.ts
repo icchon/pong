@@ -13,7 +13,7 @@ import { UserController } from "./presentation/controllers/UserController";
 import { createUserRoutes } from "./presentation/routes/UserRoutes";
 
 const Database = require("better-sqlite3");
-const dbpath = "../db/data/test.db";
+const dbpath = process.env.DB_PATH;
 
 async function main() {
     console.log("\nStarting server...");

@@ -1,5 +1,5 @@
 {
-  "name": "fastify-api",
+  "name": "@pong/api",
   "version": "1.0.0",
   "scripts": {
     "build": "tsc",
@@ -16,9 +16,7 @@
     "better-sqlite3": "^12.2.0",
     "fastify": "^5.4.0",
     "google-auth-library": "^10.1.0",
-    "lint": "^1.1.2",
-    "npm": "^11.4.2",
-    "run": "^1.5.0"
+    "@pong/shared": "*"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",
@@ -30,6 +28,8 @@
     "eslint-config-prettier": "^10.1.5",
     "jest": "^30.0.3",
     "prettier": "^3.6.2",
+    "lint": "^1.1.2",
+    "run": "^1.5.0",
     "ts-jest": "^29.4.0",
     "ts-node": "^10.9.2",
     "typescript": "^5.8.3",

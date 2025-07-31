@@ -1,8 +1,12 @@
 FROM node:20-alpine
 
 RUN apk add --no-cache python3 make g++ sqlite
-COPY ./ ./
-RUN npm ci --silent
+WORKDIR /usr/src/app
+COPY package*.json ./
+COPY shared ./shared
+COPY backend ./backend
+RUN npm install
+WORKDIR /usr/src/app/backend
 RUN npm run build
 EXPOSE 3100
 CMD ["npm", "run", "start"]

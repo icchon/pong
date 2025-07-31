@@ -18,4 +18,3 @@ export interface MatchStateDTO {
         score: number;
     };
 }
-
