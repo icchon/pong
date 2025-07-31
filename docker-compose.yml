@@ -10,7 +10,7 @@ services:
       - api
       - front_dev_server
     networks:
-      - transcendence_network
+      - transcendence_dev_network
     restart: unless-stopped
 
   api:
@@ -28,7 +28,7 @@ services:
     env_file:
       - ./backend/.env
     networks:
-      - transcendence_network
+      - transcendence_dev_network
   
   front_dev_server:
     build:
@@ -44,7 +44,7 @@ services:
     depends_on:
       - api
     networks:
-      - transcendence_network
+      - transcendence_dev_network
   
   sqlite3_dev_cui:
     image: nouchka/sqlite3
@@ -55,7 +55,7 @@ services:
     profiles:
       - tools
     networks:
-      - transcendence_network
+      - transcendence_dev_network
 
   sqlitebrowser:
     image: lscr.io/linuxserver/sqlitebrowser
@@ -69,7 +69,7 @@ services:
       - "3000:3000"
     restart: unless-stopped
     networks:
-      - transcendence_network
+      - transcendence_dev_network
   
   db_init:
     image: alpine:latest
@@ -86,9 +86,9 @@ services:
     profiles:
       - init
     networks:
-      - transcendence_network
+      - transcendence_dev_network
 
 networks:
-  transcendence_network:
+  transcendence_dev_network:
     driver: bridge
-    name: transcendence_network
+    name: transcendence_dev_network

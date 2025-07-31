@@ -5,7 +5,7 @@ WORKDIR /usr/src/app
 COPY package*.json ./
 COPY shared ./shared
 COPY backend ./backend
-RUN npm install
+RUN npm ci --silent
 WORKDIR /usr/src/app/backend
 RUN npm run build
 EXPOSE 3100
