@@ -57,7 +57,7 @@ export function GoogleLoginPopup({
 
 				window.google.accounts.id.renderButton(
 					document.getElementById("google-login-button")!,
-					{ theme: "outline", size: "large" }
+					{ theme: "outline", size: "large",type: "standard"  }
 				);
 			}
 		}, 100);
