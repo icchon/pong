@@ -12,11 +12,12 @@
     "format:check": "prettier --check src/"
   },
   "dependencies": {
+    "@pong/shared": "*",
     "@tailwindcss/vite": "^4.1.11",
+    "@types/google.accounts": "^0.0.17",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-router-dom": "^7.7.0",
-    "@pong/shared": "*"
+    "react-router-dom": "^7.7.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.30.1",
