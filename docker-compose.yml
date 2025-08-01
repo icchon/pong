@@ -21,9 +21,10 @@ services:
     ports:
       - "3100:3100"
     volumes:
-      - ./backend:/api
-      - /api/node_modules
-      - /api/dist
+      - ./backend:/usr/src/app/backend
+      - ./shared:/usr/src/app/shared
+      - /usr/src/app/backend/node_modules
+      - /usr/src/app/backend/dist
       - ${DB_PATH}:/db
     env_file:
       - ./backend/.env
@@ -36,9 +37,10 @@ services:
       dockerfile: ./frontend/Dockerfile.dev
     container_name: front_dev_server
     volumes:
-      - ./frontend:/app
-      - /app/dist
-      - /app/node_modules
+      - ./frontend:/usr/src/app/frontend
+      - ./shared:/usr/src/app/shared
+      - /usr/src/app/frontend/dist
+      - /usr/src/app/frontend/node_modules
     env_file:
       - ./frontend/.env
     depends_on:
