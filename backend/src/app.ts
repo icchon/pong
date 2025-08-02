@@ -12,9 +12,9 @@ import { AuthService } from "./application/services/AuthService";
 import { UserController } from "./presentation/controllers/UserController";
 import { createUserRoutes } from "./presentation/routes/UserRoutes";
 
-const dbpath = process.env.DB_PATH;
-import jwt from "@fastify/jwt";
+// import Database from "better-sqlite3";
 import Database from "better-sqlite3";
+const dbpath = process.env.DB_PATH;
 
 async function main() {
     console.log("\nStarting server...");
@@ -24,7 +24,7 @@ async function main() {
     const userRepository = new SqliteUserRepository(db);
 
     // Fastifyサーバー立ち上げ
-    const server: FastifyInstance = createServer((fastify) => {
+    const server = createServer((fastify) => {
 
     })
 
