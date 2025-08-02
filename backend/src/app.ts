@@ -2,7 +2,6 @@
 import { createServer } from "./infrastructure/web/server";
 import { SqliteUserRepository } from "./infrastructure/database/repositories/SqliteUserRepository";
 import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvider";
-import { FastifyInstance } from "fastify";
 
 // application
 import { FindOrCreateUser } from "./application/usecases/user/FindOrCreateUser";
@@ -13,13 +12,18 @@ import { UserController } from "./presentation/controllers/UserController";
 import { createUserRoutes } from "./presentation/routes/UserRoutes";
 
 // import Database from "better-sqlite3";
-import Database from "better-sqlite3";
-const dbpath = process.env.DB_PATH;
+// import Database from "better-sqlite3";
+const Database = require("better-sqlite3");
+// const dbpath = process.env.DB_PATH;
+const dbpath = "./db/data/test.db"; // For local development, change as needed
 
 async function main() {
     console.log("\nStarting server...");
 
     // DB接続・リポジトリ
+    let currentWorkingDirectory = process.cwd();
+    console.log("current Dir ", currentWorkingDirectory);
+    console.log ("DB Path:", dbpath);
     const db = new Database(dbpath);
     const userRepository = new SqliteUserRepository(db);
 

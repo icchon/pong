@@ -15,6 +15,7 @@ export function AuthByGoogle() {
     const handleSuccess = async ({ token, needsNickname }: { token: string,needsNickname: boolean }) => {
         // needsNicknameの未使用エラーの対処
         console.log("[Container] handleSuccess called.", needsNickname);
+        console.log("Token received:", token);
         try {
             console.log("Got Google token, calling BE:");
             const result = await login(token);
