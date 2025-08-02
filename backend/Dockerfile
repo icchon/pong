@@ -1,4 +1,4 @@
-FROM node:20-alpine
+FROM node:20.19.4-alpine
 
 RUN apk add --no-cache python3 make g++ sqlite
 WORKDIR /usr/src/app
