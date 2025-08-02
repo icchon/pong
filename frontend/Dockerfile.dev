@@ -4,7 +4,7 @@ WORKDIR /usr/src/app
 COPY package*.json ./
 COPY shared ./shared
 COPY frontend ./frontend
-RUN npm ci --silent
 WORKDIR /usr/src/app/frontend
+RUN npm ci --silent
 EXPOSE 8080
 CMD ["npm", "run", "dev"]

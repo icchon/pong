@@ -1,10 +1,10 @@
-FROM node:20.19.4-alpine
+FROM node:20-alpine
 
 WORKDIR /usr/src/app
 COPY package*.json ./
 COPY shared ./shared
 COPY frontend ./frontend
-RUN npm ci --silent
 WORKDIR /usr/src/app/frontend
+RUN npm ci --silent
 RUN npm run build
 CMD ["echo", "Build completed"]
