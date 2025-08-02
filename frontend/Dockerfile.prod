@@ -1,9 +1,10 @@
 FROM node:20-alpine
 
-WORKDIR /app
+WORKDIR /usr/src/app
 COPY package*.json ./
+COPY shared ./shared
+COPY frontend ./frontend
+WORKDIR /usr/src/app/frontend
 RUN npm ci --silent
-COPY . .
 RUN npm run build
-VOLUME ["/app/dist"]
 CMD ["echo", "Build completed"]

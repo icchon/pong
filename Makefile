@@ -20,10 +20,9 @@ env:
 dbinit: clean
 	docker-compose --profile init run --rm db_init
 
-frontinit: 
-	docker-compose -f docker-compose-prod.yml --profile init run --rm frontend_init
-
-prod: frontinit
+prod:
+	docker-compose -f docker-compose-prod.yml build
+	docker-compose -f docker-compose-prod.yml --profile init run --rm db_init
 	docker-compose -f docker-compose-prod.yml up -d
 
 dbcui:
@@ -48,6 +47,9 @@ docker-clean:
 	docker-compose down --volumes --remove-orphans
 	docker-compose --profile tools down --volumes --remove-orphans
 	docker-compose --profile init down --volumes --remove-orphans
+	docker-compose -f docker-compose-prod.yml down --volumes --remove-orphans
+	docker-compose -f docker-compose-prod.yml --profile tools down --volumes --remove-orphans
+	docker-compose -f docker-compose-prod.yml --profile init down --volumes --remove-orphans
 
 fclean: clean docker-clean
 	docker system prune -f

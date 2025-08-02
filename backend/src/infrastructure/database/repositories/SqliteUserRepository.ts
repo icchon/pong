@@ -25,7 +25,7 @@ export class SqliteUserRepository implements IUserRepository {
         const info = stmt.run({ name: user.name });
         const userID = info.lastInsertRowid;
         const authStmt = this.db.prepare("INSERT INTO user_auth (user_id, identifier, auth_type) VALUES (?, ?, ?)");
-        authStmt.run(userID, user.identifier, user.auth_type || "default");
+        authStmt.run(userID, user.identifier, "default");
         return new User(Number(info.lastInsertRowid), user.identifier, user.name);
     }
 

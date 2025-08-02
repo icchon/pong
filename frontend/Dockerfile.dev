@@ -1,7 +1,10 @@
-FROM node:20-alpine
+FROM node:20.19.4-alpine
 
-WORKDIR /app
-COPY ./ ./
+WORKDIR /usr/src/app
+COPY package*.json ./
+COPY shared ./shared
+COPY frontend ./frontend
+WORKDIR /usr/src/app/frontend
 RUN npm ci --silent
 EXPOSE 8080
 CMD ["npm", "run", "dev"]

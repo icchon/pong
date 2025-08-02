@@ -24,6 +24,7 @@ export class UserController {
             const newUser = await this.findOrCreateUser.execute(dto);
             return rep.status(200).send(newUser);
         } catch (error) {
+            console.log(error);
             return rep.status(500).send({ error: "Internal Server Error" });
         }
     }
