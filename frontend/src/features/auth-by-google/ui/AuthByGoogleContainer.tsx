@@ -13,7 +13,8 @@ export function AuthByGoogle() {
     const navigate = useNavigate();
     const handleClose = () => setOpen(false);
     const handleSuccess = async ({ token, needsNickname }: { token: string,needsNickname: boolean }) => {
-        console.log("[Container] handleSuccess called.")
+        // needsNicknameの未使用エラーの対処
+        console.log("[Container] handleSuccess called.", needsNickname);
         try {
             console.log("Got Google token, calling BE:");
             const result = await login(token);

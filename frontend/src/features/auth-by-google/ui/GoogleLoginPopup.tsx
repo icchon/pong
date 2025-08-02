@@ -25,7 +25,7 @@ export function GoogleLoginPopup({ onClose, onLoginSuccess }: Props) {
                 });
                 window.google.accounts.id.renderButton(
                 document.getElementById("google-login-button")!,
-                { theme: "outline", size: "large" }
+                { type: "standard", theme: "outline", size: "large" }
             );
             }
         }, 100);
