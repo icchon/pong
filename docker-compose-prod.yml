@@ -2,7 +2,6 @@ services:
   nginx:
     image: nginx:alpine
     container_name: nginx
-    platform: linux/amd64
     ports:
       - "8080:80"
     volumes:
@@ -19,7 +18,6 @@ services:
       context: ./
       dockerfile: ./backend/Dockerfile
     container_name: api
-    platform: linux/amd64
     volumes:
       - ${DB_PATH}:/db
     env_file:
@@ -32,7 +30,6 @@ services:
       context: ./
       dockerfile: ./frontend/Dockerfile.prod
     container_name: frontend_init
-    platform: linux/amd64
     volumes:
       - frontend_build:/usr/src/app/frontend/dist
     networks:
@@ -41,7 +38,6 @@ services:
   db_init:
     image: alpine:latest
     container_name: db_init
-    platform: linux/amd64
     volumes:
       - ${DB_PATH}:/db
     working_dir: /db
