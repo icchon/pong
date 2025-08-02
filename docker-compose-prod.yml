@@ -10,6 +10,7 @@ services:
     depends_on:
       - api
       - frontend_init
+    platform: linux/amd64
     networks:
       - transcendence_prod_network
 
@@ -22,6 +23,7 @@ services:
       - ${DB_PATH}:/db
     env_file:
       - ./backend/.env
+    platform: linux/amd64
     networks:
       - transcendence_prod_network
   
@@ -32,6 +34,7 @@ services:
     container_name: frontend_init
     volumes:
       - frontend_build:/usr/src/app/frontend/dist
+    platform: linux/amd64
     networks:
       - transcendence_prod_network
 
@@ -49,6 +52,7 @@ services:
       "
     profiles:
       - init
+    platform: linux/amd64
     networks:
       - transcendence_prod_network
 

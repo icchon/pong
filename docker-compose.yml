@@ -11,6 +11,7 @@ services:
       - front_dev_server
     networks:
       - transcendence_dev_network
+    platform: linux/amd64
     restart: unless-stopped
 
   api:
@@ -28,6 +29,7 @@ services:
       - ${DB_PATH}:/db
     env_file:
       - ./backend/.env
+    platform: linux/amd64
     networks:
       - transcendence_dev_network
   
@@ -45,6 +47,7 @@ services:
       - ./frontend/.env
     depends_on:
       - api
+    platform: linux/amd64
     networks:
       - transcendence_dev_network
   
@@ -56,6 +59,7 @@ services:
     working_dir: /db/data
     profiles:
       - tools
+    platform: linux/amd64
     networks:
       - transcendence_dev_network
 
@@ -70,6 +74,7 @@ services:
     ports:
       - "3000:3000"
     restart: unless-stopped
+    platform: linux/amd64
     networks:
       - transcendence_dev_network
   
@@ -87,6 +92,7 @@ services:
       "
     profiles:
       - init
+    platform: linux/amd64
     networks:
       - transcendence_dev_network
 
