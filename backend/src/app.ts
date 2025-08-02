@@ -12,33 +12,42 @@ import { AuthService } from "./application/services/AuthService";
 import { UserController } from "./presentation/controllers/UserController";
 import { createUserRoutes } from "./presentation/routes/UserRoutes";
 
-const Database = require("better-sqlite3");
 const dbpath = process.env.DB_PATH;
+import jwt from "@fastify/jwt";
+import Database from "better-sqlite3";
 
 async function main() {
     console.log("\nStarting server...");
-    const db = new Database(dbpath);
 
+    // DB接続・リポジトリ
+    const db = new Database(dbpath);
     const userRepository = new SqliteUserRepository(db);
 
-    const findOrCreateUser = new FindOrCreateUser(userRepository);
+    // Fastifyサーバー立ち上げ
+    const server: FastifyInstance = createServer((fastify) => {
+
+    })
 
     const authService = new AuthService(
         userRepository,
-        {
-            google: new GoogleAuthProvider(),
-        },
+        { google: new GoogleAuthProvider() },
     );
 
+    // コントローラーとルート登録
+    const findOrCreateUser = new FindOrCreateUser(userRepository);
     const userController = new UserController(authService, findOrCreateUser);
+    createUserRoutes(server, userController);
 
-    const server = createServer((fastify: FastifyInstance) => {
-        createUserRoutes(fastify, userController);
-        console.log("User routes created");
-    });
 
+    // サーバー起動
     try {
         await server.listen({ port: 3100, host: "0.0.0.0" });
+
+        authService.initializeJwt(server.jwt);
+
+        // 本来ルート登録だけここ
+        // AuthService生成
+        console.log("server.jwt is", server.jwt);
         console.log("Server is running on http://localhost:3100");
     } catch (error) {
         console.error("Error starting server:", error);

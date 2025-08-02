@@ -25,4 +25,6 @@ export interface IUserRepository {
      * @returns ユーザー情報
      */
     findByIdentifier(identifier: string): User | null;
+    // JWT保存用
+    saveAppToken(userId: number, appToken: string): void;
 }
