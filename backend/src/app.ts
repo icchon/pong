@@ -2,7 +2,6 @@
 import { createServer } from "./infrastructure/web/server";
 import { SqliteUserRepository } from "./infrastructure/database/repositories/SqliteUserRepository";
 import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvider";
-import { FastifyInstance } from "fastify";
 
 // application
 import { FindOrCreateUser } from "./application/usecases/user/FindOrCreateUser";
@@ -12,9 +11,8 @@ import { AuthService } from "./application/services/AuthService";
 import { UserController } from "./presentation/controllers/UserController";
 import { createUserRoutes } from "./presentation/routes/UserRoutes";
 
-// import Database from "better-sqlite3";
 import Database from "better-sqlite3";
-const dbpath = process.env.DB_PATH;
+const dbpath = process.env.BE_DB_PATH;
 
 async function main() {
     console.log("\nStarting server...");
