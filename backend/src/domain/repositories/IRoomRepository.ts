@@ -2,21 +2,31 @@ import { Room } from "../entities/Room";
 
 export interface IRoomRepository {
     /**
-     * ユーザーを新規作成する
-     * @param user - 作成するユーザー情報
-     * @returns 作成されたユーザー
+     * 新規ルームを作成する
+     * @param room - 作成するルーム情報
+     * @returns 作成されたルーム
      */
     create(room: Room): Room;
     /**
-       * ルーム情報を更新する
-       * @param room - 更新するルーム情報
-       * @returns 更新されたルーム
-       */
+     * ルーム情報を更新する
+     * @param room - 更新するルーム情報
+     * @returns 更新されたルーム
+     */
     update(room: Room): Room;
     /**
-     * ルーム情報をIDで検索する
-     * @param roomId - 検索するルームのID
+     * ルーム情報をMatchingIDで検索する
+     * @param MatchingId - 検索するルームのMatchingID
      * @returns ルーム情報
      */
-    findById(roomId: number): Room | null;
+    findByMatchingId(MatchingId: number): Room | null;
+    /**
+     * ランダムなデュエルルームを検索する
+     * @returns ランダムなデュエルルーム
+     */
+    findDuelRandomRoom(): Promise<Room | null>;
+    /**
+     * ルーム情報を削除する
+     * @param roomId - 削除するルームのID
+     */
+    delete(roomId: number): void;
 }
