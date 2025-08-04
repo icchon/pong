@@ -3,12 +3,13 @@
 ROOT_ENV := ./.env
 API_ENV := ./backend/.env
 FRONT_ENV := ./frontend/.env
-
+NGINX_DEV_SSL= ./nginx/dev/certs
+NGINX_PROD_SSL= ./nginx/prod/certs
 ENV_FILES := $(ROOT_ENV) $(API_ENV) $(FRONT_ENV)
 
 all: 
 
-setup: env dbinit
+setup: env dbinit ssl
 
 env:
 	for file in $(ENV_FILES); do \
@@ -19,6 +20,40 @@ env:
 
 dbinit: clean
 	docker-compose --profile init run --rm db_init
+
+ssl: ssl-dev ssl-prod
+
+ssl-dev:
+	@mkdir -p $(NGINX_DEV_SSL)
+	@if [ ! -f $(NGINX_DEV_SSL)/$(DEV_DOMAIN).crt ]; then \
+		echo "Generating SSL certificate for $(DEV_DOMAIN)..."; \
+		openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+			-keyout $(NGINX_DEV_SSL)/$(DEV_DOMAIN).key \
+			-out $(NGINX_DEV_SSL)/$(DEV_DOMAIN).crt \
+			-subj "/C=JP/ST=Tokyo/L=Tokyo/O=Development/CN=$(DEV_DOMAIN)" \
+			-addext "subjectAltName=DNS:$(DEV_DOMAIN),DNS:*.$(DEV_DOMAIN)"; \
+		chmod 644 $(NGINX_DEV_SSL)/$(DEV_DOMAIN).crt; \
+		chmod 400 $(NGINX_DEV_SSL)/$(DEV_DOMAIN).key; \
+		echo "SSL certificate generated successfully"; \
+	else \
+		echo "SSL certificate already exists"; \
+	fi
+
+ssl-prod: #一時的に自己証明書を用いる
+	@mkdir -p $(NGINX_PROD_SSL)
+	@if [ ! -f $(NGINX_PROD_SSL)/$(PROD_DOMAIN).crt ]; then \
+		echo "Generating SSL certificate for $(PROD_DOMAIN)..."; \
+		openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+			-keyout $(NGINX_PROD_SSL)/$(PROD_DOMAIN).key \
+			-out $(NGINX_PROD_SSL)/$(PROD_DOMAIN).crt \
+			-subj "/C=JP/ST=Tokyo/L=Tokyo/O=Development/CN=$(PROD_DOMAIN)" \
+			-addext "subjectAltName=DNS:$(PROD_DOMAIN),DNS:*.$(PROD_DOMAIN)"; \
+		chmod 644 $(NGINX_PROD_SSL)/$(PROD_DOMAIN).crt; \
+		chmod 400 $(NGINX_PROD_SSL)/$(PROD_DOMAIN).key; \
+		echo "SSL certificate generated successfully"; \
+	else \
+		echo "SSL certificate already exists"; \
+	fi
 
 prod:
 	docker-compose -f docker-compose-prod.yml build

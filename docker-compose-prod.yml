@@ -3,10 +3,15 @@ services:
     image: nginx:alpine
     container_name: nginx
     ports:
-      - "8080:80"
+      - "8080:443"
     volumes:
-      - ./nginx/nginx.prod.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/prod/nginx.prod.conf:/etc/nginx/nginx.conf.template:ro
+      - ./nginx/prod/certs:/etc/nginx/certs:ro
+      - ./nginx/prod/entrypoint.sh:/entrypoint.sh:ro
       - frontend_build:/usr/share/nginx/html:ro
+    environment:
+      - PROD_DOMAIN=${PROD_DOMAIN}
+    entrypoint: ["/entrypoint.sh"]
     depends_on:
       - api
       - frontend_init

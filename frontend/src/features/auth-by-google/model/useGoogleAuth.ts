@@ -8,7 +8,7 @@ export function useGoogleAuth() {
 
     async function login(token:string): Promise<AuthResult> {
         console.log("[useGoogleAuth] sending to BE:");
-        const res = await fetch("http://localhost:8080/api/auth/google", {
+        const res = await fetch("https://localhost:8080/api/auth/google", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ token }),
