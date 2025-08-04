@@ -2,7 +2,7 @@ import { useState, useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../app/index";
 import { NicknamePopup } from "../../features/online-menu/ui/NicknamePopup";
-import { TournamentJoinPopup } from "../../features/tournament-game/index";
+import { TournamentJoinPopup } from "../../features/join-tournament-game";
 import { Button } from "../../shared/ui/Button";
 import { Title } from "../../shared/ui/Title";
 import { DuelJoinPopup } from "../../features/join-duel-game";
