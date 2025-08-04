@@ -1,7 +1,7 @@
 import { Popup } from "../../../shared/ui/Popup";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CustomMatchJoinPopup } from "../../../shared/ui/CustomMatchJoinPopup"; 
+import { CustomMatchPopup } from "../../../shared/ui/CustomMatchPopup";
 
 type TournamentJoinPopupProps = {
 	onClose: () => void;
@@ -43,8 +43,7 @@ export function TournamentJoinPopup({ onClose }: TournamentJoinPopupProps) {
                 );
             case "customMatchJoin":
                 return (
-                    // こんな感じでpopupをまとめても良いかも
-                    <CustomMatchJoinPopup onClose={onClose} />
+                    <CustomMatchPopup onClose={onClose} onJoin={handleDuelCustomMatchJoin} onCreate={handleDuelCustomMatchCreate} />
                 );
             default:
                 return null;
