@@ -60,6 +60,10 @@ prod:
 	docker-compose -f docker-compose-prod.yml --profile init run --rm db_init
 	docker-compose -f docker-compose-prod.yml up -d
 
+down:
+	docker-compose down -v
+	docker-compose -f docker-compose-prod.yml down -v
+
 dbcui:
 	docker-compose --profile tools run --rm sqlite3_dev_cui test.db
 
