@@ -8,7 +8,7 @@ export type MaxParticipants = 2 | 4 | 8;
 
 export class Room {
     constructor(
-        public readonly room_id: number,
+        public readonly room_id: number | null,
         public readonly is_random: boolean,
         public readonly game_type: GameType,
         public readonly max_participants: MaxParticipants,
@@ -33,6 +33,9 @@ export class Room {
         } else {
             throw new Error("Room is full");
         }
+        if (this.participants.length === this.max_participants) {
+            this.setupGame(); // 参加者が揃ったらゲームをセットアップ
+        }
     }
 
     public removeParticipant(user: User): void {
@@ -47,15 +50,7 @@ export class Room {
         }
     }
 
-    public setMatchingId(id: number): void {
-        this.room_matching_id = id;
-    }
-
-    public setOwner(user: User): void {
-        this.owner = user;
-    }
-
-    public setupGame(): void {
+    private setupGame(): void {
         if (this.participants.length < this.max_participants) {
             throw new Error("Not enough participants to start the game");
         }
@@ -69,14 +64,25 @@ export class Room {
         );
     }
 
-    public startGame(): void {
+    public startGame(user: User): void {
+        if (user.user_id !== this.owner?.user_id) {
+            throw new Error("Only the owner can start the game");
+        }
         if (this.status !== "waiting") {
             throw new Error("Game can only be started when status is 'waiting'");
         }
         if (this.game === null) {
-            throw new Error("Game is not set");
+            throw new Error("Game is not set up yet");
         }
         this.status = "in_progress";
         this.game.start();
+    }
+
+    public setMatchingId(id: number): void {
+        this.room_matching_id = id;
+    }
+
+    public setOwner(user: User): void {
+        this.owner = user;
     }
 }

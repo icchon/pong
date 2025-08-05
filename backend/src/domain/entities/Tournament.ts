@@ -14,7 +14,7 @@ export class Tournament extends GameBase {
         public participants: User[] = [],
         public bracket: TournamentRound[] = [],
     ) {
-        super(game_setting);
+        super(participants, game_setting);
     }
 
     private createBracket(): void {

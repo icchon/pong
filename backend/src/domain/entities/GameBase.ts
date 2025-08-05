@@ -6,14 +6,15 @@ import { Status } from "./Room";
 
 export abstract class GameBase {
     constructor(
+        public readonly participants: User[],
         public readonly game_setting: GameSetting,
-        public readonly created_at: Date = new Date(),
-        public updated_at: Date = new Date(),
         // 以下のプロパティはデフォルト値を設定
+        public id: number | null = null,
         public status: Status = "waiting",
         public winner: User | null = null,
         public finished_at: Date | null = null,
-        public match_id: number | null = null,
+        public updated_at: Date = new Date(),
+        public readonly created_at: Date = new Date(),
     ) {}
         abstract start(): void;
         abstract finish(winner: User): void;
@@ -25,14 +26,11 @@ export abstract class GameBase {
     ): GameBase {
         switch (game_type) {
             case "duel":
-                if (participants.length !== 2) {
-                    throw new Error("Duel requires exactly 2 participants");
-                }
-                return new Match(participants[0], participants[1],game_setting);
+                return new Match(participants, game_setting);
             case "tournament":
+                throw new Error("Tournament creation logic not implemented yet");
                 // TODO: トーナメントのインスタンス生成ロジックを実装
                 // 例: return new Tournament(participants, game_setting);
-                throw new Error("Tournament logic is not yet implemented.");
             default:
                 throw new Error(`Unknown game type: ${game_type}`);
         }
