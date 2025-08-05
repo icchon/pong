@@ -25,15 +25,15 @@ ssl: ssl-dev ssl-prod
 
 ssl-dev:
 	@mkdir -p $(NGINX_DEV_SSL)
-	@if [ ! -f $(NGINX_DEV_SSL)/$(DEV_DOMAIN).crt ]; then \
-		echo "Generating SSL certificate for $(DEV_DOMAIN)..."; \
+	@if [ ! -f $(NGINX_DEV_SSL)/dev.crt ]; then \
+		echo "Generating SSL certificate for dev..."; \
 		openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-			-keyout $(NGINX_DEV_SSL)/$(DEV_DOMAIN).key \
-			-out $(NGINX_DEV_SSL)/$(DEV_DOMAIN).crt \
-			-subj "/C=JP/ST=Tokyo/L=Tokyo/O=Development/CN=$(DEV_DOMAIN)" \
-			-addext "subjectAltName=DNS:$(DEV_DOMAIN),DNS:*.$(DEV_DOMAIN)"; \
-		chmod 644 $(NGINX_DEV_SSL)/$(DEV_DOMAIN).crt; \
-		chmod 400 $(NGINX_DEV_SSL)/$(DEV_DOMAIN).key; \
+			-keyout $(NGINX_DEV_SSL)/dev.key \
+			-out $(NGINX_DEV_SSL)/dev.crt \
+			-subj "/C=JP/ST=Tokyo/L=Tokyo/O=Development/CN=dev" \
+			-addext "subjectAltName=DNS:dev,DNS:*.dev"; \
+		chmod 644 $(NGINX_DEV_SSL)/dev.crt; \
+		chmod 400 $(NGINX_DEV_SSL)/dev.key; \
 		echo "SSL certificate generated successfully"; \
 	else \
 		echo "SSL certificate already exists"; \
@@ -41,15 +41,15 @@ ssl-dev:
 
 ssl-prod: #一時的に自己証明書を用いる
 	@mkdir -p $(NGINX_PROD_SSL)
-	@if [ ! -f $(NGINX_PROD_SSL)/$(PROD_DOMAIN).crt ]; then \
-		echo "Generating SSL certificate for $(PROD_DOMAIN)..."; \
+	@if [ ! -f $(NGINX_PROD_SSL)/prod.crt ]; then \
+		echo "Generating SSL certificate for prod..."; \
 		openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-			-keyout $(NGINX_PROD_SSL)/$(PROD_DOMAIN).key \
-			-out $(NGINX_PROD_SSL)/$(PROD_DOMAIN).crt \
-			-subj "/C=JP/ST=Tokyo/L=Tokyo/O=Development/CN=$(PROD_DOMAIN)" \
-			-addext "subjectAltName=DNS:$(PROD_DOMAIN),DNS:*.$(PROD_DOMAIN)"; \
-		chmod 644 $(NGINX_PROD_SSL)/$(PROD_DOMAIN).crt; \
-		chmod 400 $(NGINX_PROD_SSL)/$(PROD_DOMAIN).key; \
+			-keyout $(NGINX_PROD_SSL)/prod.key \
+			-out $(NGINX_PROD_SSL)/prod.crt \
+			-subj "/C=JP/ST=Tokyo/L=Tokyo/O=Development/CN=prod" \
+			-addext "subjectAltName=DNS:prod,DNS:*.prod"; \
+		chmod 644 $(NGINX_PROD_SSL)/prod.crt; \
+		chmod 400 $(NGINX_PROD_SSL)/prod.key; \
 		echo "SSL certificate generated successfully"; \
 	else \
 		echo "SSL certificate already exists"; \
