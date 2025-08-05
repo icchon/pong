@@ -2,31 +2,37 @@ import { Room } from "../entities/Room";
 
 export interface IRoomRepository {
     /**
-     * 新規ルームを作成する
+     * Roomエンティティを受け取り、データベースに新しいルームを作成します。
+     * 作成されたルームは、room_idが設定された状態で返されます。
      * @param room - 作成するルーム情報
      * @returns 作成されたルーム
+     * @throws エラーが発生した場合はErrorをスローします。
      */
-    create(room: Room): Room;
+    create(room: Room): Promise<Room>;
     /**
-     * ルーム情報を更新する
+     * Roomエンティティを受け取り、データベースのルーム情報を更新します。
+     * statusが"finished"の場合、finished_atプロパティも更新されます。
      * @param room - 更新するルーム情報
-     * @returns 更新されたルーム
+     * @returns 更新が成功した場合はtrue、失敗した場合はfalse
+     * @throws エラーが発生した場合はErrorをスローします。
      */
-    update(room: Room): Room;
+    update(room: Room): Promise<boolean>;
     /**
-     * ルーム情報をMatchingIDで検索する
-     * @param MatchingId - 検索するルームのMatchingID
-     * @returns ルーム情報
+     * ルーム情報をMatchingIDとgameTypeで検索する
+     * @param matchingId - 検索するルームのMatchingID
+     * @param gameType - 検索するルームのゲームタイプ
+     * @returns ルームが見つかった場合はtrue、見つからなかった場合はfalse
+     * @throws エラーが発生した場合はErrorをスローします。
      */
-    findByMatchingId(MatchingId: number): Room | null;
+    findByMatchingId(matchingId: number, gameType: string): Promise<{ roomId: number } | null>;
     /**
      * ランダムなデュエルルームを検索する
      * @returns ランダムなデュエルルーム
      */
-    findDuelRandomRoom(): Promise<Room | null>;
+    findDuelRandomRoom(): Promise<{ roomId: number } | null>;
     /**
      * ルーム情報を削除する
      * @param roomId - 削除するルームのID
      */
-    delete(roomId: number): void;
+    delete(roomId: number): Promise<boolean>;
 }

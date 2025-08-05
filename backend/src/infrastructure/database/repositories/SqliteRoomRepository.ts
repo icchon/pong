@@ -9,31 +9,109 @@ export class SqliteRoomRepository implements IRoomRepository {
         this.db = db;
     }
 
-            // const stmt = this.db.prepare("INSERT INTO users (name) VALUES (@name)");
-            // const info = stmt.run({ name: user.name });
-            // const userID = info.lastInsertRowid;
-            // const authStmt = this.db.prepare("INSERT INTO user_auth (user_id, identifier, auth_type) VALUES (?, ?, ?)");
-            // authStmt.run(userID, user.identifier, "default");
-            // return new User(Number(info.lastInsertRowid), user.identifier, user.name);
+    public async create(room: Room): Promise<Room> {
+        const createRoomTransaction = this.db.transaction((room: Room) => {
+            const roomInsertStmt = this.db.prepare(`
+                INSERT INTO rooms(
+                    game_type,
+                    status,
+                    owner_id,
+                    game_setting_id,
+                    is_random,
+                    room_matching_id)
+                VALUES (?, ?, ?, ?, ?, ?)`);
+            const info: any = roomInsertStmt.run(
+                room.game_type,
+                room.status,
+                room.owner?.user_id,
+                room.game_setting.ball_speed,
+                room.is_random,
+                room.room_matching_id
+            );
 
-    create(room: Room): Room {
-        const stmt = this.db.prepare("")
-        return room;
+            const roomId: number = info.lastInsertRowid;
+            const newRoom = new Room(
+                roomId,
+                room.is_random,
+                room.game_type,
+                room.max_participants,
+                room.game_setting,
+                room.participants,
+                room.game,
+                room.room_matching_id,
+                room.status,
+                room.owner
+            );
+            return newRoom;
+        });
+
+        try {
+            const newRoom = createRoomTransaction(room);
+            return newRoom;
+        } catch (error) {
+            console.error("Error creating room:", error);
+            throw new Error("Failed to create room");
+        }
     }
 
-    update(room: Room): Room {
-        return room;
+    public async update(room: Room): Promise<boolean> {
+        const updateRoomTransaction = this.db.transaction((room: Room) => {
+            let finishedAt: string | null = null;
+
+            if (room.status === "finished") {
+                finishedAt = new Date().toISOString();
+            }
+            const roomUpdateStmt = this.db.prepare(`
+                UPDATE rooms SET
+                    status = ?,
+                    owner_id = ?,
+                    game_setting_id = ?,
+                    finished_at = ?
+                WHERE room_id = ?`);
+            roomUpdateStmt.run(
+                room.status,
+                room.owner?.user_id,
+                room.game_setting.ball_speed,
+                finishedAt,
+                room.room_id
+            );
+        });
+
+        try {
+            updateRoomTransaction(room);
+        } catch (error) {
+            console.error("Error updating room:", error);
+            throw new Error("Failed to update room");
+        }
+        return true;
     }
 
-    findByMatchingId(MatchingId: number): Room | null {
-        return null;
+    public async findByMatchingId(matchingId: number, gameType: string): Promise<{ roomId: number } | null> {
+        const findRoomStmt = this.db.prepare(`
+            SELECT * FROM rooms WHERE room_matching_id = ? AND game_type = ?
+        `);
+        const row = findRoomStmt.get(matchingId, gameType);
+        return row !== undefined ? { roomId: row.room_id } : null;
     }
 
-    findDuelRandomRoom(): Promise<Room | null> {
-        return Promise.resolve(null);
+    public async findDuelRandomRoom(): Promise<{ roomId: number } | null> {
+        const findRoomStmt = this.db.prepare(`
+            SELECT * FROM rooms WHERE is_random = 1 AND game_type = 'duel'
+        `);
+        const row = findRoomStmt.get();
+        return row !== undefined ? { roomId: row.room_id } : null;
     }
 
-    delete(roomId: number): void {
+    public async delete(roomId: number): Promise<boolean> {
+        const deleteRoomStmt = this.db.prepare(`
+            DELETE FROM rooms WHERE room_id = ?
+        `);
+        const info = deleteRoomStmt.run(roomId);
+        if (info.changes === 0) {
+            console.error(`No room found with ID: ${roomId}`);
+            return false;
+        }
+        return Promise.resolve(true);
     }
 
 };
