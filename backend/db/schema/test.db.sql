@@ -12,7 +12,8 @@ CREATE TABLE IF NOT EXISTS "users" (
 	"user_id"	INTEGER PRIMARY KEY AUTOINCREMENT,
     "name" VARCHAR(255),
     "created_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    "updated_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL
+    "updated_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "is_deleted" BOOLEAN NOT NULL DEFAULT 0
 );
 
     -- ON DELETE CASCADE 対応するusersのレコードが削除されると、user_authのレコードも削除される
@@ -48,20 +49,22 @@ CREATE TABLE IF NOT EXISTS "rooms" (
     "is_random" BOOLEAN NOT NULL DEFAULT 0,
     "room_matching_id" INTEGER NOT NULL,
     "created_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    "finished_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "finished_at" DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY("owner_id") REFERENCES "users"("user_id") ON DELETE CASCADE,
     FOREIGN KEY("game_setting_id") REFERENCES "game_settings"("game_setting_id") ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS "tournaments" (
     "tournament_id" INTEGER PRIMARY KEY AUTOINCREMENT,
+    "room_id" INTEGER NOT NULL,
     "winner_id" INTEGER,
     "name" VARCHAR(255) NOT NULL,
     "participants" INTEGER NOT NULL,
     "status" VARCHAR(50) NOT NULL,
     "created_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
     "updated_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    "finished_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "finished_at" DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY("room_id") REFERENCES "rooms"("room_id") ON DELETE CASCADE,
     FOREIGN KEY("winner_id") REFERENCES "users"("user_id") ON DELETE SET NULL,
     FOREIGN KEY ("tournament_id") REFERENCES "rooms"("room_id") ON DELETE CASCADE
 );
@@ -94,12 +97,14 @@ CREATE TABLE IF NOT EXISTS "duels" (
 
 CREATE TABLE IF NOT EXISTS "matches" (
     "match_id" INTEGER PRIMARY KEY AUTOINCREMENT,
+    "room_id" INTEGER NOT NULL,
     "status" VARCHAR(50) NOT NULL,
     "winner_id" INTEGER,
     "created_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
     "updated_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    "finished_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    FOREIGN KEY("winner_id") REFERENCES "users"("user_id") ON DELETE SET NULL
+    "finished_at" DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY("winner_id") REFERENCES "users"("user_id") ON DELETE SET NULL,
+    FOREIGN KEY("room_id") REFERENCES "rooms"("room_id") ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS "match_participants" (

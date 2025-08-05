@@ -5,6 +5,9 @@ import { GameSetting } from "../game/GameSetting";
 export class Match extends GameBase {
     public player1_score: number = 0;
     public player2_score: number = 0;
+    public winner_id: number | null = null;
+    public match_id: number | null = null;
+    public is_finished: boolean = false;
 
     constructor(
         participants: User[],
@@ -40,7 +43,7 @@ export class Match extends GameBase {
         if (!this.participants.includes(winner)) {
             throw new Error("Winner must be one of the players in the match");
         }
-        this.winner = winner;
+        this.winner_id = winner.user_id;
         this.status = "finished";
         this.updated_at = new Date();
         this.finished_at = new Date();
