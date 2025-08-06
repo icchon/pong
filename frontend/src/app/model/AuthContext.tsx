@@ -1,5 +1,6 @@
 import type { AuthContextType, Session } from "./types";
-import {createContext, useState,useEffect, ReactNode,} from "react";
+import {createContext, useState,useEffect } from "react";
+import type { ReactNode } from "react";
 
 // アプリ全体で誰がどんな認証状態か一元管理＆セッション管理をする
 export const AuthContext = createContext<AuthContextType>({
@@ -37,7 +38,7 @@ export function APIAuthProvider({ children }: Props) {
                 ...init,
                 headers:    {
                     ...(init.headers || {}),
-                    Authorization: 'Bearer ${token}',
+                    Authorization: `Bearer ${token}`,
                 },
                 credentials: "include",
             });
