@@ -1,15 +1,20 @@
 // infrastructure
 import { createServer } from "./infrastructure/web/server";
 import { SqliteUserRepository } from "./infrastructure/database/repositories/SqliteUserRepository";
+import { SqliteMatchRepository } from "./infrastructure/database/repositories/SqliteMatchRepository";
+import { SqliteRoomRepository } from "./infrastructure/database/repositories/SqliteRoomRepository";
 import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvider";
 
 // application
 import { FindOrCreateUser } from "./application/usecases/user/FindOrCreateUser";
 import { AuthService } from "./application/services/AuthService";
+import { MatchmakingService } from "./application/services/game/MatchmakingService";
 
 // presentation
 import { UserController } from "./presentation/controllers/UserController";
+import { MatchController } from "./presentation/controllers/MatchController";
 import { createUserRoutes } from "./presentation/routes/UserRoutes";
+import { createMatchRoutes } from "./presentation/routes/MatchRoutes";
 
 import Database from "better-sqlite3";
 const dbpath = process.env.BE_DB_PATH;
@@ -20,23 +25,26 @@ async function main() {
     // DB接続・リポジトリ
     const db = new Database(dbpath);
     const userRepository = new SqliteUserRepository(db);
+    // const matchRepository = new SqliteMatchRepository(db);
+    const roomRepository = new SqliteRoomRepository(db);
 
-    // Fastifyサーバー立ち上げ
-    const server = createServer((fastify) => {
-
-    })
-
+    // ユースケースとサービスのインスタンス化
     const authService = new AuthService(
         userRepository,
         { google: new GoogleAuthProvider() },
     );
+    const matchmakingService = new MatchmakingService(roomRepository);
+    const findOreCreateUser = new FindOrCreateUser(userRepository);
 
-    // コントローラーとルート登録
-    const findOrCreateUser = new FindOrCreateUser(userRepository);
-    const userController = new UserController(authService, findOrCreateUser);
+    const userController = new UserController(authService, findOreCreateUser);
+    const matchController = new MatchController(matchmakingService, userRepository);
+
+    // Fastifyサーバー立ち上げ
+    const server = createServer((fastify) => {
+    })
+
     createUserRoutes(server, userController);
-
-
+    createMatchRoutes(server, matchController);
     // サーバー起動
     try {
         await server.listen({ port: 3100, host: "0.0.0.0" });

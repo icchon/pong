@@ -86,20 +86,26 @@ export class SqliteRoomRepository implements IRoomRepository {
         return true;
     }
 
-    public async findByMatchingId(matchingId: number, gameType: string): Promise<{ roomId: number } | null> {
+    public async findByMatchingId(matchingId: number, gameType: string): Promise<number | null> {
         const findRoomStmt = this.db.prepare(`
-            SELECT * FROM rooms WHERE room_matching_id = ? AND game_type = ?
+            SELECT room_id FROM rooms WHERE room_matching_id = ? AND game_type = ?
         `);
-        const row = findRoomStmt.get(matchingId, gameType);
-        return row !== undefined ? { roomId: row.room_id } : null;
+        const row = findRoomStmt.get(matchingId, gameType) as { room_id: number | null };
+        if (!row) {
+            return null;
+        }
+        return row.room_id;
     }
 
-    public async findDuelRandomRoom(): Promise<{ roomId: number } | null> {
+    public async findDuelRandomRoom(): Promise<number | null> {
         const findRoomStmt = this.db.prepare(`
-            SELECT * FROM rooms WHERE is_random = 1 AND game_type = 'duel'
+            SELECT room_id FROM rooms WHERE is_random = 1 AND game_type = 'duel'
         `);
-        const row = findRoomStmt.get();
-        return row !== undefined ? { roomId: row.room_id } : null;
+        const row = findRoomStmt.get() as { room_id: number | null };
+        if (!row) {
+            return null;
+        }
+        return row.room_id;
     }
 
     public async delete(roomId: number): Promise<boolean> {

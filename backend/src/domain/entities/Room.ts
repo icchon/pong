@@ -1,3 +1,4 @@
+import { GameFactory } from "./GameFactory";
 import { GameBase } from "./GameBase";
 import { User } from "./User";
 import { GameSetting } from "../game/GameSetting";
@@ -5,6 +6,17 @@ import { GameSetting } from "../game/GameSetting";
 export type GameType = "duel" | "tournament";
 export type Status = "waiting" | "in_progress" | "finished";
 export type MaxParticipants = 2 | 4 | 8;
+
+/**
+ * roomの定義
+ * @param room_id - ルームのID。nullの場合は新規作成時
+ * @param is_random - ランダムマッチかどうか
+ * @param game_type - ゲームの種類
+ * @param max_participants - 最大参加者数
+ * @returns 更新が成功した場合はtrue、失敗した場合はfalse
+ * @throws エラーが発生した場合はErrorをスローします。
+ */
+
 
 export class Room {
     constructor(
@@ -57,7 +69,7 @@ export class Room {
         if (this.game !== null) {
             return;
         }
-        this.game = GameBase.create(
+        this.game = GameFactory.create(
             this.game_type,
             this.participants,
             this.game_setting,

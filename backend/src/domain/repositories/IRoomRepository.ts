@@ -24,12 +24,12 @@ export interface IRoomRepository {
      * @returns ルームが見つかった場合はtrue、見つからなかった場合はfalse
      * @throws エラーが発生した場合はErrorをスローします。
      */
-    findByMatchingId(matchingId: number, gameType: string): Promise<{ roomId: number } | null>;
+    findByMatchingId(matchingId: number, gameType: string): Promise<number | null>;
     /**
      * ランダムなデュエルルームを検索する
      * @returns ランダムなデュエルルーム
      */
-    findDuelRandomRoom(): Promise<{ roomId: number } | null>;
+    findDuelRandomRoom(): Promise<number | null>;
     /**
      * ルーム情報を削除する
      * @param roomId - 削除するルームのID
