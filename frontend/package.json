@@ -6,8 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --open false",
     "build": "tsc -b && vite build",
-    "lint": "eslint src/**/*.ts --fix",
-    "lint:check": "eslint src/**/*.ts",
+    "lint": "eslint src/**/*.{ts,tsx} --fix",
     "format": "prettier --write src/",
     "format:check": "prettier --check src/"
   },
