@@ -10,21 +10,30 @@ on:
   workflow_dispatch:  
 
 jobs:
-  test:
+  test-dev:
     runs-on: ubuntu-latest
-    
     steps:
       - uses: actions/checkout@v4
-
-      - name: Build test image
+      
+      - name: Build image
         run: docker build -f frontend/Dockerfile.dev -t frontend-dev-test ./
       
-      - name: Build test image
+      - name: Check format
+        run: docker run --rm frontend-dev-test npm run format:check
+      
+      - name: Check lint
+        run: docker run --rm frontend-dev-test npm run lint
+
+  test-prod:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Build image
         run: docker build -f frontend/Dockerfile.prod -t frontend-prod-test ./
-
-
-      # - name: Check formatting
-      #   run: docker run --rm frontend-test npm run format:check
-
-      # - name: Check linting  
-      #   run: docker run --rm frontend-test npm run lint:check
+      
+      - name: Check format
+        run: docker run --rm frontend-prod-test npm run format:check
+      
+      - name: Check lint
+        run: docker run --rm frontend-prod-test npm run lint

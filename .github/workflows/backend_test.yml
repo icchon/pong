@@ -16,8 +16,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build test image
+      - name: Build image
         run: docker build -t backend-test -f backend/Dockerfile ./
 
       - name: Run tests
         run: docker run --rm backend-test npm run test:ci
+
+      - name: Check format
+        run: docker run --rm backend-test npm run format:check
+      
+      - name: Check lint
+        run: docker run --rm backend-test npm run lint
