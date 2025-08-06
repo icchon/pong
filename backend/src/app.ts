@@ -1,6 +1,7 @@
 // infrastructure
 import { createServer } from "./infrastructure/web/server";
 import { SqliteUserRepository } from "./infrastructure/database/repositories/SqliteUserRepository";
+import { SqliteSessionRepository } from "./infrastructure/database/repositories/SqliteSessionRepository";
 import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvider";
 
 // application
@@ -20,6 +21,7 @@ async function main() {
     // DB接続・リポジトリ
     const db = new Database(dbpath);
     const userRepository = new SqliteUserRepository(db);
+    const sessionRepository = new SqliteSessionRepository(db);
 
     // Fastifyサーバー立ち上げ
     const server = createServer((fastify) => {
@@ -28,6 +30,7 @@ async function main() {
 
     const authService = new AuthService(
         userRepository,
+        sessionRepository,
         { google: new GoogleAuthProvider() },
     );
 
