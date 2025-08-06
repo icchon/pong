@@ -2,7 +2,6 @@ import { useState } from "react"
 import { useGoogleAuth } from "../model/useGoogleAuth"
 import { GoogleLoginPopup } from "./GoogleLoginPopup"
 import { useNavigate } from "react-router-dom"
-import { AuthContext } from "../../../app"
 
 //　modelとuiを結びつけるコンテナコンポーネント
 // useGoogleAuthを呼び出して、GoogleLoginPopupに渡す
@@ -12,7 +11,7 @@ export function AuthByGoogle() {
 
     const navigate = useNavigate();
     const handleClose = () => setOpen(false);
-    const handleSuccess = async ({ token, needsNickname }: { token: string,needsNickname: boolean }) => {
+    const handleSuccess = async ({ token }: { token: string }) => {
         // needsNicknameの未使用エラーの対処
         console.log("handlesuccess called");
         try {

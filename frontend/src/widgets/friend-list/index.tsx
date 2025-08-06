@@ -1,7 +1,7 @@
 import { NameDisplay } from "../../entities/user/ui/NameDisplay";
 import type { Friend } from "../../app/model/types";
 
-export const FriendList = ({ friends }: { friends: Friend[] }) => {
+export const FriendList = ({ friends }: { friends: Friend[] | null }) => {
 
     return (
         <div className="bg-gray-100 flex flex-col items-center p-2">
