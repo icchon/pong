@@ -96,6 +96,20 @@ services:
     networks:
       - transcendence_dev_network
   
+  dependency:
+    image: node:20.19.4-alpine
+    container_name: dependency
+    volumes:
+      - ./:/usr/src/app
+    working_dir: /usr/src/app
+    profiles:
+      - tools
+    platform: linux/amd64
+    networks:
+      - transcendence_dev_network
+    command: sh -c "rm -f package-lock.json && npm install"
+
+  
   db_init:
     image: alpine:latest
     container_name: db_init
