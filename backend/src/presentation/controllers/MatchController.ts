@@ -15,7 +15,7 @@ export class MatchController {
         try {
             console.log("process of handling join random duel match");
             // トークンからユーザーを取得する処理が必要
-            // ここでは仮にGetUserUseCaseを使ってトークンからユーザーを取得する
+            // ここでは仮にクライアントから送られたbodyのuser_idをもとにGetUserUseCaseを使ってトークンからユーザーを取得する
             console.log("Getting user from token:", req.body);
             const user: User | null = this.userRepository.findById(Number(req.body.user_id));
             // ここまで仮
@@ -26,7 +26,14 @@ export class MatchController {
             }
 
             const room = await this.matchmakingService.joinOrCreateDuelRandomMatch(user);
+
+            if (!room) {
+                console.error("Failed to join or create duel random match for user:", user);
+                return rep.status(500).send({ error: "Failed to join or create match" });
+            }
+
             return rep.status(200).send("room join success. room_id: " + room.room_id);
+
         } catch (error) {
             console.log(error);
             return rep.status(500).send({ error: "Internal Server Error" });

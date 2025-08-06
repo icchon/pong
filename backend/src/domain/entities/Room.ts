@@ -41,9 +41,10 @@ export class Room {
             this.owner = user; // 最初の参加者をオーナーに設定
         }
         if (this.participants.length < this.max_participants) {
+            console.log(`Adding participant: ${user.name} to room: ${this.room_id}`);
             this.participants.push(user);
         } else {
-            throw new Error("Room is full");
+            throw new Error("Room is full, cannot add more participants");
         }
         if (this.participants.length === this.max_participants) {
             this.setupGame(); // 参加者が揃ったらゲームをセットアップ

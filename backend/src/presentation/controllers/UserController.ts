@@ -3,16 +3,13 @@ import { FindOrCreateUser } from "../../application/usecases/user/FindOrCreateUs
 import { FindOrCreateUserDTO } from "../../application/usecases/user/dto/FindOrCreateUserFromOAuth.dto";
 import { AuthServiceOutputDTO } from "../../application/services/dto/AuthServiceOutPut.dto";
 import { IAuthService } from "../../application/services/IAuthService";
-// import { UserRepository } from "../../domain/repositories/UserRepository";
 
 export class UserController {
 
     constructor(
         private authService: IAuthService,
         private findOrCreateUser: FindOrCreateUser
-    ) {
-        // this.findOrCreateUser = new FindOrCreateUser(userRepository);
-    }
+    ) {}
 
     async handleFindOrCreateUser(req: FastifyRequest<{ Body: { token: string } }>, rep: FastifyReply) {
         try {
