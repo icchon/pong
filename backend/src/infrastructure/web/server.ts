@@ -1,4 +1,3 @@
-
 import type { JWT } from '@fastify/jwt'
 import "fastify";
 
@@ -11,6 +10,7 @@ declare module "fastify" {
 
 import fastify, { FastifyInstance } from "fastify";
 import jwt from "@fastify/jwt";
+import fastifyCookie from "@fastify/cookie";
 
 type RegisterRoutesCallback = (fastify: FastifyInstance) => void;
 
@@ -42,6 +42,19 @@ export function createServer(registerRoutes: RegisterRoutesCallback): FastifyIns
             }
         }
     );
+
+    // Cookie プラグイン
+    server.register(require('fastify-cookie'), {
+        secret: 'cookiesecret',
+        // secret: process.env.COOKIE_SECRET,
+        parseOptions: {
+            httpOnly: true,
+            secure: true,
+            sameSite: "Strict",
+            path: "/",
+        }
+    });
+
     registerRoutes(server);
     return server;
 }

@@ -31,9 +31,7 @@ const Home = () => {
 					onClick={handleOnlineMatchClick}
 				/>
 			</div>
-			{isLoginPopupOpen && (
-				<AuthByGoogle />
-			)}
+			{isLoginPopupOpen && <AuthByGoogle />}
 		</div>
 	);
 };

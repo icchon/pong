@@ -2,7 +2,6 @@ import { OAuth2Client } from "google-auth-library";
 import { IAuthProvider, AuthProviderPayloadDTO } from "./IAuthProvider";
 // import { AuthServiceOutputDTO } from "../../application/services/dto/AuthServiceOutPut.dto";
 
-
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 
 export class GoogleAuthProvider implements IAuthProvider {
