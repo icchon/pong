@@ -1,5 +1,5 @@
 
-import type { JWT } from '@fastify/jwt'
+import type { JWT } from "@fastify/jwt"
 import "fastify";
 
 declare module "fastify" {
@@ -11,6 +11,8 @@ declare module "fastify" {
 
 import fastify, { FastifyInstance } from "fastify";
 import jwt from "@fastify/jwt";
+import websocket from "@fastify/websocket";
+import wsPlugin from "../ws/wsPlugin";
 
 type RegisterRoutesCallback = (fastify: FastifyInstance) => void;
 
@@ -30,6 +32,9 @@ export function createServer(registerRoutes: RegisterRoutesCallback): FastifyIns
             expiresIn: "1d",
         },
     });
+    //Websocket登録
+    server.register(websocket);
+    server.register(wsPlugin);
 
     // request.jwtVerify用の認証デコレータ
     server.decorate(
