@@ -78,6 +78,9 @@ lint:
 test:
 	cd backend && docker exec api npm run test
 
+dependency:
+	docker-compose --profile tools up dependency
+
 clean:
 	rm -rf ${DB_PATH}/data/*.db
 	find . -type d \( -name "node_modules" -o -name "coverage" -o -name "dist" \) -exec rm -rf {} +
