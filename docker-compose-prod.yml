@@ -3,10 +3,15 @@ services:
     image: nginx:alpine
     container_name: nginx
     ports:
-      - "8080:80"
+      - "8080:443"
     volumes:
-      - ./nginx/nginx.prod.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/prod/nginx.prod.conf:/etc/nginx/nginx.conf.template:ro
+      - ./nginx/prod/certs:/etc/nginx/certs:ro
+      - ./nginx/prod/entrypoint.sh:/entrypoint.sh:ro
       - frontend_build:/usr/share/nginx/html:ro
+    environment:
+      - PROD_DOMAIN=${PROD_DOMAIN}
+    entrypoint: ["/entrypoint.sh"]
     depends_on:
       - api
       - frontend_init
@@ -23,6 +28,19 @@ services:
       - ${DB_PATH}:/db
     env_file:
       - ./backend/.env
+    platform: linux/amd64
+    networks:
+      - transcendence_prod_network
+    
+  ngrok:
+    container_name: ngrok
+    image: ngrok/ngrok:latest
+    restart: unless-stopped
+    command: ["http", "--domain=${NGROK_DOMAIN}", "nginx:443"]
+    ports:
+      - 4040:4040
+    environment:
+      - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
     platform: linux/amd64
     networks:
       - transcendence_prod_network
