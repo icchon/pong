@@ -48,13 +48,13 @@ export function createServer(registerRoutes: RegisterRoutesCallback): FastifyIns
         }
     );
 
-    server.register(require('fastify-cookie'), {
+    server.register(fastifyCookie, {
         secret: 'cookiesecret',
         // secret: process.env.COOKIE_SECRET,
         parseOptions: {
             httpOnly: true,
             secure: true,
-            sameSite: "Strict",
+            sameSite: "strict",
             path: "/",
         }
     });

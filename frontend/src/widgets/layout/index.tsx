@@ -20,7 +20,7 @@ const RightSidebar = () => {
         <div className="right-sidebar">
             <h2>Right Sidebar</h2>
             {auth?.user ? <UserProfile name={auth.user.nickname}/> : <p>Please log in</p>}
-            {auth?.user ? <FriendList friends={auth.friends} /> : <p>Please log in to see your friends</p>}
+            {auth?.user ? <FriendList friends={ [] } /> : <p>Please log in to see your friends</p>}
         </div>
     );
 };

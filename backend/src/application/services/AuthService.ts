@@ -1,6 +1,6 @@
 import { IAuthService, AuthProviderType } from "./IAuthService";
 import { IUserRepository } from "../../domain/repositories/IUserRepository";
-import { AuthServiceOutputDTO, AppCredentialDTO } from "./dto/AuthServiceOutPut.dto";
+import { AppCredentialDTO } from "./dto/AuthServiceOutPut.dto";
 import { IAuthProvider, AuthProviderPayloadDTO } from "../../infrastructure/externalApi/IAuthProvider";
 import { FindOrCreateUserDTO } from "../usecases/user/dto/FindOrCreateUserFromOAuth.dto";
 import { FindOrCreateUser } from "../usecases/user/FindOrCreateUser";
@@ -67,13 +67,9 @@ export class AuthService implements IAuthService {
             await this.sessionRepository.saveSession(
                 sessionId, user.user_id!, refreshToken, expiresAt
             );            
-
-            // DBに保存
-            // this.userRepository.saveAppToken(user.user_id!, appToken);
            
             // FEに返却
             return {
-                // provider: userPayload?.provider || "google",
                 identifier: user.identifier,
                 displayName: user.name || "",
                 accessToken,
