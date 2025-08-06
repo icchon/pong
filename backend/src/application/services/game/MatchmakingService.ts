@@ -29,14 +29,15 @@ export class MatchmakingService {
             2,
         );
 
-        // dbに登録されるとroom_idが設定される
-        newRoom = await this.roomRepository.create(newRoom);
         try {
             newRoom.addParticipant(user);
         } catch (error) {
             console.error("Error adding participant to new room:", error);
             throw error; // エラーを再スローして呼び出し元に通知
         }
+
+        // dbに登録されるとroom_idが設定される
+        newRoom = await this.roomRepository.create(newRoom);
 
         this.activeRooms.set(newRoom.room_id!, newRoom);
         console.log(`${user.name}: created new random duel room: ${newRoom.room_id}`);

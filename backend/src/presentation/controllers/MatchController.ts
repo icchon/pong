@@ -11,17 +11,17 @@ export class MatchController {
         private userRepository: SqliteUserRepository
     ) {}
 
-    async handleJoinRandomDuelMatch(req: FastifyRequest<{ Body: { token: string } }>, rep: FastifyReply) {
+    async handleJoinRandomDuelMatch(req: FastifyRequest<{ Body: { user_id: string } }>, rep: FastifyReply) {
         try {
             console.log("process of handling join random duel match");
             // トークンからユーザーを取得する処理が必要
             // ここでは仮にGetUserUseCaseを使ってトークンからユーザーを取得する
-            console.log("Getting user from token:", req.body.token);
-            const user: User | null = this.userRepository.findById(Number(req.body.token));
+            console.log("Getting user from token:", req.body);
+            const user: User | null = this.userRepository.findById(Number(req.body.user_id));
             // ここまで仮
 
             if (!user) {
-                console.error("User not found for token:", req.body.token);
+                console.error("User not found for token:", req.body.user_id);
                 return rep.status(404).send({ error: "User not found" });
             }
 

@@ -11,6 +11,11 @@ export class SqliteRoomRepository implements IRoomRepository {
 
     public async create(room: Room): Promise<Room> {
         const createRoomTransaction = this.db.transaction((room: Room) => {
+            const gameSettingStmt = this.db.prepare(`
+                INSERT INTO game_settings (ball_speed)
+                VALUES (?)`);
+            const settingInfo: any = gameSettingStmt.run(room.game_setting.ball_speed);
+
             const roomInsertStmt = this.db.prepare(`
                 INSERT INTO rooms(
                     game_type,
@@ -23,10 +28,10 @@ export class SqliteRoomRepository implements IRoomRepository {
             const info: any = roomInsertStmt.run(
                 room.game_type,
                 room.status,
-                room.owner?.user_id,
-                room.game_setting.ball_speed,
-                room.is_random,
-                room.room_matching_id
+                room.owner?.user_id ?? null,
+                settingInfo.lastInsertRowid,
+                room.is_random ? 1 : 0,
+                room.room_matching_id ?? 0
             );
 
             const roomId: number = info.lastInsertRowid;
@@ -70,7 +75,7 @@ export class SqliteRoomRepository implements IRoomRepository {
                 WHERE room_id = ?`);
             roomUpdateStmt.run(
                 room.status,
-                room.owner?.user_id,
+                room.owner?.user_id ?? null,
                 room.game_setting.ball_speed,
                 finishedAt,
                 room.room_id

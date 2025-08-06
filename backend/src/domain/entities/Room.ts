@@ -28,7 +28,7 @@ export class Room {
         public game_setting: GameSetting = new GameSetting(),
         public participants: User[] = [],
         public game: GameBase | null = null,
-        public room_matching_id: number | null = null,
+        public room_matching_id: number = 0,
         public status: Status = "waiting",
         public owner: User | null = null,
     ) {}
