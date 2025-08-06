@@ -22,7 +22,6 @@ export function useGoogleAuth() {
         // AuthContextにもセット
         // nickname,user_id,auth_token
         // auth?.setUser(...);
-        return data;
         console.log("[useGoogleAuth] about to setSession");
         setSession({
             accessToken: data.accessToken,
