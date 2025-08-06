@@ -29,15 +29,15 @@ dbcui:
 	docker-compose --profile tools run --rm sqlite3_dev_cui test.db
 
 format:
-	cd backend/api && npm run format && npm run format:check
-	cd frontend && npm run format && npm run format:check
+	cd frontend && docker exec front_dev_server npm run format && docker exec front_dev_server npm run format:check
+	cd backend && docker exec api npm run format && docker exec api npm run format:check
 
 lint:
-	cd backend/api && npm run lint && npm run lint:check
-	cd frontend && npm run lint && npm run lint:check
+	cd frontend && docker exec front_dev_server npm run lint
+	cd backend && docker exec api npm run lint
 
 test:
-	cd backend/api && npm run test
+	cd backend && docker exec api npm run test
 
 clean:
 	rm -rf ${DB_PATH}/data/*.db
