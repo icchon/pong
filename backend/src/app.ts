@@ -13,6 +13,7 @@ import { UserController } from "./presentation/controllers/UserController";
 import { createUserRoutes } from "./presentation/routes/UserRoutes";
 
 import Database from "better-sqlite3";
+import { AuthController } from "./presentation/controllers/AuthController";
 const dbpath = process.env.BE_DB_PATH;
 
 async function main() {
@@ -37,7 +38,8 @@ async function main() {
     // コントローラーとルート登録
     const findOrCreateUser = new FindOrCreateUser(userRepository);
     const userController = new UserController(authService, findOrCreateUser);
-    createUserRoutes(server, userController);
+    const authController = new AuthController(sessionRepository)
+    createUserRoutes(server, userController, authController);
 
 
     // サーバー起動

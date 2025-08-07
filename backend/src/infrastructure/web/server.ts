@@ -8,7 +8,7 @@ declare module "fastify" {
     }
 }
 
-import fastify, { FastifyInstance } from "fastify";
+import fastify, { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import jwt from "@fastify/jwt";
 import websocket from "@fastify/websocket";
 import wsPlugin from "../ws/wsPlugin";
@@ -36,18 +36,7 @@ export function createServer(registerRoutes: RegisterRoutesCallback): FastifyIns
     server.register(websocket);
     server.register(wsPlugin);
 
-    // request.jwtVerify用の認証デコレータ
-    server.decorate(
-        "authenticate",
-        async (request: any, reply: any) => {
-            try {
-                await request.jwtVerify();
-            } catch (err) {
-                reply.send(err);
-            }
-        }
-    );
-
+    // cookie(httpOnly)
     server.register(fastifyCookie, {
         secret: 'cookiesecret',
         // secret: process.env.COOKIE_SECRET,
@@ -56,6 +45,25 @@ export function createServer(registerRoutes: RegisterRoutesCallback): FastifyIns
             secure: true,
             sameSite: "strict",
             path: "/",
+        }
+    });
+
+    // request.jwtVerify用の認証デコレータ、リクエストごとにトークン検証
+    server.decorate(
+        "authenticate",
+        async (request: FastifyRequest, reply: FastifyReply) => {
+            try {
+                await request.jwtVerify();
+            } catch (err) {
+                // fastify-jwtが自動で401を返す
+                reply.send(err);
+            }
+        }
+    );
+    // onRequest フックで/api/から始まるパスすべてにauthenticate()を実行
+    server.addHook("onRequest", async (request: FastifyRequest, reply: FastifyReply) => {
+        if (request.url.startsWith("/api/")) {
+            await server.authenticate(request, reply);
         }
     });
 
