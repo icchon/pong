@@ -9,6 +9,8 @@ import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvi
 import { FindOrCreateUser } from "./application/usecases/user/FindOrCreateUser";
 import { AuthService } from "./application/services/AuthService";
 import { MatchmakingService } from "./application/services/game/MatchmakingService";
+import { ActiveRoomManager } from "./application/services/game/ActiveRoomManager";
+import { ConnectionManager } from "./application/services/game/ConnectionManager";
 
 // presentation
 import { UserController } from "./presentation/controllers/UserController";
@@ -25,15 +27,18 @@ async function main() {
     // DB接続・リポジトリ
     const db = new Database(dbpath);
     const userRepository = new SqliteUserRepository(db);
-    // const matchRepository = new SqliteMatchRepository(db);
     const roomRepository = new SqliteRoomRepository(db);
+
+    // ユーザ、ルーム管理
+    const activeRoomManager = new ActiveRoomManager();
+    const connectionManager = new ConnectionManager();
 
     // ユースケースとサービスのインスタンス化
     const authService = new AuthService(
         userRepository,
         { google: new GoogleAuthProvider() },
     );
-    const matchmakingService = new MatchmakingService(roomRepository);
+    const matchmakingService = new MatchmakingService(roomRepository, activeRoomManager, connectionManager);
     const findOreCreateUser = new FindOrCreateUser(userRepository);
 
     const userController = new UserController(authService, findOreCreateUser);
