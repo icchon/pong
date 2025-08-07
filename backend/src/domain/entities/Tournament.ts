@@ -4,8 +4,8 @@ import { Match } from "./Match";
 import { GameSetting } from "../game/GameSetting";
 
 export interface TournamentRound {
-    roundNumber: number;
-    matches: Match[];
+	roundNumber: number;
+	matches: Match[];
 }
 
 export class Tournament extends GameBase {

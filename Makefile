@@ -3,12 +3,13 @@
 ROOT_ENV := ./.env
 API_ENV := ./backend/.env
 FRONT_ENV := ./frontend/.env
-
+NGINX_DEV_SSL= ./nginx/dev/certs
+NGINX_PROD_SSL= ./nginx/prod/certs
 ENV_FILES := $(ROOT_ENV) $(API_ENV) $(FRONT_ENV)
 
 all: 
 
-setup: env dbinit
+setup: env dbinit ssl
 
 env:
 	for file in $(ENV_FILES); do \
@@ -20,24 +21,65 @@ env:
 dbinit: clean
 	docker-compose --profile init run --rm db_init
 
+ssl: ssl-dev ssl-prod
+
+ssl-dev:
+	@mkdir -p $(NGINX_DEV_SSL)
+	@if [ ! -f $(NGINX_DEV_SSL)/dev.crt ]; then \
+		echo "Generating SSL certificate for dev..."; \
+		openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+			-keyout $(NGINX_DEV_SSL)/dev.key \
+			-out $(NGINX_DEV_SSL)/dev.crt \
+			-subj "/C=JP/ST=Tokyo/L=Tokyo/O=Development/CN=dev" \
+			-addext "subjectAltName=DNS:dev,DNS:*.dev"; \
+		chmod 644 $(NGINX_DEV_SSL)/dev.crt; \
+		chmod 400 $(NGINX_DEV_SSL)/dev.key; \
+		echo "SSL certificate generated successfully"; \
+	else \
+		echo "SSL certificate already exists"; \
+	fi
+
+ssl-prod: #一時的に自己証明書を用いる
+	@mkdir -p $(NGINX_PROD_SSL)
+	@if [ ! -f $(NGINX_PROD_SSL)/prod.crt ]; then \
+		echo "Generating SSL certificate for prod..."; \
+		openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+			-keyout $(NGINX_PROD_SSL)/prod.key \
+			-out $(NGINX_PROD_SSL)/prod.crt \
+			-subj "/C=JP/ST=Tokyo/L=Tokyo/O=Development/CN=prod" \
+			-addext "subjectAltName=DNS:prod,DNS:*.prod"; \
+		chmod 644 $(NGINX_PROD_SSL)/prod.crt; \
+		chmod 400 $(NGINX_PROD_SSL)/prod.key; \
+		echo "SSL certificate generated successfully"; \
+	else \
+		echo "SSL certificate already exists"; \
+	fi
+
 prod:
 	docker-compose -f docker-compose-prod.yml build
 	docker-compose -f docker-compose-prod.yml --profile init run --rm db_init
 	docker-compose -f docker-compose-prod.yml up -d
 
+down:
+	docker-compose down -v
+	docker-compose -f docker-compose-prod.yml down -v
+
 dbcui:
 	docker-compose --profile tools run --rm sqlite3_dev_cui test.db
 
 format:
-	cd backend/api && npm run format && npm run format:check
-	cd frontend && npm run format && npm run format:check
+	cd frontend && docker exec front_dev_server npm run format && docker exec front_dev_server npm run format:check
+	cd backend && docker exec api npm run format && docker exec api npm run format:check
 
 lint:
-	cd backend/api && npm run lint && npm run lint:check
-	cd frontend && npm run lint && npm run lint:check
+	cd frontend && docker exec front_dev_server npm run lint
+	cd backend && docker exec api npm run lint
 
 test:
-	cd backend/api && npm run test
+	cd backend && docker exec api npm run test
+
+dependency:
+	docker-compose --profile tools up dependency
 
 clean:
 	rm -rf ${DB_PATH}/data/*.db

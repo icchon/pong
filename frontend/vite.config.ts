@@ -9,8 +9,8 @@ export default defineConfig({
     host: true,
     strictPort: true,
     open: false,
+    allowedHosts: true,
     hmr: {
-        host: 'localhost',
         port: 8080,
         clientPort: 8080,
     }

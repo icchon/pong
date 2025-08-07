@@ -3,6 +3,7 @@ import { createServer } from "./infrastructure/web/server";
 import { SqliteUserRepository } from "./infrastructure/database/repositories/SqliteUserRepository";
 import { SqliteMatchRepository } from "./infrastructure/database/repositories/SqliteMatchRepository";
 import { SqliteRoomRepository } from "./infrastructure/database/repositories/SqliteRoomRepository";
+import { SqliteSessionRepository } from "./infrastructure/database/repositories/SqliteSessionRepository";
 import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvider";
 
 // application
@@ -22,12 +23,14 @@ import Database from "better-sqlite3";
 const dbpath = process.env.BE_DB_PATH;
 
 async function main() {
-    console.log("\nStarting server...");
+	console.log("\nStarting server...");
 
     // DB接続・リポジトリ
     const db = new Database(dbpath);
     const userRepository = new SqliteUserRepository(db);
     const roomRepository = new SqliteRoomRepository(db);
+	const sessionRepository = new SqliteSessionRepository(db);
+
 
     // ユーザ、ルーム管理
     const activeRoomManager = new ActiveRoomManager();
@@ -36,6 +39,7 @@ async function main() {
     // ユースケースとサービスのインスタンス化
     const authService = new AuthService(
         userRepository,
+        sessionRepository,
         { google: new GoogleAuthProvider() },
     );
     const matchmakingService = new MatchmakingService(roomRepository, activeRoomManager, connectionManager);

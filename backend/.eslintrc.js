@@ -4,12 +4,15 @@ module.exports = {
     es2021: true,
     jest: true,
   },
-  extends: ['eslint:recommended'],
-  parser: '@typescript-eslint/parser',
+  extends: ["eslint:recommended"],
+  parser: "@typescript-eslint/parser",
+  parserOptions: {
+    ecmaVersion: 2021,
+    sourceType: "module",
+  },
   rules: {
-    'no-unused-vars': ['warn', { 'args': 'none' }],
-    'no-console': 'off',
-    'semi': ['error', 'always'],
-    'quotes': ['error', 'double']
-  }
+    "no-unused-vars": "warn",
+    "no-irregular-whitespace": ["error", { skipComments: true }],
+    "no-case-declarations": "warn",
+  },
 };

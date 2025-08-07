@@ -6,6 +6,7 @@ BEGIN TRANSACTION;
     ユーザーに関するテーブル
     - users: ユーザーの基本情報
         - user_auth: ユーザー認証情報
+        - user_sessions: ユーザーのセッション管理
 */
 
 CREATE TABLE IF NOT EXISTS "users" (
@@ -26,6 +27,15 @@ CREATE TABLE IF NOT EXISTS "user_auth" (
     "created_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
     "updated_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
     FOREIGN KEY("user_id") REFERENCES "users"("user_id") ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS "user_sessions" (
+    "session_id" TEXT PRIMARY KEY,
+    "user_id" INTEGER NOT NULL,
+    "refresh_token" TEXT NOT NULL,
+    "created_at" DATETIME DEFAULT CURRENT_TIMESTAMP,
+    "expires_at" DATETIME NOT NULL,
+    FOREIGN KEY("user_id") REFERENCES "users"("user_id")
 );
 
 /*

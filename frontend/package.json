@@ -6,12 +6,12 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --open false",
     "build": "tsc -b && vite build",
-    "lint": "eslint src/**/*.ts --fix",
-    "lint:check": "eslint src/**/*.ts",
+    "lint": "eslint src/**/*.{ts,tsx} --fix",
     "format": "prettier --write src/",
     "format:check": "prettier --check src/"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.0.2",
     "@pong/shared": "*",
     "@tailwindcss/vite": "^4.1.11",
     "@types/google.accounts": "^0.0.17",

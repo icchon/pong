@@ -17,7 +17,6 @@ export type MaxParticipants = 2 | 4 | 8;
  * @throws エラーが発生した場合はErrorをスローします。
  */
 
-
 export class Room {
     constructor(
         public readonly room_id: number | null,
