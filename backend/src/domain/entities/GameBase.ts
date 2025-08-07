@@ -17,22 +17,4 @@ export abstract class GameBase {
     ) {}
         abstract start(): void;
         abstract finish(winner: User): void;
-
-    // public static create(
-    //     game_type: "duel" | "tournament",
-    //     participants: User[],
-    //     game_setting: GameSetting,
-    // ): GameBase {
-    //     switch (game_type) {
-    //         case "duel":
-    //             return new Match(participants, game_setting);
-    //         case "tournament":
-    //             throw new Error("Tournament creation logic not implemented yet");
-    //             // TODO: トーナメントのインスタンス生成ロジックを実装
-    //             // 例: return new Tournament(participants, game_setting);
-    //         default:
-    //             throw new Error(`Unknown game type: ${game_type}`);
-    //     }
-    // }
 }
-

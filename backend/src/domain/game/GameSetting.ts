@@ -1,5 +1,6 @@
 export class GameSetting {
     constructor(
+        public room_id: number | null = null,
         public ball_speed: number = 5,
     ) {
         if (ball_speed <= 0) {

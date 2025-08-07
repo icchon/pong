@@ -11,30 +11,30 @@ export class SqliteRoomRepository implements IRoomRepository {
 
     public async create(room: Room): Promise<Room> {
         const createRoomTransaction = this.db.transaction((room: Room) => {
-            const gameSettingStmt = this.db.prepare(`
-                INSERT INTO game_settings (ball_speed)
-                VALUES (?)`);
-            const settingInfo: any = gameSettingStmt.run(room.game_setting.ball_speed);
-
             const roomInsertStmt = this.db.prepare(`
                 INSERT INTO rooms(
                     game_type,
                     status,
                     owner_id,
-                    game_setting_id,
                     is_random,
                     room_matching_id)
-                VALUES (?, ?, ?, ?, ?, ?)`);
+                VALUES (?, ?, ?, ?, ?)`);
             const info: any = roomInsertStmt.run(
                 room.game_type,
                 room.status,
                 room.owner?.user_id ?? null,
-                settingInfo.lastInsertRowid,
                 room.is_random ? 1 : 0,
                 room.room_matching_id ?? 0
             );
 
             const roomId: number = info.lastInsertRowid;
+
+            const gameSettingStmt = this.db.prepare(`
+                INSERT INTO game_settings (room_id, ball_speed)
+                VALUES (?, ?)`);
+            gameSettingStmt.run(roomId, room.game_setting.ball_speed);
+            room.game_setting.room_id = roomId;
+
             const newRoom = new Room(
                 roomId,
                 room.is_random,
@@ -51,8 +51,7 @@ export class SqliteRoomRepository implements IRoomRepository {
         });
 
         try {
-            const newRoom = createRoomTransaction(room);
-            return newRoom;
+            return createRoomTransaction(room);
         } catch (error) {
             console.error("Error creating room:", error);
             throw new Error("Failed to create room");
@@ -70,13 +69,11 @@ export class SqliteRoomRepository implements IRoomRepository {
                 UPDATE rooms SET
                     status = ?,
                     owner_id = ?,
-                    game_setting_id = ?,
                     finished_at = ?
                 WHERE room_id = ?`);
             roomUpdateStmt.run(
                 room.status,
                 room.owner?.user_id ?? null,
-                room.game_setting.ball_speed,
                 finishedAt,
                 room.room_id
             );

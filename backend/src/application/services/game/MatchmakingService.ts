@@ -21,27 +21,17 @@ export class MatchmakingService {
 
         if (room) {
             console.log(`${user.name} joined existing random duel room: ${room.room_id}`);
-            try {
-                room.addParticipant(user);
-                /**
-                 * 既存の部屋に参加するためのWebSocket接続を確立する
-                 */
-                this.connectionManager.add(user.user_id, null); // null -> ws?
-                return room;
-            } catch (error) {
-                console.error("Error adding participant to existing room:", error);
-                return null;
-            }
+            room.addParticipant(user);
+            /**
+             * 既存の部屋に参加するためのWebSocket接続を確立する
+             */
+            this.connectionManager.add(user.user_id, null); // null -> ws?
+            return room;
         }
 
         let newRoom: Room = new Room(null, true, "duel", 2);
 
-        try {
-            newRoom.addParticipant(user);
-        } catch (error) {
-            console.error("Error adding participant to new room:", error);
-            throw error;
-        }
+        newRoom.addParticipant(user);
 
         newRoom = await this.roomRepository.create(newRoom);
         this.activeRoomManager.add(newRoom);

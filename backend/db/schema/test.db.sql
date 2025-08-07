@@ -45,13 +45,11 @@ CREATE TABLE IF NOT EXISTS "rooms" (
     "game_type" VARCHAR(50) NOT NULL,
     "status" VARCHAR(50) NOT NULL,
     "owner_id" INTEGER NOT NULL,
-    "game_setting_id" INTEGER NOT NULL,
     "is_random" BOOLEAN NOT NULL DEFAULT 0,
     "room_matching_id" INTEGER NOT NULL DEFAULT 0,
     "created_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
     "finished_at" DATETIME,
-    FOREIGN KEY("owner_id") REFERENCES "users"("user_id") ON DELETE CASCADE,
-    FOREIGN KEY("game_setting_id") REFERENCES "game_settings"("game_setting_id") ON DELETE CASCADE
+    FOREIGN KEY("owner_id") REFERENCES "users"("user_id") ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS "tournaments" (
@@ -116,9 +114,10 @@ CREATE TABLE IF NOT EXISTS "match_participants" (
 );
 
 CREATE TABLE IF NOT EXISTS "game_settings" (
-    "game_setting_id" INTEGER PRIMARY KEY,
+    "room_id" INTEGER PRIMARY KEY,
     "ball_speed" INTEGER NOT NULL,
-    "updated_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL
+    "updated_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    FOREIGN KEY("room_id") REFERENCES "rooms"("room_id") ON DELETE CASCADE
 );
 
 COMMIT;

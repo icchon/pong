@@ -31,8 +31,8 @@ export class MatchController {
             const room = await this.matchmakingService.joinOrCreateDuelRandomMatch(user);
 
             if (!room) {
-                console.error("Failed to join or create duel random match for user:", user);
-                return rep.status(500).send({ error: "Failed to join or create match" });
+                console.error("User already in a room, user:", user);
+                return rep.status(400).send({ error: "User already in a room" });
             }
 
             return rep.status(200).send("room join success. room_id: " + room.room_id);

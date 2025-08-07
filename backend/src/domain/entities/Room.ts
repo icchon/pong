@@ -25,7 +25,7 @@ export class Room {
         public readonly game_type: GameType,
         public readonly max_participants: MaxParticipants,
         // 以下のプロパティはデフォルト値を設定
-        public game_setting: GameSetting = new GameSetting(),
+        public game_setting: GameSetting = new GameSetting(0, 5),
         public participants: User[] = [],
         public game: GameBase | null = null,
         public room_matching_id: number = 0,
