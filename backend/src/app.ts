@@ -25,48 +25,50 @@ const dbpath = process.env.BE_DB_PATH;
 async function main() {
 	console.log("\nStarting server...");
 
-    // DB接続・リポジトリ
-    const db = new Database(dbpath);
-    const userRepository = new SqliteUserRepository(db);
-    const roomRepository = new SqliteRoomRepository(db);
+	// DB接続・リポジトリ
+	const db = new Database(dbpath);
+	const userRepository = new SqliteUserRepository(db);
+	const roomRepository = new SqliteRoomRepository(db);
 	const sessionRepository = new SqliteSessionRepository(db);
 
+	// ユーザ、ルーム管理
+	const activeRoomManager = new ActiveRoomManager();
+	const connectionManager = new ConnectionManager();
 
-    // ユーザ、ルーム管理
-    const activeRoomManager = new ActiveRoomManager();
-    const connectionManager = new ConnectionManager();
+	// ユースケースとサービスのインスタンス化
+	const authService = new AuthService(userRepository, sessionRepository, {
+		google: new GoogleAuthProvider(),
+	});
+	const matchmakingService = new MatchmakingService(
+		roomRepository,
+		activeRoomManager,
+		connectionManager
+	);
+	const findOreCreateUser = new FindOrCreateUser(userRepository);
 
-    // ユースケースとサービスのインスタンス化
-    const authService = new AuthService(
-        userRepository,
-        sessionRepository,
-        { google: new GoogleAuthProvider() },
-    );
-    const matchmakingService = new MatchmakingService(roomRepository, activeRoomManager, connectionManager);
-    const findOreCreateUser = new FindOrCreateUser(userRepository);
+	const userController = new UserController(authService, findOreCreateUser);
+	const matchController = new MatchController(matchmakingService, userRepository);
 
-    const userController = new UserController(authService, findOreCreateUser);
-    const matchController = new MatchController(matchmakingService, userRepository);
+	// Fastifyサーバー立ち上げ
+	const server = createServer((fastify) => {});
 
-    // Fastifyサーバー立ち上げ
-    const server = createServer((fastify) => {
-    })
+	createUserRoutes(server, userController);
+	createMatchRoutes(server, matchController);
+	// サーバー起動
+	try {
+		await server.listen({ port: 3100, host: "0.0.0.0" });
 
-    createUserRoutes(server, userController);
-    createMatchRoutes(server, matchController);
-    // サーバー起動
-    try {
-        await server.listen({ port: 3100, host: "0.0.0.0" });
+		authService.initializeJwt(server.jwt);
 
-        authService.initializeJwt(server.jwt);
-
-        // 本来ルート登録だけここ
-        // AuthService生成
-        console.log("server.jwt is", server.jwt);
-        console.log("Server is running on http://localhost:8080/api(dev, prod) http://localhost:3100/api(dev)");
-    } catch (error) {
-        console.error("Error starting server:", error);
-    }
+		// 本来ルート登録だけここ
+		// AuthService生成
+		console.log("server.jwt is", server.jwt);
+		console.log(
+			"Server is running on http://localhost:8080/api(dev, prod) http://localhost:3100/api(dev)"
+		);
+	} catch (error) {
+		console.error("Error starting server:", error);
+	}
 }
 
 main();

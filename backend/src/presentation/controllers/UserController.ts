@@ -1,27 +1,35 @@
 import { FastifyRequest, FastifyReply } from "fastify";
 import { FindOrCreateUser } from "../../application/usecases/user/FindOrCreateUser";
 import { FindOrCreateUserDTO } from "../../application/usecases/user/dto/FindOrCreateUserFromOAuth.dto";
-import { AppCredentialDTO, AuthServiceOutputDTO } from "../../application/services/dto/AuthServiceOutPut.dto";
+import {
+	AppCredentialDTO,
+	AuthServiceOutputDTO,
+} from "../../application/services/dto/AuthServiceOutPut.dto";
 import { IAuthService } from "../../application/services/IAuthService";
 
 export class UserController {
+	constructor(
+		private authService: IAuthService,
+		private findOrCreateUser: FindOrCreateUser
+	) {}
 
-    constructor(
-        private authService: IAuthService,
-        private findOrCreateUser: FindOrCreateUser
-    ) {}
+	async handleFindOrCreateUser(
+		req: FastifyRequest<{ Body: { token: string } }>,
+		rep: FastifyReply
+	) {
+		try {
+			const { token } = req.body;
+			// google以外入らないので、この部分をいつか拡張する
+			console.log("process of handling find or create user");
+			const authOutput: AppCredentialDTO | null = await this.authService.authenticate(
+				"google",
+				token || ""
+			);
 
-    async handleFindOrCreateUser(req: FastifyRequest<{ Body: { token: string } }>, rep: FastifyReply) {
-        try {
-            const { token } = req.body;
-            // google以外入らないので、この部分をいつか拡張する
-            console.log("process of handling find or create user");
-            const authOutput: AppCredentialDTO | null = await this.authService.authenticate("google", token || "");
-
-            if (!authOutput) {
-                console.error("Authentication failed");
-                return rep.status(401).send({ error: "Unauthorized" });
-            }
+			if (!authOutput) {
+				console.error("Authentication failed");
+				return rep.status(401).send({ error: "Unauthorized" });
+			}
 
 			const dto: FindOrCreateUserDTO = {
 				identifier: authOutput.identifier,
