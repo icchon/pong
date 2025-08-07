@@ -1,7 +1,6 @@
 import { FastifyRequest, FastifyReply } from "fastify";
 import { FindOrCreateUser } from "../../application/usecases/user/FindOrCreateUser";
 import { FindOrCreateUserDTO } from "../../application/usecases/user/dto/FindOrCreateUserFromOAuth.dto";
-<<<<<<< HEAD
 import { AppCredentialDTO, AuthServiceOutputDTO } from "../../application/services/dto/AuthServiceOutPut.dto";
 import { IAuthService } from "../../application/services/IAuthService";
 
