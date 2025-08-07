@@ -17,7 +17,7 @@ export function GoogleLoginPopup({ onClose, onLoginSuccess }: Props) {
                 window.google.accounts.id.initialize({
                     client_id: clientId,
                     callback: (response: any) => {
-                        console.log("[GSI] credential:", response.credential);
+                        // console.log("[GSI] credential:", response.credential);
                         onLoginSuccess({ 
                             token: response.credential,
                             needsNickname: false/*仮*/});

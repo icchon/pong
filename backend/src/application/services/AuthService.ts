@@ -1,17 +1,21 @@
 import { IAuthService, AuthProviderType } from "./IAuthService";
 import { IUserRepository } from "../../domain/repositories/IUserRepository";
-import { AuthServiceOutputDTO } from "./dto/AuthServiceOutPut.dto";
+import { AppCredentialDTO } from "./dto/AuthServiceOutPut.dto";
 import { IAuthProvider, AuthProviderPayloadDTO } from "../../infrastructure/externalApi/IAuthProvider";
 import { FindOrCreateUserDTO } from "../usecases/user/dto/FindOrCreateUserFromOAuth.dto";
 import { FindOrCreateUser } from "../usecases/user/FindOrCreateUser";
 import { User } from "../../domain/entities/User";
 import { JWT } from "@fastify/jwt";
+import { v4 as uuidv4 } from "uuid";
+import { add } from "date-fns";
+import { ISessionRepository } from "../../domain/repositories/ISessionRepository";
 
 export class AuthService implements IAuthService {
     private findOrCreateUser: FindOrCreateUser;
 
     constructor(
         private userRepository: IUserRepository,
+        private sessionRepository: ISessionRepository,
         private authProviders: Record<AuthProviderType, IAuthProvider>,
         private jwt?: JWT
     ) {
@@ -23,7 +27,7 @@ export class AuthService implements IAuthService {
         this.jwt = jwt;
     }
 
-    public async authenticate(provider: AuthProviderType, token: string): Promise<AuthServiceOutputDTO> {
+    public async authenticate(provider: AuthProviderType, token: string): Promise<AppCredentialDTO> {
         if (!this.jwt)
             throw new Error("Internal Server Error");
         // google token認証
@@ -45,20 +49,31 @@ export class AuthService implements IAuthService {
         try {
             const user: User = await this.findOrCreateUser.execute(dto);
 
-
-            // アプリ独自JWT発行
-            const appToken = this.jwt.sign(
+            // アクセストークン(JWT)発行
+            const accessToken = this.jwt.sign(
                 { userId: user.user_id, identifier: user.identifier },
-                { expiresIn: "1d" }
+                { expiresIn: "30m" }
             );
-            // DBに保存
-            this.userRepository.saveAppToken(user.user_id!, appToken);
+
+            // リフレッシュトークン(JWT)発行
+            const refreshToken = this.jwt.sign(
+                { session: uuidv4() },
+                { expiresIn: "7d" }
+            )            
+            
+            // セッションIDとリフレッシュトークンを紐付けてDB保存
+            const sessionId = uuidv4();
+            const expiresAt = add(new Date(), { days: 7});
+            await this.sessionRepository.saveSession(
+                sessionId, user.user_id!, refreshToken, expiresAt
+            );            
+           
             // FEに返却
             return {
-                provider: userPayload?.provider || "google",
                 identifier: user.identifier,
                 displayName: user.name || "",
-                credentials: appToken,
+                accessToken,
+                refreshToken
                 // avatarUrl: userPayload?.avatarUrl || null,
             };
         } catch (error) {

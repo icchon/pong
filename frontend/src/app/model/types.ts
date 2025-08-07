@@ -5,16 +5,17 @@ export type User = {
     statsUrl: string;
 }
 
-export type Friend = {
-    id: number;
-    nickname: string;
-    statsUrl: string;
-}
+export type Friend = User
+
+export type Session = {
+    accessToken: string;
+    user: User;
+};
 
 export type AuthContextType = {
   isAuthenticated: boolean;
   user: User | null;
-  friends: Friend[];
-  login: () => void;
   logout: () => void;
+  setSession: (session: Session) => void;
+  authFetch: (input: RequestInfo, init?: RequestInit) => Promise<Response>;
 };

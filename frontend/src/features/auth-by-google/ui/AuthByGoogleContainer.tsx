@@ -6,7 +6,6 @@ import { useNavigate } from "react-router-dom"
 //　modelとuiを結びつけるコンテナコンポーネント
 // useGoogleAuthを呼び出して、GoogleLoginPopupに渡す
 export function AuthByGoogle() {
-    console.log("[Container] AuthByGoogle render");
     const [open, setOpen] = useState(true);
     const { login } = useGoogleAuth();
 
@@ -16,7 +15,6 @@ export function AuthByGoogle() {
         // needsNicknameの未使用エラーの対処
         console.log("[Container] handleSuccess called.", needsNickname);
         try {
-            console.log("Got Google token, calling BE:");
             const result = await login(token);
             console.log("ニックネーム要否：", result.needsNickname);
             navigate("/home");
