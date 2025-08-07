@@ -16,43 +16,40 @@ import Database from "better-sqlite3";
 const dbpath = process.env.BE_DB_PATH;
 
 async function main() {
-    console.log("\nStarting server...");
+	console.log("\nStarting server...");
 
-    // DB接続・リポジトリ
-    const db = new Database(dbpath);
-    const userRepository = new SqliteUserRepository(db);
-    const sessionRepository = new SqliteSessionRepository(db);
+	// DB接続・リポジトリ
+	const db = new Database(dbpath);
+	const userRepository = new SqliteUserRepository(db);
+	const sessionRepository = new SqliteSessionRepository(db);
 
-    // Fastifyサーバー立ち上げ
-    const server = createServer((fastify) => {
+	// Fastifyサーバー立ち上げ
+	const server = createServer((fastify) => {});
 
-    })
+	const authService = new AuthService(userRepository, sessionRepository, {
+		google: new GoogleAuthProvider(),
+	});
 
-    const authService = new AuthService(
-        userRepository,
-        sessionRepository,
-        { google: new GoogleAuthProvider() },
-    );
+	// コントローラーとルート登録
+	const findOrCreateUser = new FindOrCreateUser(userRepository);
+	const userController = new UserController(authService, findOrCreateUser);
+	createUserRoutes(server, userController);
 
-    // コントローラーとルート登録
-    const findOrCreateUser = new FindOrCreateUser(userRepository);
-    const userController = new UserController(authService, findOrCreateUser);
-    createUserRoutes(server, userController);
+	// サーバー起動
+	try {
+		await server.listen({ port: 3100, host: "0.0.0.0" });
 
+		authService.initializeJwt(server.jwt);
 
-    // サーバー起動
-    try {
-        await server.listen({ port: 3100, host: "0.0.0.0" });
-
-        authService.initializeJwt(server.jwt);
-
-        // 本来ルート登録だけここ
-        // AuthService生成
-        console.log("server.jwt is", server.jwt);
-        console.log("Server is running on http://localhost:8080/api(dev, prod) http://localhost:3100/api(dev)");
-    } catch (error) {
-        console.error("Error starting server:", error);
-    }
+		// 本来ルート登録だけここ
+		// AuthService生成
+		console.log("server.jwt is", server.jwt);
+		console.log(
+			"Server is running on http://localhost:8080/api(dev, prod) http://localhost:3100/api(dev)"
+		);
+	} catch (error) {
+		console.error("Error starting server:", error);
+	}
 }
 
 main();

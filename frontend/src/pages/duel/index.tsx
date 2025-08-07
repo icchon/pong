@@ -6,9 +6,7 @@ import { DuelLobby, DuelRender } from "../../features/duel-game/index";
 const Duel = () => {
 	const navigate = useNavigate();
 	const auth = useContext(AuthContext);
-	const [renderingState, setRenderState] = useState<"lobby" | "playing">(
-		"lobby",
-	);
+	const [renderingState, setRenderState] = useState<"lobby" | "playing">("lobby");
 
 	// 認証されていない場合はホームにリダイレクト
 	useEffect(() => {
@@ -29,9 +27,7 @@ const Duel = () => {
 		}
 	};
 	return (
-		<div className="flex flex-col justify-center items-center h-screen">
-			{duelRendering()}
-		</div>
+		<div className="flex flex-col justify-center items-center h-screen">{duelRendering()}</div>
 	);
 };
 

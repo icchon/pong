@@ -1,13 +1,13 @@
 export interface AuthServiceOutputDTO {
-    provider: "google"; // | "github" | "42";
-    identifier: string;
-    displayName: string; // display name
-    // avatarUrl: string | null;
+	provider: "google"; // | "github" | "42";
+	identifier: string;
+	displayName: string; // display name
+	// avatarUrl: string | null;
 }
 
 export interface AppCredentialDTO {
-    identifier: string;
-    displayName: string;
-    accessToken: string;
-    refreshToken: string;
+	identifier: string;
+	displayName: string;
+	accessToken: string;
+	refreshToken: string;
 }
