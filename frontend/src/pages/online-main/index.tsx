@@ -24,10 +24,7 @@ const OnlineMain = () => {
 
 	// ニックネームが設定されていない場合はポップアップを表示
 	useEffect(() => {
-		if (
-			auth?.isAuthenticated &&
-			(!auth.user || auth.user.nickname === "")
-		) {
+		if (auth?.isAuthenticated && (!auth.user || auth.user.nickname === "")) {
 			setNicknamePopup(true);
 		}
 	}, [auth?.isAuthenticated, auth?.user]);
@@ -62,10 +59,7 @@ const OnlineMain = () => {
 			<Title text="超越Pong" />
 			<div className="flex flex-col space-y-4 mt-8">
 				<Button text="1on1" onClick={handleDuelClick} />
-				<Button
-					text="トーナメント"
-					onClick={handleTournamentClick}
-				/>
+				<Button text="トーナメント" onClick={handleTournamentClick} />
 			</div>
 
 			{nicknamePopup && (
@@ -75,15 +69,9 @@ const OnlineMain = () => {
 				/>
 			)}
 
-			{duelPopup && (
-                <DuelJoinPopup
-					onClose={handleCloseDuelPopup}
-				/>
-			)}
+			{duelPopup && <DuelJoinPopup onClose={handleCloseDuelPopup} />}
 
-			{tournamentPopup && (
-				<TournamentJoinPopup onClose={handleCloseTournamentPopup} />
-			)}
+			{tournamentPopup && <TournamentJoinPopup onClose={handleCloseTournamentPopup} />}
 		</div>
 	);
 };
