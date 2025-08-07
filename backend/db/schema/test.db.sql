@@ -47,9 +47,9 @@ CREATE TABLE IF NOT EXISTS "rooms" (
     "owner_id" INTEGER NOT NULL,
     "game_setting_id" INTEGER NOT NULL,
     "is_random" BOOLEAN NOT NULL DEFAULT 0,
-    "room_matching_id" INTEGER NOT NULL,
+    "room_matching_id" INTEGER NOT NULL DEFAULT 0,
     "created_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    "finished_at" DATETIME DEFAULT CURRENT_TIMESTAMP,
+    "finished_at" DATETIME,
     FOREIGN KEY("owner_id") REFERENCES "users"("user_id") ON DELETE CASCADE,
     FOREIGN KEY("game_setting_id") REFERENCES "game_settings"("game_setting_id") ON DELETE CASCADE
 );
@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS "tournaments" (
     "tournament_id" INTEGER PRIMARY KEY AUTOINCREMENT,
     "room_id" INTEGER NOT NULL,
     "winner_id" INTEGER,
-    "name" VARCHAR(255) NOT NULL,
+    "name" VARCHAR(50),
     "participants" INTEGER NOT NULL,
     "status" VARCHAR(50) NOT NULL,
     "created_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
@@ -80,10 +80,9 @@ CREATE TABLE IF NOT EXISTS "tournament_matches" (
 );
 
 CREATE TABLE IF NOT EXISTS "tournament_participants" (
-    "participant_id" INTEGER PRIMARY KEY AUTOINCREMENT,
-    "user_id" INTEGER NOT NULL,
+    "user_id" INTEGER PRIMARY KEY,
     "tournament_id" INTEGER NOT NULL,
-    "final_tournament_rank" INTEGER NOT NULL DEFAULT 0,
+    "final_tournament_rank" INTEGER,
     FOREIGN KEY("tournament_id") REFERENCES "tournaments"("tournament_id") ON DELETE CASCADE,
     FOREIGN KEY("user_id") REFERENCES "users"("user_id") ON DELETE CASCADE
 );
@@ -110,8 +109,8 @@ CREATE TABLE IF NOT EXISTS "matches" (
 CREATE TABLE IF NOT EXISTS "match_participants" (
     "user_id" INTEGER NOT NULL,
     "match_id" INTEGER NOT NULL,
-    "is_winner" BOOLEAN NOT NULL DEFAULT 0,
-    "final_score" INTEGER NOT NULL DEFAULT 0,
+    "is_winner" BOOLEAN,
+    "final_score" INTEGER,
     FOREIGN KEY("match_id") REFERENCES "matches"("match_id") ON DELETE CASCADE,
     FOREIGN KEY("user_id") REFERENCES "users"("user_id") ON DELETE CASCADE
 );
