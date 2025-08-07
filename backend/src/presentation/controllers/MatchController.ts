@@ -13,6 +13,9 @@ export class MatchController {
 
     async handleJoinRandomDuelMatch(req: FastifyRequest<{ Body: { user_id: string } }>, rep: FastifyReply) {
         try {
+            if (req.body.user_id === undefined || req.body.user_id === null) {
+                return rep.status(400).send({ error: "User ID is required" });
+            }
             console.log("process of handling join random duel match");
             // トークンからユーザーを取得する処理が必要
             // ここでは仮にクライアントから送られたbodyのuser_idをもとにGetUserUseCaseを使ってトークンからユーザーを取得する
@@ -22,7 +25,7 @@ export class MatchController {
 
             if (!user) {
                 console.error("User not found for token:", req.body.user_id);
-                return rep.status(404).send({ error: "User not found" });
+                return rep.status(401).send({ error: "Authorization not found" });
             }
 
             const room = await this.matchmakingService.joinOrCreateDuelRandomMatch(user);
