@@ -16,7 +16,7 @@ export class MatchController {
 		rep: FastifyReply
 	) {
 		try {
-			if (req.body.user_id === undefined || req.body.user_id === null) {
+			if (!req.body || req.body.user_id === undefined || req.body.user_id === null) {
 				return rep.status(400).send({ error: "User ID is required" });
 			}
 			console.log("process of handling join random duel match");
