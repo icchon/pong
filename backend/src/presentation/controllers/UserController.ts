@@ -5,11 +5,11 @@ import {
 	AppCredentialDTO,
 	AuthServiceOutputDTO,
 } from "../../application/services/dto/AuthServiceOutPut.dto";
-import { AuthService } from "../../application/services/AuthService";
+import { IAuthService } from "../../application/services/IAuthService";
 
 export class UserController {
 	constructor(
-		private authService: AuthService,
+		private authService: IAuthService,
 		private findOrCreateUser: FindOrCreateUser
 	) {}
 
@@ -21,10 +21,15 @@ export class UserController {
 			const { token } = req.body;
 			// google以外入らないので、この部分をいつか拡張する
 			console.log("process of handling find or create user");
-			const authOutput: AppCredentialDTO = await this.authService.authenticate(
+			const authOutput: AppCredentialDTO | null = await this.authService.authenticate(
 				"google",
 				token || ""
 			);
+
+			if (!authOutput) {
+				console.error("Authentication failed");
+				return rep.status(401).send({ error: "Unauthorized" });
+			}
 
 			const dto: FindOrCreateUserDTO = {
 				identifier: authOutput.identifier,
