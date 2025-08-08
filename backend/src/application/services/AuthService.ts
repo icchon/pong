@@ -52,7 +52,7 @@ export class AuthService implements IAuthService {
             // アクセストークン(JWT)発行
             const accessToken = this.jwt.sign(
                 { userId: user.user_id, identifier: user.identifier },
-                { expiresIn: "30m" }
+                { expiresIn: "1m" }
             );
 
             // リフレッシュトークン(JWT)発行

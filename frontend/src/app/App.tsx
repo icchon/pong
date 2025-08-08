@@ -22,7 +22,7 @@ function App() {
 				console.error("認証チェック失敗:", error);
 			}
 		})();
-	}, [authFetch]);
+	}, [authFetch]);//↑テストです
 
 	return (
 		<>
