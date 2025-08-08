@@ -5,6 +5,14 @@ export class AuthController {
   constructor(
     private sessionRepository: ISessionRepository
   ) {}
+  // APIリクエスト後の認証回りの確認のためのテスト実装
+  // GET /api/auth/me JWTペイロードからuserIdを返すだけ
+  async getMe(req: FastifyRequest, rep: FastifyReply) {
+    const { userId } = req.user as { userId: number };
+    return rep.send({ userId });
+  }
+  // ↑確認に使ってください！
+
   // リフレッシュトークンの確認とアクセストークン再発行
   async handleRefresh(req: FastifyRequest, rep: FastifyReply) {
     try {

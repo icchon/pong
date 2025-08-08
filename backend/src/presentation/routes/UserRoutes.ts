@@ -16,4 +16,10 @@ export function createUserRoutes(fastify: FastifyInstance, userController: UserC
         "/api/auth/logout",
         authController.handleLogout.bind(authController)
     );
+
+    // テスト用です！
+    fastify.get(
+        "/api/auth/me",
+        authController.getMe.bind(authController)
+    );
 }
