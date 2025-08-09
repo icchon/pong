@@ -15,7 +15,7 @@ export function GoogleLoginPopup({ onClose, onLoginSuccess }: Props) {
 				clearInterval(interval);
 				window.google.accounts.id.initialize({
 					client_id: clientId,
-					callback: (response: any) => {
+					callback: (response: google.accounts.id.CredentialResponse) => {
 						// console.log("[GSI] credential:", response.credential);
 						onLoginSuccess({
 							token: response.credential,
@@ -30,7 +30,7 @@ export function GoogleLoginPopup({ onClose, onLoginSuccess }: Props) {
 			}
 		}, 100);
 		return () => clearInterval(interval);
-	}, []);
+	}, [onLoginSuccess]);
 
 	return (
 		<Popup title="Google Login" message="ログインしてください" onClose={onClose}>

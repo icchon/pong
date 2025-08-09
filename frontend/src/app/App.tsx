@@ -6,7 +6,7 @@ import Duel from "../pages/duel/index";
 import { Layout } from "../widgets/layout";
 import Tournament from "../pages/tournament/index";
 
-import { AuthContext } from "./model/AuthContext";//test
+import { AuthContext } from "./model/AuthContext"; //test
 import { useContext, useEffect } from "react";
 
 function App() {
@@ -22,7 +22,7 @@ function App() {
 				console.error("認証チェック失敗:", error);
 			}
 		})();
-	}, [authFetch]);//↑テストです
+	}, [authFetch]); //↑テストです
 
 	return (
 		<>

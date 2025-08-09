@@ -13,9 +13,9 @@ export type Session = {
 };
 
 export type AuthContextType = {
-  isAuthenticated: boolean;
-  user: User | null;
-  logout: () => Promise<void>;
-  setSession: (session: Session) => void;
-  authFetch: (input: RequestInfo, init?: RequestInit) => Promise<Response>;
+	isAuthenticated: boolean;
+	user: User | null;
+	logout: () => Promise<void>;
+	setSession: (session: Session) => void;
+	authFetch: (input: RequestInfo, init?: RequestInit) => Promise<Response>;
 };

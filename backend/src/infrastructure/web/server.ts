@@ -36,43 +36,37 @@ export function createServer(registerRoutes: RegisterRoutesCallback): FastifyIns
 	server.register(websocket);
 	server.register(wsPlugin);
 
-    // cookie(httpOnly)
-    server.register(fastifyCookie, {
-        secret: 'cookiesecret',
-        // secret: process.env.COOKIE_SECRET,
-        parseOptions: {
-            httpOnly: true,
-            secure: true,
-            sameSite: "strict",
-            path: "/",
-        }
-    });
+	// cookie(httpOnly)
+	server.register(fastifyCookie, {
+		secret: "cookiesecret",
+		// secret: process.env.COOKIE_SECRET,
+		parseOptions: {
+			httpOnly: true,
+			secure: true,
+			sameSite: "strict",
+			path: "/",
+		},
+	});
 
-    // request.jwtVerify用の認証デコレータ、リクエストごとにトークン検証
-    server.decorate(
-        "authenticate",
-        async (request: FastifyRequest, reply: FastifyReply) => {
-            try {
-                await request.jwtVerify();
-            } catch (err) {
-                // fastify-jwtが自動で401を返す
-                reply.send(err);
-            }
-        }
-    );
-    // onRequest フックで/api/から始まるパスすべてにauthenticate()を実行
-    server.addHook("onRequest", async (request: FastifyRequest, reply: FastifyReply) => {
-        if (
-            request.url === "/api/auth/refresh" ||
-            request.url === "/api/auth/logout" 
-        ) {
-            return;
-        }
+	// request.jwtVerify用の認証デコレータ、リクエストごとにトークン検証
+	server.decorate("authenticate", async (request: FastifyRequest, reply: FastifyReply) => {
+		try {
+			await request.jwtVerify();
+		} catch (err) {
+			// fastify-jwtが自動で401を返す
+			reply.send(err);
+		}
+	});
+	// onRequest フックで/api/から始まるパスすべてにauthenticate()を実行
+	server.addHook("onRequest", async (request: FastifyRequest, reply: FastifyReply) => {
+		if (request.url === "/api/auth/refresh" || request.url === "/api/auth/logout") {
+			return;
+		}
 
-        if (request.url.startsWith("/api/")) {
-            await server.authenticate(request, reply);
-        }
-    });
-    registerRoutes(server);
-    return server;
+		if (request.url.startsWith("/api/")) {
+			await server.authenticate(request, reply);
+		}
+	});
+	registerRoutes(server);
+	return server;
 }

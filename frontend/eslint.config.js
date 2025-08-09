@@ -20,7 +20,7 @@ export default tseslint.config([
     },
     rules: {
       'react-hooks/rules-of-hooks': 'error',
-      '@typescript-eslint/no-unused-vars': 'warn',
+      '@typescript-eslint/no-unused-vars': 'off',
       '@typescript-eslint/no-explicit-any': 'warn',
       'react-hooks/exhaustive-deps': 'warn',
       'no-irregular-whitespace': ['error', { skipComments: true }],

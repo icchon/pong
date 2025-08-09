@@ -53,11 +53,11 @@ export class AuthService implements IAuthService {
 		try {
 			const user: User = await this.findOrCreateUser.execute(dto);
 
-            // アクセストークン(JWT)発行
-            const accessToken = this.jwt.sign(
-                { userId: user.user_id, identifier: user.identifier },
-                { expiresIn: "1m" }
-            );
+			// アクセストークン(JWT)発行
+			const accessToken = this.jwt.sign(
+				{ userId: user.user_id, identifier: user.identifier },
+				{ expiresIn: "1m" }
+			);
 
 			// リフレッシュトークン(JWT)発行
 			const refreshToken = this.jwt.sign({ session: uuidv4() }, { expiresIn: "7d" });

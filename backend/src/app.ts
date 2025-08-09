@@ -46,11 +46,11 @@ async function main() {
 		connectionManager
 	);
 
-    // コントローラーとルート登録
-    const findOrCreateUser = new FindOrCreateUser(userRepository);
-    const userController = new UserController(authService, findOrCreateUser);
-    const authController = new AuthController(sessionRepository)
-    const matchController = new MatchController(matchmakingService, userRepository);
+	// コントローラーとルート登録
+	const findOrCreateUser = new FindOrCreateUser(userRepository);
+	const userController = new UserController(authService, findOrCreateUser);
+	const authController = new AuthController(sessionRepository);
+	const matchController = new MatchController(matchmakingService, userRepository);
 
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});
