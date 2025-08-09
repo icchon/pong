@@ -9,7 +9,6 @@ export const AuthContext = createContext<AuthContextType>({
     logout: async () => {},
     setSession: () => {},
     authFetch: async () => new Response(null, {status: 401})
-
 });
 
 type Props = { children: ReactNode };

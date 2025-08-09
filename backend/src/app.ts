@@ -45,7 +45,6 @@ async function main() {
 		activeRoomManager,
 		connectionManager
 	);
-	const findOreCreateUser = new FindOrCreateUser(userRepository);
 
     // コントローラーとルート登録
     const findOrCreateUser = new FindOrCreateUser(userRepository);

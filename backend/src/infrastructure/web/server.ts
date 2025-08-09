@@ -73,9 +73,6 @@ export function createServer(registerRoutes: RegisterRoutesCallback): FastifyIns
             await server.authenticate(request, reply);
         }
     });
-
     registerRoutes(server);
     return server;
 }
-
-
