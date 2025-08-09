@@ -31,8 +31,8 @@ function App() {
 					<Route element={<Layout />}>
 						<Route path="/" element={<Home />} />
 						<Route path="/home" element={<OnlineMain />} />
-                        <Route path="/duel" element={<Duel />} />
-                        <Route path="/tournament" element={<Tournament />} />
+						<Route path="/duel" element={<Duel />} />
+						<Route path="/tournament" element={<Tournament />} />
 					</Route>
 				</Routes>
 			</main>

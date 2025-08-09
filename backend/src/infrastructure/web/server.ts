@@ -1,11 +1,11 @@
-import type { JWT } from "@fastify/jwt"
+import type { JWT } from "@fastify/jwt";
 import "fastify";
 
 declare module "fastify" {
-    interface FastifyInstance {
-        jwt: JWT;
-        authenticate: (request: any, reply: any) => Promise<void>;
-    }
+	interface FastifyInstance {
+		jwt: JWT;
+		authenticate: (request: any, reply: any) => Promise<void>;
+	}
 }
 
 import fastify, { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -17,24 +17,24 @@ import fastifyCookie from "@fastify/cookie";
 type RegisterRoutesCallback = (fastify: FastifyInstance) => void;
 
 export function createServer(registerRoutes: RegisterRoutesCallback): FastifyInstance {
-    const server: FastifyInstance = fastify();
-    console.log("Creating Fastify server...");
-    // CORS
-    server.register(require("@fastify/cors"), {
-        origin: "*", // CORS設定
-        method: ["GET", "POST"],
-    });
-    // JWTプラグイン登録
-    server.register(jwt, {
-        secret: 'supersecret',
-        // secret: process.env.JWT_SECRET as string,
-        sign: {
-            expiresIn: "1d",
-        },
-    });
-    //Websocket登録
-    server.register(websocket);
-    server.register(wsPlugin);
+	const server: FastifyInstance = fastify();
+	console.log("Creating Fastify server...");
+	// CORS
+	server.register(require("@fastify/cors"), {
+		origin: "*", // CORS設定
+		method: ["GET", "POST"],
+	});
+	// JWTプラグイン登録
+	server.register(jwt, {
+		secret: "supersecret",
+		// secret: process.env.JWT_SECRET as string,
+		sign: {
+			expiresIn: "1d",
+		},
+	});
+	//Websocket登録
+	server.register(websocket);
+	server.register(wsPlugin);
 
     // cookie(httpOnly)
     server.register(fastifyCookie, {
@@ -77,3 +77,5 @@ export function createServer(registerRoutes: RegisterRoutesCallback): FastifyIns
     registerRoutes(server);
     return server;
 }
+
+

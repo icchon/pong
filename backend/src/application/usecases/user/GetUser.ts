@@ -8,9 +8,9 @@ import { IUserRepository } from "../../../domain/repositories/IUserRepository";
  * @throws ユーザーが存在しない場合はnullを返す
  */
 export class GetUserUseCase {
-    constructor(private userRepository: IUserRepository) {}
+	constructor(private userRepository: IUserRepository) {}
 
-    async execute(userId: number): Promise<User | null> {
-        return this.userRepository.findById(userId);
-    }
+	async execute(userId: number): Promise<User | null> {
+		return this.userRepository.findById(userId);
+	}
 }

@@ -9,14 +9,14 @@ import { IUserRepository } from "../../../domain/repositories/IUserRepository";
  * @throws ユーザーが存在しない場合はnullを返す
  */
 export class UpdateUserUseCase {
-    constructor(private userRepository: IUserRepository) {}
+	constructor(private userRepository: IUserRepository) {}
 
-    async execute(userId: number, userData: Partial<User>): Promise<User | null> {
-        const user = await this.userRepository.findById(userId);
-        if (!user) {
-            return null;
-        }
-        const updatedUser = { ...user, ...userData };
-        return this.userRepository.update(updatedUser);
-    }
+	async execute(userId: number, userData: Partial<User>): Promise<User | null> {
+		const user = await this.userRepository.findById(userId);
+		if (!user) {
+			return null;
+		}
+		const updatedUser = { ...user, ...userData };
+		return this.userRepository.update(updatedUser);
+	}
 }
