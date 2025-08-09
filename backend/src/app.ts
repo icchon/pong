@@ -1,60 +1,77 @@
 // infrastructure
 import { createServer } from "./infrastructure/web/server";
 import { SqliteUserRepository } from "./infrastructure/database/repositories/SqliteUserRepository";
+import { SqliteMatchRepository } from "./infrastructure/database/repositories/SqliteMatchRepository";
+import { SqliteRoomRepository } from "./infrastructure/database/repositories/SqliteRoomRepository";
 import { SqliteSessionRepository } from "./infrastructure/database/repositories/SqliteSessionRepository";
 import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvider";
 
 // application
 import { FindOrCreateUser } from "./application/usecases/user/FindOrCreateUser";
 import { AuthService } from "./application/services/AuthService";
+import { MatchmakingService } from "./application/services/game/MatchmakingService";
+import { ActiveRoomManager } from "./application/services/game/ActiveRoomManager";
+import { ConnectionManager } from "./application/services/game/ConnectionManager";
 
 // presentation
 import { UserController } from "./presentation/controllers/UserController";
+import { MatchController } from "./presentation/controllers/MatchController";
 import { createUserRoutes } from "./presentation/routes/UserRoutes";
+import { createMatchRoutes } from "./presentation/routes/MatchRoutes";
 
 import Database from "better-sqlite3";
 import { AuthController } from "./presentation/controllers/AuthController";
 const dbpath = process.env.BE_DB_PATH;
 
 async function main() {
-    console.log("\nStarting server...");
+	console.log("\nStarting server...");
 
-    // DB接続・リポジトリ
-    const db = new Database(dbpath);
-    const userRepository = new SqliteUserRepository(db);
-    const sessionRepository = new SqliteSessionRepository(db);
+	// DB接続・リポジトリ
+	const db = new Database(dbpath);
+	const userRepository = new SqliteUserRepository(db);
+	const roomRepository = new SqliteRoomRepository(db);
+	const sessionRepository = new SqliteSessionRepository(db);
 
-    // Fastifyサーバー立ち上げ
-    const server = createServer((fastify) => {
+	// ユーザ、ルーム管理
+	const activeRoomManager = new ActiveRoomManager();
+	const connectionManager = new ConnectionManager();
 
-    })
+	// ユースケースとサービスのインスタンス化
+	const authService = new AuthService(userRepository, sessionRepository, {
+		google: new GoogleAuthProvider(),
+	});
+	const matchmakingService = new MatchmakingService(
+		roomRepository,
+		activeRoomManager,
+		connectionManager
+	);
 
-    const authService = new AuthService(
-        userRepository,
-        sessionRepository,
-        { google: new GoogleAuthProvider() },
-    );
-
-    // コントローラーとルート登録
+    // コントローラー
     const findOrCreateUser = new FindOrCreateUser(userRepository);
     const userController = new UserController(authService, findOrCreateUser);
     const authController = new AuthController(sessionRepository)
-    createUserRoutes(server, userController, authController);
 
+	// Fastifyサーバー立ち上げとルート登録
+	const server = createServer((fastify) => {});
+  createUserRoutes(server, userController, authController);
+  createMatchRoutes(server, matchController);
 
-    // サーバー起動
-    try {
-        await server.listen({ port: 3100, host: "0.0.0.0" });
+	
+	// サーバー起動
+	try {
+		await server.listen({ port: 3100, host: "0.0.0.0" });
 
-        authService.initializeJwt(server.jwt);
+		authService.initializeJwt(server.jwt);
 
-        // 本来ルート登録だけここ
-        // AuthService生成
-        console.log("server.jwt is", server.jwt);
-        console.log("Server is running on http://localhost:8080/api(dev, prod) http://localhost:3100/api(dev)");
-    } catch (error) {
-        console.error("Error starting server:", error);
-    }
+		// 本来ルート登録だけここ
+		// AuthService生成
+		console.log("server.jwt is", server.jwt);
+		console.log(
+			"Server is running on http://localhost:8080/api(dev, prod) http://localhost:3100/api(dev)"
+		);
+	} catch (error) {
+		console.error("Error starting server:", error);
+	}
 }
 
 main();

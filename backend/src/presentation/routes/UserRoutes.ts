@@ -2,6 +2,7 @@ import { FastifyInstance } from "fastify";
 import { UserController } from "../controllers/UserController";
 import { AuthController } from "../controllers/AuthController"
 
+
 export function createUserRoutes(fastify: FastifyInstance, userController: UserController, authController: AuthController) {
     console.log("Creating user routes...");
     fastify.post(

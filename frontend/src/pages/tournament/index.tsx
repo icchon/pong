@@ -6,9 +6,7 @@ import { TournamentLobby, TournamentRender } from "../../features/tournament-gam
 const Tournament = () => {
 	const navigate = useNavigate();
 	const auth = useContext(AuthContext);
-	const [renderingState, setRenderState] = useState<"lobby" | "playing">(
-		"lobby",
-	);
+	const [renderingState, setRenderState] = useState<"lobby" | "playing">("lobby");
 
 	// 認証されていない場合はホームにリダイレクト
 	useEffect(() => {

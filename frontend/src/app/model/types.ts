@@ -1,15 +1,15 @@
 export type User = {
-    id: number;
-    nickname: string;
-    email: string;
-    statsUrl: string;
-}
+	id: number;
+	nickname: string;
+	email: string;
+	statsUrl: string;
+};
 
-export type Friend = User
+export type Friend = User;
 
 export type Session = {
-    accessToken: string;
-    user: User;
+	accessToken: string;
+	user: User;
 };
 
 export type AuthContextType = {

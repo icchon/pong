@@ -15,3 +15,4 @@ export interface ISessionRepository {
      */
     findByRefreshToken(refreshToken: string): Promise<Session | null>;
 }
+
