@@ -7,7 +7,9 @@ type DuelJoinPopupFeatureProps = {
 
 export const DuelJoinPopupFeature = ({ onClose }: DuelJoinPopupFeatureProps) => {
 	const { duelPopupType, setDuelPopupType, handleJoinMatch, handleCreateMatch } =
-		useDuelJoinPopup({ onClose });
+		useDuelJoinPopup({
+			onClose,
+		});
 
 	return (
 		<DuelJoinPopup

@@ -22,6 +22,7 @@ export default tseslint.config([
       'react-hooks/rules-of-hooks': 'error',
       '@typescript-eslint/no-unused-vars': 'off',
       '@typescript-eslint/no-explicit-any': 'warn',
+      "no-mixed-spaces-and-tabs": "off",
       'react-hooks/exhaustive-deps': 'warn',
       'no-irregular-whitespace': ['error', { skipComments: true }],
       'no-case-declarations': 'warn',
