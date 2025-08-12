@@ -29,7 +29,7 @@ export const useDuelJoinPopup = ({ onClose }: { onClose: () => void }): UseDuelJ
 	useEffect(() => {
 		//
 		switch (duelPopupType) {
-			case "random":
+			case "random": {
 				const timerId = setTimeout(() => {
 					console.log("Match found! Navigating to /duel.");
 					navigate("/duel");
@@ -40,6 +40,7 @@ export const useDuelJoinPopup = ({ onClose }: { onClose: () => void }): UseDuelJ
 					console.log("Clearing matchmaking timer.");
 					clearTimeout(timerId);
 				};
+			}
 		}
 	}, [duelPopupType, navigate, onClose]);
 

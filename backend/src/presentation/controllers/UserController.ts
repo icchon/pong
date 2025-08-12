@@ -1,10 +1,7 @@
 import { FastifyRequest, FastifyReply } from "fastify";
 import { FindOrCreateUser } from "../../application/usecases/user/FindOrCreateUser";
 import { FindOrCreateUserDTO } from "../../application/usecases/user/dto/FindOrCreateUserFromOAuth.dto";
-import {
-	AppCredentialDTO,
-	AuthServiceOutputDTO,
-} from "../../application/services/dto/AuthServiceOutPut.dto";
+import { AppCredentialDTO } from "../../application/services/dto/AuthServiceOutPut.dto";
 import { IAuthService } from "../../application/services/IAuthService";
 
 export class UserController {

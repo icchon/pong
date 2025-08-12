@@ -20,6 +20,7 @@ import { createUserRoutes } from "./presentation/routes/UserRoutes";
 import { createMatchRoutes } from "./presentation/routes/MatchRoutes";
 
 import Database from "better-sqlite3";
+import { AuthController } from "./presentation/controllers/AuthController";
 const dbpath = process.env.BE_DB_PATH;
 
 async function main() {
@@ -44,15 +45,16 @@ async function main() {
 		activeRoomManager,
 		connectionManager
 	);
-	const findOreCreateUser = new FindOrCreateUser(userRepository);
 
-	const userController = new UserController(authService, findOreCreateUser);
+	// コントローラーとルート登録
+	const findOrCreateUser = new FindOrCreateUser(userRepository);
+	const userController = new UserController(authService, findOrCreateUser);
+	const authController = new AuthController(sessionRepository);
 	const matchController = new MatchController(matchmakingService, userRepository);
 
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});
-
-	createUserRoutes(server, userController);
+	createUserRoutes(server, userController, authController);
 	createMatchRoutes(server, matchController);
 	// サーバー起動
 	try {
