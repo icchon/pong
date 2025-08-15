@@ -10,6 +10,7 @@ type UserRow = {
 type UserAuthRow = {
 	user_id: number;
 	identifier: string;
+    auth_type: string;
 };
 
 export class SqliteUserRepository implements IUserRepository {
@@ -59,33 +60,33 @@ export class SqliteUserRepository implements IUserRepository {
 		const stmt = this.db.prepare(`
             SELECT * FROM users
             WHERE user_id = ?`);
-		const row = stmt.get(userId) as { user_id: number; name: string; identifier: string } | undefined;
+		const row = stmt.get(userId) as UserRow | undefined;
         if (!row) {
             return null;
         }
 
-        // const authStmt = this.db.prepare(`
-        //     SELECT identifier
-        //     FROM user_auth
-        //     WHERE user_id = ?`);
-        // const authRow = authStmt.get(userId);
-        // if (!authRow) {
-        //     return null;
-        // }
+        const authStmt = this.db.prepare(`
+            SELECT identifier
+            FROM user_auth
+            WHERE user_id = ?`);
+        const authRow: UserAuthRow | undefined = authStmt.get(userId) as UserAuthRow | undefined;
+        if (!authRow) {
+            return null;
+        }
 
-        return new User(row.user_id, row.name, row.identifier);
+        return new User(row.user_id, row.name, authRow.identifier);
 	}
 
 	findByIdentifier(identifier: string): User | null {
 		const stmt = this.db.prepare(`
             SELECT * FROM user_auth
             WHERE identifier = ?`);
-		const row = stmt.get(identifier) as { user_id: number; identifier: string; auth_type: string } | undefined;
-        if (!row) {
+		const authRow = stmt.get(identifier) as { user_id: number; identifier: string; auth_type: string } | undefined;
+        if (!authRow) {
             return null;
         }
 
-        const userId = row.user_id;
+        const userId = authRow.user_id;
 
         const userStmt = this.db.prepare(`
             SELECT * FROM users
@@ -95,7 +96,7 @@ export class SqliteUserRepository implements IUserRepository {
             return null;
         }
 
-        return new User(userRow.user_id, userRow.name, row.identifier);
+        return new User(userRow.user_id, userRow.name, authRow.identifier);
 	}
 
     delete(userId: number): boolean {

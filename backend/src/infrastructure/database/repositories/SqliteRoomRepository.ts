@@ -3,6 +3,17 @@ import { Room } from "../../../domain/entities/Room";
 import { Database } from "better-sqlite3";
 import { Status } from "../../../domain/entities/Room"; // ステータスだけで独立させる
 
+type UserId = {
+    user_id: number 
+};
+
+type RoomRow = {
+    room_id: number;
+    max_participants: number;
+    status: Status;
+};
+
+
 export class SqliteRoomRepository implements IRoomRepository {
 	private db: Database;
 
@@ -68,7 +79,7 @@ export class SqliteRoomRepository implements IRoomRepository {
                 SELECT user_id
                 FROM room_participants
                 WHERE room_id = ?`);
-            const existingParticipantIds: { user_id: number }[] = participantsStmt.all(room.room_id) as { user_id: number }[];
+            const existingParticipantIds: UserId[] = participantsStmt.all(room.room_id) as UserId[];
 
             const existingIds = new Set(existingParticipantIds.map((p) => p.user_id));
             const newIds = new Set(room.participants);
@@ -107,7 +118,7 @@ export class SqliteRoomRepository implements IRoomRepository {
             SELECT room_id, max_participants
             FROM rooms
             WHERE room_id = ?`);
-        const row = findRoomStmt.get(roomId) as { room_id: number; max_participants: number; status: Status } | undefined;
+        const row = findRoomStmt.get(roomId) as RoomRow | undefined;
         if (!row) {
             return null;
         }
@@ -134,7 +145,7 @@ export class SqliteRoomRepository implements IRoomRepository {
             SELECT room_id, max_participants
             FROM rooms
             WHERE room_matching_id = ? AND game_type = ?`);
-		const row = findRoomStmt.get(matchingId, gameType) as { room_id: number; max_participants: number; status: Status } | undefined;
+		const row = findRoomStmt.get(matchingId, gameType) as RoomRow | undefined;
 		if (!row) {
 			return null;
 		}
@@ -160,7 +171,7 @@ export class SqliteRoomRepository implements IRoomRepository {
             SELECT room_id, max_participants
             FROM rooms
             WHERE is_random = 1 AND game_type = 'duel' AND status = 'waiting'`);
-		const row = findRoomStmt.get() as { room_id: number; max_participants: number; status: Status } | undefined;
+		const row = findRoomStmt.get() as RoomRow | undefined;
 		if (!row) {
 			return null;
 		}
@@ -171,8 +182,6 @@ export class SqliteRoomRepository implements IRoomRepository {
             WHERE room_id = ?`).pluck();
 
         const participantsIds: number[] = findParticipantsStmt.all(row.room_id) as number[];
-
-        console.log(`Found duel random room: ${row.room_id} with participants: ${participantsIds.join(", ")}, max participants: ${row.max_participants}`);
 
         if (participantsIds.length >= row.max_participants) {
             return null; // 参加者が最大数に達している場合はnullを返す
