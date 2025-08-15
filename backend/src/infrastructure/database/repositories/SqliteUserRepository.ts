@@ -19,47 +19,100 @@ export class SqliteUserRepository implements IUserRepository {
 		this.db = db;
 	}
 
-	create(user: User): User {
-		const stmt = this.db.prepare("INSERT INTO users (name) VALUES (@name)");
-		const info = stmt.run({ name: user.name });
-		const userID = info.lastInsertRowid;
-		const authStmt = this.db.prepare(
-			"INSERT INTO user_auth (user_id, identifier, auth_type) VALUES (?, ?, ?)"
+	create(name: string, identifier: string): User {
+		const stmt = this.db.prepare(`
+            INSERT INTO users(
+            name)
+            VALUES (?)`);
+		const info = stmt.run(name);
+        if (info.changes === 0) {
+            throw new Error("Failed to create user");
+        }
+
+		const userId: number = info.lastInsertRowid as number;
+
+		const authStmt = this.db.prepare(`INSERT INTO user_auth(
+            user_id,
+            identifier,
+            auth_type)
+            VALUES (?, ?, ?)`
 		);
-		authStmt.run(userID, user.identifier, "default");
-		return new User(Number(info.lastInsertRowid), user.identifier, user.name);
+		authStmt.run(userId, identifier, "");
+		return new User(userId, name, identifier);
 	}
 
-	// 仮
+	// 仮 修正必要
 	update(user: User): User {
-		return new User(user.user_id, user.identifier, user.name);
+        const stmt = this.db.prepare(`
+            UPDATE users
+            SET name = ?
+            WHERE user_id = ?`);
+        const info = stmt.run(user.name, user.user_id);
+        if (info.changes === 0) {
+            throw new Error("Failed to update user");
+        }
+		return new User(user.user_id, user.name, user.identifier);
 	}
 
-	// 仮
+	// 仮 修正必要
 	findById(userId: number): User | null {
-		const stmt = this.db.prepare("SELECT * FROM users WHERE user_id = ?");
-		const row = stmt.get(userId) as UserRow | undefined;
-		if (row) {
-			const authStmt = this.db.prepare("SELECT identifier FROM user_auth WHERE user_id = ?");
-			const authRow = authStmt.get(userId) as UserAuthRow | undefined;
-			if (authRow) {
-				return new User(row.user_id, authRow.identifier, row.name);
-			}
-		}
-		return null;
+		const stmt = this.db.prepare(`
+            SELECT * FROM users
+            WHERE user_id = ?`);
+		const row = stmt.get(userId) as { user_id: number; name: string; identifier: string } | undefined;
+        if (!row) {
+            return null;
+        }
+
+        // const authStmt = this.db.prepare(`
+        //     SELECT identifier
+        //     FROM user_auth
+        //     WHERE user_id = ?`);
+        // const authRow = authStmt.get(userId);
+        // if (!authRow) {
+        //     return null;
+        // }
+
+        return new User(row.user_id, row.name, row.identifier);
 	}
 
 	findByIdentifier(identifier: string): User | null {
-		const stmt = this.db.prepare("SELECT * FROM user_auth WHERE identifier = ?");
-		const row = stmt.get(identifier) as UserAuthRow | undefined;
-		if (row) {
-			const userId = row.user_id;
-			const userStmt = this.db.prepare("SELECT * FROM users WHERE user_id = ?");
-			const userRow = userStmt.get(userId) as UserRow | undefined;
-			if (userRow) {
-				return new User(userRow.user_id, identifier, userRow.name);
-			}
-		}
-		return null;
+		const stmt = this.db.prepare(`
+            SELECT * FROM user_auth
+            WHERE identifier = ?`);
+		const row = stmt.get(identifier) as { user_id: number; identifier: string; auth_type: string } | undefined;
+        if (!row) {
+            return null;
+        }
+
+        const userId = row.user_id;
+
+        const userStmt = this.db.prepare(`
+            SELECT * FROM users
+            WHERE user_id = ?`);
+        const userRow = userStmt.get(userId) as UserRow | undefined;
+        if (!userRow) {
+            return null;
+        }
+
+        return new User(userRow.user_id, userRow.name, row.identifier);
 	}
+
+    delete(userId: number): boolean {
+        const stmt = this.db.prepare(`
+            SELECT * FROM users
+            WHERE user_id = ?`);
+        const row = stmt.get(userId);
+        if (!row) {
+            return false;
+        }
+
+        const deleteStmt = this.db.prepare(`
+            UPDATE users
+            SET deleted_at = CURRENT_TIMESTAMP
+            WHERE user_id = ?`);
+        const info = deleteStmt.run(userId);
+
+        return info.changes > 0;
+    }
 }

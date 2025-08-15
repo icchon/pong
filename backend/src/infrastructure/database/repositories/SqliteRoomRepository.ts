@@ -1,6 +1,7 @@
 import { IRoomRepository } from "../../../domain/repositories/IRoomRepository";
 import { Room } from "../../../domain/entities/Room";
 import { Database } from "better-sqlite3";
+import { Status } from "../../../domain/entities/Room"; // ステータスだけで独立させる
 
 export class SqliteRoomRepository implements IRoomRepository {
 	private db: Database;
@@ -9,49 +10,46 @@ export class SqliteRoomRepository implements IRoomRepository {
 		this.db = db;
 	}
 
-	public async create(room: Room): Promise<Room> {
-		const createRoomTransaction = this.db.transaction((room: Room) => {
+	public async create(gameType: string, maxParticipants: number, isRandom: boolean): Promise<Room> {
+		const createRoomTransaction = this.db.transaction(() => {
 			const roomInsertStmt = this.db.prepare(`
                 INSERT INTO rooms(
                     game_type,
                     status,
                     owner_id,
+                    max_participants,
                     is_random,
                     room_matching_id)
-                VALUES (?, ?, ?, ?, ?)`);
+                VALUES (?, ?, ?, ?, ?, ?)`);
 			const info: any = roomInsertStmt.run(
-				room.game_type,
-				room.status,
-				room.owner?.user_id ?? null,
-				room.is_random ? 1 : 0,
-				room.room_matching_id ?? 0
+				gameType,
+				"waiting",
+                null,
+                maxParticipants,
+				isRandom ? 1 : 0,
+				Math.floor(100000 + Math.random() * 900000) // ランダムな6桁の数字を生成
 			);
 
 			const roomId: number = info.lastInsertRowid;
-
+            // ゲーム設定dbの初期化
 			const gameSettingStmt = this.db.prepare(`
-                INSERT INTO game_settings (room_id, ball_speed)
+                INSERT INTO game_settings (
+                    room_id,
+                    ball_speed)
                 VALUES (?, ?)`);
-			gameSettingStmt.run(roomId, room.game_setting.ball_speed);
-			room.game_setting.room_id = roomId;
+			gameSettingStmt.run(roomId, 5);
 
-			const newRoom = new Room(
+            const newRoom = new Room(
 				roomId,
-				room.is_random,
-				room.game_type,
-				room.max_participants,
-				room.game_setting,
-				room.participants,
-				room.game,
-				room.room_matching_id,
-				room.status,
-				room.owner
+				maxParticipants,
+                "waiting", // 初期状態は"waiting"
+				[]
 			);
 			return newRoom;
 		});
 
 		try {
-			return createRoomTransaction(room);
+			return createRoomTransaction();
 		} catch (error) {
 			console.error("Error creating room:", error);
 			throw new Error("Failed to create room");
@@ -60,19 +58,40 @@ export class SqliteRoomRepository implements IRoomRepository {
 
 	public async update(room: Room): Promise<boolean> {
 		const updateRoomTransaction = this.db.transaction((room: Room) => {
-			let finishedAt: string | null = null;
-
-			if (room.status === "finished") {
-				finishedAt = new Date().toISOString();
-			}
-			const roomUpdateStmt = this.db.prepare(`
-                UPDATE rooms SET
-                    status = ?,
-                    owner_id = ?,
-                    finished_at = ?
+            const updateRoomStmt = this.db.prepare(`
+                UPDATE rooms
+                SET status = ?
                 WHERE room_id = ?`);
-			roomUpdateStmt.run(room.status, room.owner?.user_id ?? null, finishedAt, room.room_id);
-		});
+            updateRoomStmt.run(room.status, room.room_id);
+
+            const participantsStmt = this.db.prepare(`
+                SELECT user_id
+                FROM room_participants
+                WHERE room_id = ?`);
+            const existingParticipantIds: { user_id: number }[] = participantsStmt.all(room.room_id) as { user_id: number }[];
+
+            const existingIds = new Set(existingParticipantIds.map((p) => p.user_id));
+            const newIds = new Set(room.participants);
+
+            const insertStmt = this.db.prepare(`
+                INSERT INTO room_participants(
+                    user_id,
+                    room_id)
+                VALUES (?, ?)`);
+            room.participants.forEach((userId) => {
+                if (!existingIds.has(userId)) {
+                    insertStmt.run(userId, room.room_id);
+                }
+            });
+
+            const deleteStmt = this.db.prepare(`
+                DELETE FROM room_participants WHERE user_id = ? AND room_id = ?`);
+            existingIds.forEach((userId) => {
+                if (!newIds.has(userId)) {
+                    deleteStmt.run(userId, room.room_id);
+                }
+            });
+        });
 
 		try {
 			updateRoomTransaction(room);
@@ -83,26 +102,90 @@ export class SqliteRoomRepository implements IRoomRepository {
 		return true;
 	}
 
-	public async findByMatchingId(matchingId: number, gameType: string): Promise<number | null> {
+    public async findByRoomId(roomId: number): Promise<Room | null> {
+        const findRoomStmt = this.db.prepare(`
+            SELECT room_id, max_participants
+            FROM rooms
+            WHERE room_id = ?`);
+        const row = findRoomStmt.get(roomId) as { room_id: number; max_participants: number; status: Status } | undefined;
+        if (!row) {
+            return null;
+        }
+
+        const findParticipantsStmt = this.db.prepare(`
+            SELECT user_id
+            FROM room_participants
+            WHERE room_id = ?`).pluck();
+
+        const participantsIds = findParticipantsStmt.all(row.room_id) as number[];
+
+        const newRoom: Room = new Room(
+            row.room_id,
+            row.max_participants, 
+            row.status,
+            participantsIds
+        );
+
+        return newRoom;
+    }
+
+	public async findByMatchingId(matchingId: number, gameType: string): Promise<Room | null> {
 		const findRoomStmt = this.db.prepare(`
-            SELECT room_id FROM rooms WHERE room_matching_id = ? AND game_type = ?
-        `);
-		const row = findRoomStmt.get(matchingId, gameType) as { room_id: number | null };
+            SELECT room_id, max_participants
+            FROM rooms
+            WHERE room_matching_id = ? AND game_type = ?`);
+		const row = findRoomStmt.get(matchingId, gameType) as { room_id: number; max_participants: number; status: Status } | undefined;
 		if (!row) {
 			return null;
 		}
-		return row.room_id;
+
+        const findParticipantsStmt = this.db.prepare(`
+            SELECT user_id
+            FROM room_participants
+            WHERE room_id = ?`).pluck();
+
+        const participantsIds: number[] = findParticipantsStmt.all(row.room_id) as number[];
+
+        const newRoom: Room = new Room(
+            row.room_id,
+            row.max_participants,
+            row.status,
+            participantsIds
+        );
+		return newRoom;
 	}
 
-	public async findDuelRandomRoom(): Promise<number | null> {
+	public async findDuelRandomRoom(): Promise<Room | null> {
 		const findRoomStmt = this.db.prepare(`
-            SELECT room_id FROM rooms WHERE is_random = 1 AND game_type = 'duel'
-        `);
-		const row = findRoomStmt.get() as { room_id: number | null };
+            SELECT room_id, max_participants
+            FROM rooms
+            WHERE is_random = 1 AND game_type = 'duel' AND status = 'waiting'`);
+		const row = findRoomStmt.get() as { room_id: number; max_participants: number; status: Status } | undefined;
 		if (!row) {
 			return null;
 		}
-		return row.room_id;
+
+        const findParticipantsStmt = this.db.prepare(`
+            SELECT user_id
+            FROM room_participants
+            WHERE room_id = ?`).pluck();
+
+        const participantsIds: number[] = findParticipantsStmt.all(row.room_id) as number[];
+
+        console.log(`Found duel random room: ${row.room_id} with participants: ${participantsIds.join(", ")}, max participants: ${row.max_participants}`);
+
+        if (participantsIds.length >= row.max_participants) {
+            return null; // 参加者が最大数に達している場合はnullを返す
+        }
+
+        const newRoom: Room = new Room(
+            row.room_id,
+            row.max_participants,
+            row.status,
+            participantsIds
+        );
+
+		return newRoom;
 	}
 
 	public async delete(roomId: number): Promise<boolean> {
