@@ -1,8 +1,7 @@
 export class User {
 	constructor(
-		public readonly user_id: number | null,
-		public readonly identifier: string, // credential?
-		public name: string | null,
-		public friend_ids: number[] = []
+		public readonly user_id: number,
+		public readonly name: string,
+        public readonly identifier: string
 	) {}
 }
