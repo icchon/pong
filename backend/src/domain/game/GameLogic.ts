@@ -1,3 +1,4 @@
+//gameロジック本実装のタイミングで削除
 import { MatchStateDTO } from "@pong/shared/types/index";
 
 export class ServerGame implements MatchStateDTO {
