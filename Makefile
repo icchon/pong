@@ -58,7 +58,7 @@ ssl-prod: #一時的に自己証明書を用いる
 prod:
 	docker-compose -f docker-compose-prod.yml build
 	docker-compose -f docker-compose-prod.yml --profile init run --rm db_init
-	docker-compose -f docker-compose-prod.yml up -d
+	docker-compose -f docker-compose-prod.yml up
 
 down:
 	docker-compose down -v

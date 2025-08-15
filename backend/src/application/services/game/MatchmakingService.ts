@@ -2,12 +2,17 @@ import { Room } from "../../../domain/entities/Room";
 import { User } from "../../../domain/entities/User";
 import { IRoomRepository } from "../../../domain/repositories/IRoomRepository";
 import { ConnectionManager } from "./ConnectionManager";
+import { JoinRoom } from "../../usecases/user/JoinRoom";
 
 export class MatchmakingService {
+    private joinRoom: JoinRoom;
+
 	constructor(
 		private roomRepository: IRoomRepository,
 		private connectionManager: ConnectionManager
-	) {}
+	) {
+        this.joinRoom = new JoinRoom(this.roomRepository);
+    }
 
 	public async joinOrCreateDuelRandomMatch(user: User): Promise<Room | null> {
 		console.log(`Attempting to join or create a random duel match for user: ${user.name}`);
@@ -19,9 +24,7 @@ export class MatchmakingService {
 		const room: Room | null = await this.roomRepository.findDuelRandomRoom();
 
 		if (room) {
-			console.log(`${user.name} joined existing random duel room: ${room.room_id}`);
-			room.addParticipant(user.user_id);
-            this.roomRepository.update(room);
+            this.joinRoom.execute(room.room_id, user.user_id);
 			/**
 			 * 既存の部屋に参加するためのWebSocket接続を確立する
 			 */
@@ -31,11 +34,9 @@ export class MatchmakingService {
 
 		try {
 			const newRoom = await this.roomRepository.create("duel", 2, true);
-			newRoom.addParticipant(user.user_id);
-			this.roomRepository.update(newRoom);
-
             console.log(`${user.name}: created new random duel room: ${newRoom.room_id}`);
 
+            this.joinRoom.execute(newRoom.room_id, user.user_id);
             /**
              * 新しい部屋に参加するためのWebSocket接続を確立する
              */
