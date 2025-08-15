@@ -10,7 +10,6 @@ import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvi
 import { FindOrCreateUser } from "./application/usecases/user/FindOrCreateUser";
 import { AuthService } from "./application/services/AuthService";
 import { MatchmakingService } from "./application/services/game/MatchmakingService";
-import { ActiveRoomManager } from "./application/services/game/ActiveRoomManager";
 import { ConnectionManager } from "./application/services/game/ConnectionManager";
 
 // presentation
@@ -33,7 +32,6 @@ async function main() {
 	const sessionRepository = new SqliteSessionRepository(db);
 
 	// ユーザ、ルーム管理
-	const activeRoomManager = new ActiveRoomManager();
 	const connectionManager = new ConnectionManager();
 
 	// ユースケースとサービスのインスタンス化
@@ -42,7 +40,6 @@ async function main() {
 	});
 	const matchmakingService = new MatchmakingService(
 		roomRepository,
-		activeRoomManager,
 		connectionManager
 	);
 
