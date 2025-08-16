@@ -4,21 +4,31 @@ export type Status = "waiting" | "in_progress" | "finished";
 /**
  * roomの定義
  * @param room_id - ルームのID。nullの場合は新規作成時
- * @param max_participants - 最大参加者数
- * @param participants - 参加者のIDの配列
+ * @param game_type - ゲームの種類。例: "duel", "tournament"
  * @param status - ルームのステータス。デフォルトは"waiting"
+ * @param owner_id - ルームのオーナーのユーザーID。nullの場合はオーナーがいない
+ * @param max_participants - 最大参加者数
+ * @param is_random - ランダムマッチングかどうか
+ * @param room_matching_id - マッチングID。ランダムマッチングの場合はnull
+ * @param created_at - ルームの作成日時
+ * @param finished_at - ルームの終了日時。nullの場合はまだ終了していない
+ * @param participants - 参加者のIDの配列
  * @returns 更新が成功した場合はtrue、失敗した場合はfalse
  * @throws エラーが発生した場合はErrorをスローします。
  */
 
-// toInstance func
-// plainToInstance func
-
 export class Room {
 	constructor(
         public readonly room_id: number,
-        public readonly max_participants: number,
+        public readonly game_type: string,
         public status: Status = "waiting",
+        public owner_id: number | null = null,
+        public readonly max_participants: number,
+        public readonly is_random: boolean = false,
+        public readonly room_matching_id: number,
+        public readonly created_at: Date,
+        public readonly finished_at: Date | null = null,
+        // 参加者のIDの配列
         public participants: number[] = []
     ) {}
 
