@@ -24,7 +24,7 @@ export class MatchmakingService {
 		const room: Room | null = await this.roomRepository.findDuelRandomRoom();
 
 		if (room) {
-            this.joinRoom.execute(room.room_id, user.user_id);
+            this.joinRoom.execute(room.room_id, user);
 			/**
 			 * 既存の部屋に参加するためのWebSocket接続を確立する
 			 */
@@ -36,7 +36,7 @@ export class MatchmakingService {
 			const newRoom = await this.roomRepository.create("duel", 2, true);
             console.log(`${user.name}: created new random duel room: ${newRoom.room_id}`);
 
-            this.joinRoom.execute(newRoom.room_id, user.user_id);
+            this.joinRoom.execute(newRoom.room_id, user);
             /**
              * 新しい部屋に参加するためのWebSocket接続を確立する
              */

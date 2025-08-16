@@ -7,12 +7,7 @@ type UserRow = {
 	name: string;
 	created_at: Date;
 	updated_at: Date;
-};
-
-type UserAuthRow = {
-	user_id: number;
-	identifier: string;
-    auth_type: string;
+    identifier: string;
 };
 
 export class SqliteUserRepository implements IUserRepository {
@@ -24,7 +19,7 @@ export class SqliteUserRepository implements IUserRepository {
 
 	public async create(name: string, identifier: string): Promise<User> {
         const createUserTransaction = this.db.transaction((name: string, identifier: string) => {
-            // ユーザーを作成
+            // // ユーザーを作成
             const stmt = this.db.prepare(`
                 INSERT INTO users(
                 name)
@@ -46,20 +41,19 @@ export class SqliteUserRepository implements IUserRepository {
 
             // 作成されたユーザの情報を取得
             const newUserStmt = this.db.prepare(`
-                SELECT u.user_id, u.name, u.created_at, u.updated_at, ua.identifier
-                FROM users u
-                JOIN user_auth ua ON u.user_id = ua.user_id
-                WHERE u.user_id = ?`);
+                SELECT
+                    u.*,
+                    ua.identifier
+                FROM
+                    users u
+                JOIN
+                    user_auth ua ON u.user_id = ua.user_id
+                WHERE
+                    u.user_id = ?`);
             const newUserRow = newUserStmt.get(userId) as UserRow & { identifier: string };
 
             // ユーザーエンティティを生成して返す
-            return new User(
-                newUserRow.user_id,
-                newUserRow.name,
-                newUserRow.created_at,
-                newUserRow.updated_at,
-                newUserRow.identifier
-            );
+            return User.toInstance(newUserRow) as User;
         });
 
         try {
@@ -89,31 +83,22 @@ export class SqliteUserRepository implements IUserRepository {
         const findByIdTransaction = this.db.transaction((userId: number) => {
             // ユーザーIDでユーザーを検索
             const stmt = this.db.prepare(`
-                SELECT *
-                FROM users
-                WHERE user_id = ?`);
-            const existUserRow = stmt.get(userId) as UserRow | undefined;
+                SELECT
+                    u.*,
+                    ua.identifier
+                FROM
+                    users AS u
+                INNER JOIN
+                    user_auth AS ua ON u.user_id = ua.user_id
+                WHERE
+                    u.user_id = ?`);
+            const existUserRow = stmt.get(userId) as (UserRow | undefined);
             if (!existUserRow) {
                 throw new Error("User not found");
             }
 
-            // ユーザーの識別子を取得
-            const authStmt = this.db.prepare(`
-                SELECT identifier
-                FROM user_auth
-                WHERE user_id = ?`);
-            const authRow: UserAuthRow | undefined = authStmt.get(userId) as UserAuthRow | undefined;
-            if (!authRow) {
-                throw new Error("User authentication not found");
-            }
-
             // ユーザーエンティティを生成して返す
-            return new User(
-                existUserRow.user_id,
-                existUserRow.name,
-                existUserRow.created_at,
-                existUserRow.updated_at,
-                authRow.identifier);
+            return User.toInstance(existUserRow) as User;
         });
 
         try {
@@ -128,32 +113,24 @@ export class SqliteUserRepository implements IUserRepository {
         const findByIdentifierTransaction = this.db.transaction((identifier: string) => {
             // 識別子でユーザーを検索
             const stmt = this.db.prepare(`
-                SELECT *
-                FROM user_auth
-                WHERE identifier = ?`);
-            const existAuthRow = stmt.get(identifier) as { user_id: number; identifier: string; auth_type: string } | undefined;
-            if (!existAuthRow) {
-                throw new Error("User authentication not found");
-            }
+                SELECT
+                    u.*,
+                    ua.identifier
+                FROM
+                    users AS u
+                INNER JOIN
+                    user_auth AS ua ON u.user_id = ua.user_id
+                WHERE
+                    ua.identifier = ?`);
 
-            const userId = existAuthRow.user_id;
-            // ユーザーIDでユーザーを検索
-            const userStmt = this.db.prepare(`
-                SELECT *
-                FROM users
-                WHERE user_id = ?`);
-            const userRow = userStmt.get(userId) as UserRow | undefined;
-            if (!userRow) {
-                throw new Error("User not found");
+            const existUserRow = stmt.get(identifier) as (UserRow | undefined);
+            if (!existUserRow) {
+                console.error("User not found");
+                return null;
             }
 
             // ユーザーエンティティを生成して返す
-            return new User(
-                userRow.user_id,
-                userRow.name,
-                userRow.created_at,
-                userRow.updated_at,
-                existAuthRow.identifier);
+            return User.toInstance(existUserRow) as User;
         });
 
         try {
@@ -165,31 +142,13 @@ export class SqliteUserRepository implements IUserRepository {
 	}
 
     public async delete(userId: number): Promise<boolean> {
-        const userDeleteTransaction = this.db.transaction((userId: number) => {
-            // ユーザーIDでユーザーを検索
-            const stmt = this.db.prepare(`
-                SELECT *
-                FROM users
-                WHERE user_id = ?`);
-            const row = stmt.get(userId);
-            if (!row) {
-                throw new Error("User not found");
-            }
-            // ユーザーを論理削除
-            const deleteStmt = this.db.prepare(`
-                UPDATE users
-                SET is_deleted = 1
-                WHERE user_id = ?`);
-            const info = deleteStmt.run(userId);
-    
-            return info.changes > 0;
-        });
+        // ユーザーを論理削除
+        const deleteStmt = this.db.prepare(`
+            UPDATE users
+            SET is_deleted = 1
+            WHERE user_id = ?`);
+        const info = deleteStmt.run(userId);
 
-        try {
-            return userDeleteTransaction(userId);
-        } catch (error) {
-            console.error("Error deleting user:", error);
-            return false;
-        }
+        return info.changes > 0;
     }
 }

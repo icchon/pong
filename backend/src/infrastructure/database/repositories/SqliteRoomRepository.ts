@@ -1,5 +1,6 @@
 import { IRoomRepository } from "../../../domain/repositories/IRoomRepository";
 import { Room } from "../../../domain/entities/Room";
+import { User } from "../../../domain/entities/User";
 import { Database } from "better-sqlite3";
 import { Status } from "../../../domain/entities/Room"; // ステータスだけで独立させる
 
@@ -61,24 +62,16 @@ export class SqliteRoomRepository implements IRoomRepository {
 
             // 作成されたroomの情報を取得し、Roomエンティティを生成
             const newRoomStmt = this.db.prepare(`
-                SELECT *
-                FROM rooms
-                WHERE room_id = ?`);
+                SELECT
+                    *
+                FROM
+                    rooms
+                WHERE
+                    room_id = ?`);
             const newRoomRow: RoomRow = newRoomStmt.get(roomId) as RoomRow;
 
-            const newRoom = new Room(
-                newRoomRow.room_id,
-                newRoomRow.game_type,
-                newRoomRow.status,
-                newRoomRow.owner_id,
-                newRoomRow.max_participants,
-                newRoomRow.is_random,
-                newRoomRow.room_matching_id,
-                newRoomRow.created_at,
-                newRoomRow.finished_at,
-                []
-			);
-			return newRoom;
+            // ルームエンティティを生成して返す
+            return Room.toInstance(newRoomRow, []) as Room;
 		});
 
 		try {
@@ -93,41 +86,59 @@ export class SqliteRoomRepository implements IRoomRepository {
 		const updateRoomTransaction = this.db.transaction((room: Room) => {
             // ルームステータスの更新
             const updateRoomStmt = this.db.prepare(`
-                UPDATE rooms
+                UPDATE
+                    rooms
                 SET
                     status = ?,
                     owner_id = ?,
                     finished_at = ?
-                WHERE room_id = ?`);
+                WHERE
+                    room_id = ?`);
             updateRoomStmt.run(room.status, room.owner_id, room.finished_at, room.room_id);
 
-            // ルーム参加者の追加・削除更新
+            // 現在の参加者のIDを取得
             const participantsStmt = this.db.prepare(`
-                SELECT user_id
-                FROM room_participants
-                WHERE room_id = ?`);
+                SELECT
+                    user_id
+                FROM
+                    room_participants
+                WHERE
+                    room_id = ?`);
+            // 参加者のIDを取得
             const existingParticipantIds: UserId[] = participantsStmt.all(room.room_id) as UserId[];
-
+            // 参加者のIDをセットに変形(hasを使うため)
             const existingIds = new Set(existingParticipantIds.map((p) => p.user_id));
-            const newIds = new Set(room.participants);
+            // 参加者のUserエンティティを配列に変換
+            const participants: User[] = Array.from(new Set(room.participants));
 
+            // 参加者追加SQL
             const insertStmt = this.db.prepare(`
                 INSERT INTO room_participants(
                     user_id,
                     room_id)
                 VALUES (?, ?)`);
-            room.participants.forEach((userId) => {
-                if (!existingIds.has(userId)) {
-                    insertStmt.run(userId, room.room_id);
+            // 重複しない参加者を追加
+            participants.forEach((p) => {
+                if (!existingIds.has(p.user_id)) {
+                    insertStmt.run(p.user_id, room.room_id);
                 }
             });
 
+            // 参加者削除SQL
             const deleteStmt = this.db.prepare(`
-                DELETE FROM room_participants WHERE user_id = ? AND room_id = ?`);
+                DELETE
+                FROM
+                    room_participants
+                WHERE
+                    user_id = ? AND room_id = ?`);
+            // 既存の参加者で、現在の参加者に存在しないものを削除
             existingIds.forEach((userId) => {
-                if (!newIds.has(userId)) {
-                    deleteStmt.run(userId, room.room_id);
-                }
+                participants.forEach((p) => {
+                    if (p.user_id === userId) {
+                        return;
+                    }
+                });
+                deleteStmt.run(userId, room.room_id);
             });
         });
 
@@ -144,36 +155,47 @@ export class SqliteRoomRepository implements IRoomRepository {
         const findByRoomIdTransaction = this.db.transaction((roomId: number) => {
             // ルームIDでルームを検索
             const findRoomStmt = this.db.prepare(`
-                SELECT *
-                FROM rooms
-                WHERE room_id = ?`);
+                SELECT
+                    *
+                FROM
+                    rooms
+                WHERE
+                    room_id = ?`);
             const existRoomRow = findRoomStmt.get(roomId) as RoomRow | undefined;
             if (!existRoomRow) {
                 return null;
             }
-    
+
             // ルーム参加者のIDを取得
             const findParticipantsStmt = this.db.prepare(`
-                SELECT user_id
-                FROM room_participants
-                WHERE room_id = ?`).pluck();
+                SELECT
+                    user_id
+                FROM
+                    room_participants
+                WHERE
+                    room_id = ?`).pluck();
             const participantsIds = findParticipantsStmt.all(existRoomRow.room_id) as number[];
-    
-            // dbから取得した情報をもとにRoomエンティティを生成
-            const newRoom: Room = new Room(
-                    existRoomRow.room_id,
-                    existRoomRow.game_type,
-                    existRoomRow.status,
-                    existRoomRow.owner_id,
-                    existRoomRow.max_participants,
-                    existRoomRow.is_random,
-                    existRoomRow.room_matching_id,
-                    existRoomRow.created_at,
-                    existRoomRow.finished_at,
-                    participantsIds
-            );
-    
-            return newRoom;
+
+            // 参加者のUserエンティティを取得
+            let usersRow: any[] = [];
+            if (participantsIds.length !== 0) {
+                const placeholders = participantsIds.map(() => '?').join(',');
+                const usersStmt = this.db.prepare(`
+                    SELECT
+                        u.*,
+                        ua.identifier
+                    FROM
+                        users AS u
+                    INNER JOIN
+                        user_auth AS ua ON u.user_id = ua.user_id
+                    WHERE
+                        u.user_id IN (${placeholders})`);
+
+                usersRow = usersStmt.all(...participantsIds) as User[];
+            }
+
+            // ルームエンティティを生成して返す
+            return Room.toInstance(existRoomRow, usersRow) as Room;
         });
 
         try {
@@ -198,26 +220,34 @@ export class SqliteRoomRepository implements IRoomRepository {
     
             // ルーム参加者のIDを取得
             const findParticipantsStmt = this.db.prepare(`
-                SELECT user_id
-                FROM room_participants
-                WHERE room_id = ?`).pluck();
-    
+                SELECT
+                    user_id
+                FROM
+                    room_participants
+                WHERE
+                    room_id = ?`).pluck();
             const participantsIds: number[] = findParticipantsStmt.all(existRoomRow.room_id) as number[];
-    
-            // dbから取得した情報をもとにRoomエンティティを生成
-            const newRoom: Room = new Room(
-                    existRoomRow.room_id,
-                    existRoomRow.game_type,
-                    existRoomRow.status,
-                    existRoomRow.owner_id,
-                    existRoomRow.max_participants,
-                    existRoomRow.is_random,
-                    existRoomRow.room_matching_id,
-                    existRoomRow.created_at,
-                    existRoomRow.finished_at,
-                    participantsIds
-            );
-            return newRoom;
+
+            // 参加者のUserエンティティを取得
+            let usersRow: any[] = [];
+            if (participantsIds.length !== 0) {
+                const placeholders = participantsIds.map(() => '?').join(',');
+                const usersStmt = this.db.prepare(`
+                    SELECT
+                        u.*,
+                        ua.identifier
+                    FROM
+                        users AS u
+                    INNER JOIN
+                        user_auth AS ua ON u.user_id = ua.user_id
+                    WHERE
+                        u.user_id IN (${placeholders})`);
+
+                usersRow = usersStmt.all(...participantsIds) as User[];
+            }
+
+            // ルームエンティティを生成して返す
+            return Room.toInstance(existRoomRow, usersRow) as Room;
         });
 
         try {
@@ -230,40 +260,54 @@ export class SqliteRoomRepository implements IRoomRepository {
 
 	public async findDuelRandomRoom(): Promise<Room | null> {
         const findDuelRandomRoomTransaction = this.db.transaction(() => {
+            // ランダムデュエルルームを検索
             const findRoomStmt = this.db.prepare(`
-                SELECT *
-                FROM rooms
-                WHERE is_random = 1 AND game_type = 'duel' AND status = 'waiting'`);
+                SELECT
+                    *
+                FROM
+                    rooms
+                WHERE
+                    is_random = 1 AND game_type = 'duel' AND status = 'waiting'`);
             const existRoomRow = findRoomStmt.get() as RoomRow | undefined;
             if (!existRoomRow) {
                 return null;
             }
-    
+
+            // ルーム参加者のIDを取得
             const findParticipantsStmt = this.db.prepare(`
-                SELECT user_id
-                FROM room_participants
-                WHERE room_id = ?`).pluck();
-    
+                SELECT
+                    user_id
+                FROM
+                    room_participants
+                WHERE
+                    room_id = ?`).pluck();
             const participantsIds: number[] = findParticipantsStmt.all(existRoomRow.room_id) as number[];
-    
+
+            // 参加者が最大数に達している場合はnullを返す
             if (participantsIds.length >= existRoomRow.max_participants) {
-                return null; // 参加者が最大数に達している場合はnullを返す
+                return null;
+            }
+
+            // 参加者のUserエンティティを取得
+            let usersRow: any[] = [];
+            if (participantsIds.length !== 0) {
+                const placeholders = participantsIds.map(() => '?').join(',');
+                const usersStmt = this.db.prepare(`
+                    SELECT
+                        u.*,
+                        ua.identifier
+                    FROM
+                        users AS u
+                    INNER JOIN
+                        user_auth AS ua ON u.user_id = ua.user_id
+                    WHERE
+                        u.user_id IN (${placeholders})`);
+
+                usersRow = usersStmt.all(...participantsIds) as User[];
             }
     
-            const newRoom: Room = new Room(
-                existRoomRow.room_id,
-                existRoomRow.game_type,
-                existRoomRow.status,
-                existRoomRow.owner_id,
-                existRoomRow.max_participants,
-                existRoomRow.is_random,
-                existRoomRow.room_matching_id,
-                existRoomRow.created_at,
-                existRoomRow.finished_at,
-                participantsIds
-            );
-    
-            return newRoom;
+            // ルームエンティティを生成して返す
+            return Room.toInstance(existRoomRow, usersRow) as Room;
         });
 
         try {
