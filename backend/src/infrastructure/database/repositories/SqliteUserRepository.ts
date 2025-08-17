@@ -7,7 +7,7 @@ type UserRow = {
 	name: string;
 	created_at: Date;
 	updated_at: Date;
-    identifier: string;
+	identifier: string;
 };
 
 export class SqliteUserRepository implements IUserRepository {
@@ -18,29 +18,28 @@ export class SqliteUserRepository implements IUserRepository {
 	}
 
 	public async create(name: string, identifier: string): Promise<User> {
-        const createUserTransaction = this.db.transaction((name: string, identifier: string) => {
-            // // ユーザーを作成
-            const stmt = this.db.prepare(`
+		const createUserTransaction = this.db.transaction((name: string, identifier: string) => {
+			// // ユーザーを作成
+			const stmt = this.db.prepare(`
                 INSERT INTO users(
                 name)
                 VALUES (?)`);
-            const info = stmt.run(name);
-            if (info.changes === 0) {
-                throw new Error("Failed to create user");
-            }
-            const userId: number = info.lastInsertRowid as number;
-    
-            // 作成されたユーザの識別子を登録
-            const authStmt = this.db.prepare(`INSERT INTO user_auth(
+			const info = stmt.run(name);
+			if (info.changes === 0) {
+				throw new Error("Failed to create user");
+			}
+			const userId: number = info.lastInsertRowid as number;
+
+			// 作成されたユーザの識別子を登録
+			const authStmt = this.db.prepare(`INSERT INTO user_auth(
                 user_id,
                 identifier,
                 auth_type)
-                VALUES (?, ?, ?)`
-            );
-            authStmt.run(userId, identifier, "");
+                VALUES (?, ?, ?)`);
+			authStmt.run(userId, identifier, "");
 
-            // 作成されたユーザの情報を取得
-            const newUserStmt = this.db.prepare(`
+			// 作成されたユーザの情報を取得
+			const newUserStmt = this.db.prepare(`
                 SELECT
                     u.*,
                     ua.identifier
@@ -50,39 +49,38 @@ export class SqliteUserRepository implements IUserRepository {
                     user_auth ua ON u.user_id = ua.user_id
                 WHERE
                     u.user_id = ?`);
-            const newUserRow = newUserStmt.get(userId) as UserRow & { identifier: string };
+			const newUserRow = newUserStmt.get(userId) as UserRow & { identifier: string };
 
-            // ユーザーエンティティを生成して返す
-            return User.toInstance(newUserRow) as User;
-        });
+			// ユーザーエンティティを生成して返す
+			return User.toInstance(newUserRow) as User;
+		});
 
-        try {
+		try {
 			return createUserTransaction(name, identifier);
 		} catch (error) {
 			console.error("Error creating user:", error);
 			throw new Error("Failed to create user");
 		}
-    }
-
+	}
 
 	// 仮 修正必要
 	public async update(user: User): Promise<boolean> {
-        const stmt = this.db.prepare(`
+		const stmt = this.db.prepare(`
             UPDATE users
             SET name = ?
             WHERE user_id = ?`);
-        const info = stmt.run(user.name, user.user_id);
-        if (info.changes === 0) {
-            console.error("User not found or no changes made");
-            return false;
-        }
+		const info = stmt.run(user.name, user.user_id);
+		if (info.changes === 0) {
+			console.error("User not found or no changes made");
+			return false;
+		}
 		return true;
 	}
 
 	public async findById(userId: number): Promise<User | null> {
-        const findByIdTransaction = this.db.transaction((userId: number) => {
-            // ユーザーIDでユーザーを検索
-            const stmt = this.db.prepare(`
+		const findByIdTransaction = this.db.transaction((userId: number) => {
+			// ユーザーIDでユーザーを検索
+			const stmt = this.db.prepare(`
                 SELECT
                     u.*,
                     ua.identifier
@@ -92,27 +90,27 @@ export class SqliteUserRepository implements IUserRepository {
                     user_auth AS ua ON u.user_id = ua.user_id
                 WHERE
                     u.user_id = ?`);
-            const existUserRow = stmt.get(userId) as (UserRow | undefined);
-            if (!existUserRow) {
-                throw new Error("User not found");
-            }
+			const existUserRow = stmt.get(userId) as UserRow | undefined;
+			if (!existUserRow) {
+				throw new Error("User not found");
+			}
 
-            // ユーザーエンティティを生成して返す
-            return User.toInstance(existUserRow) as User;
-        });
+			// ユーザーエンティティを生成して返す
+			return User.toInstance(existUserRow) as User;
+		});
 
-        try {
-            return findByIdTransaction(userId);
-        } catch (error) {
-            console.error("Error finding user by ID:", error);
-            return null;
-        }
+		try {
+			return findByIdTransaction(userId);
+		} catch (error) {
+			console.error("Error finding user by ID:", error);
+			return null;
+		}
 	}
 
 	public async findByIdentifier(identifier: string): Promise<User | null> {
-        const findByIdentifierTransaction = this.db.transaction((identifier: string) => {
-            // 識別子でユーザーを検索
-            const stmt = this.db.prepare(`
+		const findByIdentifierTransaction = this.db.transaction((identifier: string) => {
+			// 識別子でユーザーを検索
+			const stmt = this.db.prepare(`
                 SELECT
                     u.*,
                     ua.identifier
@@ -123,32 +121,32 @@ export class SqliteUserRepository implements IUserRepository {
                 WHERE
                     ua.identifier = ?`);
 
-            const existUserRow = stmt.get(identifier) as (UserRow | undefined);
-            if (!existUserRow) {
-                console.error("User not found");
-                return null;
-            }
+			const existUserRow = stmt.get(identifier) as UserRow | undefined;
+			if (!existUserRow) {
+				console.error("User not found");
+				return null;
+			}
 
-            // ユーザーエンティティを生成して返す
-            return User.toInstance(existUserRow) as User;
-        });
+			// ユーザーエンティティを生成して返す
+			return User.toInstance(existUserRow) as User;
+		});
 
-        try {
-            return findByIdentifierTransaction(identifier);
-        } catch (error) {
-            console.error("Error finding user by identifier:", error);
-            return null;
-        }
+		try {
+			return findByIdentifierTransaction(identifier);
+		} catch (error) {
+			console.error("Error finding user by identifier:", error);
+			return null;
+		}
 	}
 
-    public async delete(userId: number): Promise<boolean> {
-        // ユーザーを論理削除
-        const deleteStmt = this.db.prepare(`
+	public async delete(userId: number): Promise<boolean> {
+		// ユーザーを論理削除
+		const deleteStmt = this.db.prepare(`
             UPDATE users
             SET is_deleted = 1
             WHERE user_id = ?`);
-        const info = deleteStmt.run(userId);
+		const info = deleteStmt.run(userId);
 
-        return info.changes > 0;
-    }
+		return info.changes > 0;
+	}
 }

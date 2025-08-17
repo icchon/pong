@@ -25,7 +25,7 @@ export class Match {
 		public readonly created_at: Date,
 		public updated_at: Date,
 		public finished_at: Date | null = null,
-		public readonly participant_ids: number[] = [],
+		public participant_ids: number[] = [],
 		// 追加　将来的に、match_participantsに移行する可能性がある
 		public player1_score: number = 0,
 		public player2_score: number = 0,

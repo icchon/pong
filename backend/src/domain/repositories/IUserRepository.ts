@@ -25,11 +25,11 @@ export interface IUserRepository {
 	//  * @returns ユーザー情報
 	//  */
 	findByIdentifier(identifier: string): Promise<User | null>;
-    /**
-     * ユーザー情報を削除する
-     * @param userId - 削除するユーザーのID
-     * @returns 削除が成功した場合はtrue、失敗した場合はfalse
-     * @throws エラーが発生した場合はErrorをスローします。
-     */
-    delete(userId: number): Promise<boolean>;
+	/**
+	 * ユーザー情報を削除する
+	 * @param userId - 削除するユーザーのID
+	 * @returns 削除が成功した場合はtrue、失敗した場合はfalse
+	 * @throws エラーが発生した場合はErrorをスローします。
+	 */
+	delete(userId: number): Promise<boolean>;
 }
