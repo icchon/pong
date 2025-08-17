@@ -47,9 +47,6 @@ export class Room {
 			throw new Error("Cannot add more participants, room is full");
 		}
 		this.participants.push(user);
-		if (this.participants.length === this.max_participants) {
-			this.status = "in_progress"; // 参加者が揃ったらステータスを更新
-		}
 	}
 
 	public removeParticipant(user: User): void {

@@ -11,6 +11,7 @@ import { FindOrCreateUser } from "./application/usecases/user/FindOrCreateUser";
 import { AuthService } from "./application/services/AuthService";
 import { MatchmakingService } from "./application/services/game/MatchmakingService";
 import { ConnectionManager } from "./application/services/game/ConnectionManager";
+import { GameStartService } from "./application/services/game/GameStartService";
 
 // presentation
 import { UserController } from "./presentation/controllers/UserController";
@@ -29,6 +30,7 @@ async function main() {
 	const db = new Database(dbpath);
 	const userRepository = new SqliteUserRepository(db);
 	const roomRepository = new SqliteRoomRepository(db);
+    const matchRepository = new SqliteMatchRepository(db);
 	const sessionRepository = new SqliteSessionRepository(db);
 
 	// ユーザ、ルーム管理
@@ -39,12 +41,13 @@ async function main() {
 		google: new GoogleAuthProvider(),
 	});
 	const matchmakingService = new MatchmakingService(roomRepository, connectionManager);
+    const gameStartService = new GameStartService(roomRepository, matchRepository);
 
 	// コントローラーとルート登録
 	const findOrCreateUser = new FindOrCreateUser(userRepository);
 	const userController = new UserController(authService, findOrCreateUser);
 	const authController = new AuthController(sessionRepository);
-	const matchController = new MatchController(matchmakingService, userRepository);
+	const matchController = new MatchController(matchmakingService, gameStartService, userRepository);
 
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});
