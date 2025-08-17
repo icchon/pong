@@ -18,11 +18,10 @@ export class FindOrCreateUser {
 			return existUser;
 		}
 
-        const newUser: User = await this.userRepository.create(dto.nickname as string, dto.identifier);
-        return newUser;
-
-		// const newUser = new User(null, dto.identifier, dto.nickname);
-		// console.log("Creating new user:", newUser);
-		// return new this.userRepository.create(newUser);
+		const newUser: User = await this.userRepository.create(
+			dto.nickname as string,
+			dto.identifier
+		);
+		return newUser;
 	}
 }

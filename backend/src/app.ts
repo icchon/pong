@@ -38,10 +38,7 @@ async function main() {
 	const authService = new AuthService(userRepository, sessionRepository, {
 		google: new GoogleAuthProvider(),
 	});
-	const matchmakingService = new MatchmakingService(
-		roomRepository,
-		connectionManager
-	);
+	const matchmakingService = new MatchmakingService(roomRepository, connectionManager);
 
 	// コントローラーとルート登録
 	const findOrCreateUser = new FindOrCreateUser(userRepository);
