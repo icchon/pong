@@ -1,28 +1,42 @@
+import { plainToInstance } from "class-transformer";
 import { User } from "./User";
-import { GameBase } from "./GameBase";
-import { GameSetting } from "../game/GameSetting";
+import type { Status } from "./Room";
 
-export class Match extends GameBase {
-	public player1_score: number = 0;
-	public player2_score: number = 0;
-	public winner_id: number | null = null;
-	public match_id: number | null = null;
-	public is_finished: boolean = false;
+/**
+ * Matchの定義
+ * @param match_id - マッチのID。nullの場合は新規作成時
+ * @param room_id - マッチが属するルームのID
+ * @param status - マッチのステータス。デフォルトは"waiting"
+ * @param winner_id - 勝者のユーザーID。nullの場合はまだ決まっていない
+ * @param created_at - マッチの作成日時
+ * @param updated_at - マッチの更新日時
+ * @param finished_at - マッチの終了日時。nullの場合はまだ終了していない
+ * @param participant_ids - 参加者のIDの配列
+ * @returns 更新が成功した場合はtrue、失敗した場合はfalse
+ * @throws エラーが発生した場合はErrorをスローします。
+ */
 
-	constructor(participants: User[], game_setting: GameSetting) {
-		super(participants, game_setting);
+export class Match {
+	constructor(
+		public readonly match_id: number,
+		public readonly room_id: number,
+		public status: Status = "waiting",
+		public winner_id: number | null = null,
+		public readonly created_at: Date,
+		public updated_at: Date,
+		public finished_at: Date | null = null,
+		public readonly participant_ids: number[] = [],
+		// 追加　将来的に、match_participantsに移行する可能性がある
+		public player1_score: number = 0,
+		public player2_score: number = 0,
+		public is_finished: boolean = false
+	) {}
 
-		if (participants.length !== 2) {
-			throw new Error("Match requires exactly two participants");
-		}
-	}
-
-	get player1(): User {
-		return this.participants[0];
-	}
-
-	get player2(): User {
-		return this.participants[1];
+	static toInstance<T, U>(match: T, participant_ids: U[]): Match | null {
+		if (!match) return null;
+		const matchInstance: Match = plainToInstance(Match, match);
+		matchInstance.participant_ids = participant_ids as number[];
+		return matchInstance;
 	}
 
 	public start(): void {
@@ -36,9 +50,6 @@ export class Match extends GameBase {
 	public finish(winner: User): void {
 		if (this.status !== "in_progress") {
 			throw new Error("Match can only be finished when status is 'in_progress'");
-		}
-		if (!this.participants.includes(winner)) {
-			throw new Error("Winner must be one of the players in the match");
 		}
 		this.winner_id = winner.user_id;
 		this.status = "finished";

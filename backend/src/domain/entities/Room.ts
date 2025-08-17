@@ -21,44 +21,43 @@ export type Status = "waiting" | "in_progress" | "finished";
 
 export class Room {
 	constructor(
-        public readonly room_id: number,
-        public readonly game_type: string,
-        public status: Status = "waiting",
-        public owner_id: number | null = null,
-        public readonly max_participants: number,
-        public readonly is_random: boolean = false,
-        public readonly room_matching_id: number,
-        public readonly created_at: Date,
-        public finished_at: Date | null = null,
-        // 参加者のIDの配列
-        // public users: User[] = [],
-        public participants: User[] = []
-    ) {}
+		public readonly room_id: number,
+		public readonly game_type: string,
+		public status: Status = "waiting",
+		public owner_id: number | null = null,
+		public readonly max_participants: number,
+		public readonly is_random: boolean = false,
+		public readonly room_matching_id: number,
+		public readonly created_at: Date,
+		public finished_at: Date | null = null,
+		// 参加者のIDの配列
+		// public users: User[] = [],
+		public participants: User[] = []
+	) {}
 
-    static toInstance<T, U>(room: T, participants: U[]): Room | null {
-        if (!room)
-            return null;
-        const roomInstance: Room = plainToInstance(Room, room);
-        roomInstance.participants = User.toInstances(participants);
-        return roomInstance;
-    }
+	static toInstance<T, U>(room: T, participants: U[]): Room | null {
+		if (!room) return null;
+		const roomInstance: Room = plainToInstance(Room, room);
+		roomInstance.participants = User.toInstances(participants);
+		return roomInstance;
+	}
 
 	public addParticipant(user: User): void {
 		if (this.participants.length === this.max_participants) {
-            throw new Error("Cannot add more participants, room is full");
-        }
-        this.participants.push(user);
-        if (this.participants.length === this.max_participants) {
-            this.status = "in_progress"; // 参加者が揃ったらステータスを更新
-        }
+			throw new Error("Cannot add more participants, room is full");
+		}
+		this.participants.push(user);
+		if (this.participants.length === this.max_participants) {
+			this.status = "in_progress"; // 参加者が揃ったらステータスを更新
+		}
 	}
 
-    public removeParticipant(user: User): void {
-        const index = this.participants.indexOf(user);
-        if (index !== -1) {
-            this.participants.splice(index, 1);
-        } else {
-            throw new Error("User not found in participants");
-        }
-    }
+	public removeParticipant(user: User): void {
+		const index = this.participants.indexOf(user);
+		if (index !== -1) {
+			this.participants.splice(index, 1);
+		} else {
+			throw new Error("User not found in participants");
+		}
+	}
 }
