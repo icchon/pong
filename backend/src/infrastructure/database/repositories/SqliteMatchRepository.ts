@@ -2,6 +2,16 @@ import { Match } from "../../../domain/entities/Match";
 import { IMatchRepository } from "../../../domain/repositories/IMatchRepository";
 import { Database } from "better-sqlite3";
 
+type MatchRow = {
+	match_id: number;
+	room_id: number;
+	status: string;
+	winner_id: number | null;
+	created_at: Date;
+	updated_at: Date;
+	finished_at: Date | null;
+};
+
 export class SqliteMatchRepository implements IMatchRepository {
 	private db: Database;
 
@@ -9,48 +19,73 @@ export class SqliteMatchRepository implements IMatchRepository {
 		this.db = db;
 	}
 
-	public async create(match: Match): Promise<Match> {
-		const createMatchTransaction = this.db.transaction((match: Match) => {
-			const matchInsertStmt = this.db.prepare(`
-                INSERT INTO matches
-                    (status)
-                VALUES (?)`);
-			const info: any = matchInsertStmt.run(match.status);
+	public async create(roomId: number, participantIds: number[]): Promise<Match> {
+		const createMatchTransaction = this.db.transaction(
+			(roomId: number, participantIds: number[]) => {
+				// db上に新規matchの作成
+				const matchInsertStmt = this.db.prepare(`
+                INSERT INTO matches(
+                room_id,
+                status)
+                VALUES (?, ?)`);
+				const info: any = matchInsertStmt.run(roomId, "waiting");
 
-			const matchId: number = info.lastInsertRowid;
-			match.match_id = matchId;
+				// マッチの情報を取得
+				const newMatchStmt = this.db.prepare(`
+                SELECT
+                    *
+                FROM
+                    matches
+                WHERE
+                    match_id = ?`);
+				const matchRow = newMatchStmt.get(info.lastInsertRowid) as MatchRow;
 
-			const matchParticipantsInsertStmt = this.db.prepare(`
+				// マッチ参加者の情報を登録
+				const participantsInsertStmt = this.db.prepare(`
                 INSERT INTO match_participants(
                     user_id,
-                    match_id)
-                VALUES (?, ?)`);
-			match.participants.forEach((participant) => {
-				matchParticipantsInsertStmt.run(participant.user_id, matchId);
-			});
-		});
+                    match_id,
+                    is_winner,
+                    final_score
+                )
+                VALUES (?, ?, ?, ?)`);
+				participantIds.forEach((participant) => {
+					participantsInsertStmt.run(participant, info.lastInsertRowid, null, null);
+				});
+
+				// Matchエンティティを生成して返す
+				return Match.toInstance(matchRow, participantIds) as Match;
+			}
+		);
 		try {
-			createMatchTransaction(match);
+			return createMatchTransaction(roomId, participantIds);
 		} catch (error) {
 			throw new Error("Failed to create match");
 		}
-		return match;
 	}
 
 	public async update(match: Match): Promise<boolean> {
 		const updateMatchTransaction = this.db.transaction((match: Match) => {
-			const finishedAt: string | null =
-				match.status === "finished" ? new Date().toISOString() : null;
+			// マッチのステータスを更新
 			const matchUpdateStmt = this.db.prepare(`
-                UPDATE matches
-                SET status = ?,
+                UPDATE
+                    matches
+                SET
+                    status = ?,
                     winner_id = ?,
-                    updated_at = CURRENT_TIMESTAMP,
+                    updated_at = ?,
                     finished_at = ?
-                WHERE match_id = ?`);
+                WHERE
+                    match_id = ?`);
+			matchUpdateStmt.run(
+				match.status,
+				match.winner_id,
+				match.updated_at,
+				match.finished_at,
+				match.match_id
+			);
 
-			matchUpdateStmt.run(match.status, match.winner_id || null, finishedAt, match.match_id);
-
+			// マッチ参加者のスコアを更新
 			if (match.status === "finished") {
 				const matchParticipantsUpdateStmt = this.db.prepare(`
                     UPDATE match_participants
@@ -58,15 +93,15 @@ export class SqliteMatchRepository implements IMatchRepository {
                         final_score = ?
                     WHERE match_id = ? AND user_id = ?`);
 
-				match.participants.forEach((participant) => {
-					const isWinner = participant.user_id === match.winner?.user_id ? 1 : 0;
+				match.participant_ids.forEach((participant) => {
+					const isWinner = participant === match.winner_id ? 1 : 0;
 					matchParticipantsUpdateStmt.run(
 						isWinner,
 						isWinner && match.player1_score > match.player2_score
 							? match.player1_score
 							: match.player2_score,
 						match.match_id,
-						participant.user_id
+						participant
 					);
 				});
 			}
@@ -81,10 +116,34 @@ export class SqliteMatchRepository implements IMatchRepository {
 	}
 
 	public async findById(matchId: number): Promise<Match | null> {
-		return null; // 実装は後で行う
-	}
+		// マッチIDでマッチを検索
+		const matchStmt = this.db.prepare(`
+            SELECT
+                *
+            FROM
+                matches
+            WHERE
+                match_id = ?`);
+		const matchRow = matchStmt.get(matchId) as MatchRow;
+		if (!matchRow) {
+			return null;
+		}
 
-	public async findHistoryByUserId(userId: number): Promise<Match[]> {
-		return []; // 実装は後で行う
+		// マッチ参加者のIDを取得
+		const findParticipantsStmt = this.db
+			.prepare(
+				`
+            SELECT
+                user_id
+            FROM
+                match_participants
+            WHERE
+                match_id = ?`
+			)
+			.pluck();
+		const participantsIds = findParticipantsStmt.all(matchRow.match_id) as number[];
+
+		// Matchエンティティを生成して返す
+		return Match.toInstance(matchRow, participantsIds);
 	}
 }

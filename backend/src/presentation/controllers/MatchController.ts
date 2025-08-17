@@ -26,7 +26,7 @@ export class MatchController {
 			// トークンからユーザーを取得する処理が必要
 			// ここでは仮にクライアントから送られたbodyのuser_idをもとにGetUserUseCaseを使ってトークンからユーザーを取得する
 			console.log("Getting user from token:", req.body);
-			const user: User | null = this.userRepository.findById(Number(req.body.user_id));
+			const user: User | null = await this.userRepository.findById(Number(req.body.user_id));
 			// ここまで仮
 
 			if (!user) {
