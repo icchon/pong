@@ -11,12 +11,12 @@ import { IUserRepository } from "../../../domain/repositories/IUserRepository";
 export class UpdateUserUseCase {
 	constructor(private userRepository: IUserRepository) {}
 
-	async execute(userId: number, userData: Partial<User>): Promise<User | null> {
+	async execute(userId: number, userData: Partial<User>): Promise<boolean> {
 		const user = await this.userRepository.findById(userId);
 		if (!user) {
-			return null;
+			return false;
 		}
 		const updatedUser = { ...user, ...userData };
-		return this.userRepository.update(updatedUser);
+		return await this.userRepository.update(updatedUser);
 	}
 }

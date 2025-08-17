@@ -1,96 +1,63 @@
-import { GameFactory } from "./GameFactory";
-import { GameBase } from "./GameBase";
+import { plainToInstance } from "class-transformer";
 import { User } from "./User";
-import { GameSetting } from "../game/GameSetting";
 
-export type GameType = "duel" | "tournament";
 export type Status = "waiting" | "in_progress" | "finished";
-export type MaxParticipants = 2 | 4 | 8;
 
 /**
  * roomの定義
  * @param room_id - ルームのID。nullの場合は新規作成時
- * @param is_random - ランダムマッチかどうか
- * @param game_type - ゲームの種類
+ * @param game_type - ゲームの種類。例: "duel", "tournament"
+ * @param status - ルームのステータス。デフォルトは"waiting"
+ * @param owner_id - ルームのオーナーのユーザーID。nullの場合はオーナーがいない
  * @param max_participants - 最大参加者数
+ * @param is_random - ランダムマッチングかどうか
+ * @param room_matching_id - マッチングID。ランダムマッチングの場合はnull
+ * @param created_at - ルームの作成日時
+ * @param finished_at - ルームの終了日時。nullの場合はまだ終了していない
+ * @param participants - 参加者のIDの配列
  * @returns 更新が成功した場合はtrue、失敗した場合はfalse
  * @throws エラーが発生した場合はErrorをスローします。
  */
 
 export class Room {
 	constructor(
-		public readonly room_id: number | null,
-		public readonly is_random: boolean,
-		public readonly game_type: GameType,
-		public readonly max_participants: MaxParticipants,
-		// 以下のプロパティはデフォルト値を設定
-		public game_setting: GameSetting = new GameSetting(0, 5),
-		public participants: User[] = [],
-		public game: GameBase | null = null,
-		public room_matching_id: number = 0,
+		public readonly room_id: number,
+		public readonly game_type: string,
 		public status: Status = "waiting",
-		public owner: User | null = null
+		public owner_id: number | null = null,
+		public readonly max_participants: number,
+		public readonly is_random: boolean = false,
+		public readonly room_matching_id: number,
+		public readonly created_at: Date,
+		public finished_at: Date | null = null,
+		// 参加者のIDの配列
+		// public users: User[] = [],
+		public participants: User[] = []
 	) {}
 
+	static toInstance<T, U>(room: T, participants: U[]): Room | null {
+		if (!room) return null;
+		const roomInstance: Room = plainToInstance(Room, room);
+		roomInstance.participants = User.toInstances(participants);
+		return roomInstance;
+	}
+
 	public addParticipant(user: User): void {
-		if (this.status !== "waiting") {
-			throw new Error("Cannot add participants while the game is in progress or finished");
-		}
-		if (this.participants.length === 0) {
-			this.owner = user; // 最初の参加者をオーナーに設定
-		}
-		if (this.participants.length < this.max_participants) {
-			console.log(`Adding participant: ${user.name} to room: ${this.room_id}`);
-			this.participants.push(user);
-		} else {
-			throw new Error("Room is full, cannot add more participants");
-		}
 		if (this.participants.length === this.max_participants) {
-			this.setupGame(); // 参加者が揃ったらゲームをセットアップ
+			throw new Error("Cannot add more participants, room is full");
+		}
+		this.participants.push(user);
+		if (this.participants.length === this.max_participants) {
+			this.status = "in_progress"; // 参加者が揃ったらステータスを更新
 		}
 	}
 
 	public removeParticipant(user: User): void {
-		if (this.status !== "waiting") {
-			throw new Error("Cannot remove participants while the game is in progress or finished");
-		}
 		const index = this.participants.indexOf(user);
 		if (index !== -1) {
 			this.participants.splice(index, 1);
 		} else {
 			throw new Error("User not found in participants");
 		}
-	}
-
-	private setupGame(): void {
-		if (this.participants.length < this.max_participants) {
-			throw new Error("Not enough participants to start the game");
-		}
-		if (this.game !== null) {
-			return;
-		}
-		this.game = GameFactory.create(this.game_type, this.participants, this.game_setting);
-	}
-
-	public startGame(user: User): void {
-		if (user.user_id !== this.owner?.user_id) {
-			throw new Error("Only the owner can start the game");
-		}
-		if (this.status !== "waiting") {
-			throw new Error("Game can only be started when status is 'waiting'");
-		}
-		if (this.game === null) {
-			throw new Error("Game is not set up yet");
-		}
-		this.status = "in_progress";
-		this.game.start();
-	}
-
-	public setMatchingId(id: number): void {
-		this.room_matching_id = id;
-	}
-
-	public setOwner(user: User): void {
-		this.owner = user;
 	}
 }

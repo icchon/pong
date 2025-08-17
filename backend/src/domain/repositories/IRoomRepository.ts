@@ -4,11 +4,13 @@ export interface IRoomRepository {
 	/**
 	 * Roomエンティティを受け取り、データベースに新しいルームを作成します。
 	 * 作成されたルームは、room_idが設定された状態で返されます。
-	 * @param room - 作成するルーム情報
-	 * @returns 作成されたルーム
+	 * @param gameType - ゲームの種類（例: "duel", "tournament"）
+	 * @param maxParticipants - ルームの最大参加者数
+	 * @param isRandom - ランダムマッチかどうか
+	 * @returns 作成されたルームのID
 	 * @throws エラーが発生した場合はErrorをスローします。
 	 */
-	create(room: Room): Promise<Room>;
+	create(gameType: string, maxParticipants: number, isRandom: boolean): Promise<Room>;
 	/**
 	 * Roomエンティティを受け取り、データベースのルーム情報を更新します。
 	 * statusが"finished"の場合、finished_atプロパティも更新されます。
@@ -18,21 +20,23 @@ export interface IRoomRepository {
 	 */
 	update(room: Room): Promise<boolean>;
 	/**
-	 * ルーム情報をMatchingIDとgameTypeで検索する
-	 * @param matchingId - 検索するルームのMatchingID
-	 * @param gameType - 検索するルームのゲームタイプ
-	 * @returns ルームが見つかった場合はtrue、見つからなかった場合はfalse
+	 * ルームIDを指定して、ルーム情報を検索します。
+	 * @param roomId - 検索するルームのID
+	 * @returns ルーム情報が見つかった場合はRoomオブジェクト、見つからなかった場合はnull
 	 * @throws エラーが発生した場合はErrorをスローします。
 	 */
-	findByMatchingId(matchingId: number, gameType: string): Promise<number | null>;
+	findByRoomId(roomId: number): Promise<Room | null>;
 	/**
 	 * ランダムなデュエルルームを検索する
-	 * @returns ランダムなデュエルルーム
+	 * @returns ランダムなデュエルルームのID
+	 * @throws エラーが発生した場合はErrorをスローします。
 	 */
-	findDuelRandomRoom(): Promise<number | null>;
+	findDuelRandomRoom(): Promise<Room | null>;
 	/**
 	 * ルーム情報を削除する
 	 * @param roomId - 削除するルームのID
+	 * @returns 削除が成功した場合はtrue、失敗した場合はfalse
+	 * @throws エラーが発生した場合はErrorをスローします。
 	 */
 	delete(roomId: number): Promise<boolean>;
 }
