@@ -99,7 +99,7 @@ export class SqliteRoomRepository implements IRoomRepository {
                     room_id = ?`);
 			updateRoomStmt.run(room.status, room.owner_id, room.finished_at, room.room_id);
 
-			// 現在の参加者のIDを取得
+			// 現在のDB上の参加者IDを取得
 			const participantsStmt = this.db.prepare(`
                 SELECT
                     user_id
@@ -107,12 +107,11 @@ export class SqliteRoomRepository implements IRoomRepository {
                     room_participants
                 WHERE
                     room_id = ?`);
-			// 参加者のIDを取得
 			const existingParticipantIds: UserId[] = participantsStmt.all(room.room_id) as UserId[];
-			// 参加者のIDをセットに変形(hasを使うため)
 			const existingIds = new Set(existingParticipantIds.map((p) => p.user_id));
-			// 参加者のUserエンティティを配列に変換
-			const participants: User[] = Array.from(new Set(room.participants));
+
+			// Roomエンティティの現在の参加者IDを取得
+			const currentParticipantIds = new Set(room.participants.map((p) => p.user_id));
 
 			// 参加者追加SQL
 			const insertStmt = this.db.prepare(`
@@ -120,10 +119,11 @@ export class SqliteRoomRepository implements IRoomRepository {
                     user_id,
                     room_id)
                 VALUES (?, ?)`);
-			// 重複しない参加者を追加
-			participants.forEach((p) => {
-				if (!existingIds.has(p.user_id)) {
-					insertStmt.run(p.user_id, room.room_id);
+
+			// Roomエンティティにはいるが、DBにはいない参加者を追加
+			currentParticipantIds.forEach((userId) => {
+				if (!existingIds.has(userId)) {
+					insertStmt.run(userId, room.room_id);
 				}
 			});
 
@@ -134,14 +134,12 @@ export class SqliteRoomRepository implements IRoomRepository {
                     room_participants
                 WHERE
                     user_id = ? AND room_id = ?`);
-			// 既存の参加者で、現在の参加者に存在しないものを削除
+
+			// DBにはいるが、Roomエンティティにはいない参加者を削除
 			existingIds.forEach((userId) => {
-				participants.forEach((p) => {
-					if (p.user_id === userId) {
-						return;
-					}
-				});
-				deleteStmt.run(userId, room.room_id);
+				if (!currentParticipantIds.has(userId)) {
+					deleteStmt.run(userId, room.room_id);
+				}
 			});
 		});
 

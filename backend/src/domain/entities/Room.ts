@@ -47,9 +47,6 @@ export class Room {
 			throw new Error("Cannot add more participants, room is full");
 		}
 		this.participants.push(user);
-		if (this.participants.length === this.max_participants) {
-			this.status = "in_progress"; // 参加者が揃ったらステータスを更新
-		}
 	}
 
 	public removeParticipant(user: User): void {
@@ -59,5 +56,17 @@ export class Room {
 		} else {
 			throw new Error("User not found in participants");
 		}
+	}
+
+	public gameStart(): void {
+		if (this.isFull() && this.status === "waiting") {
+			this.status = "in_progress"; // 参加者が揃ったらステータスを更新
+		} else {
+			throw new Error("Cannot start game, room is not full or already in progress");
+		}
+	}
+
+	public isFull(): boolean {
+		return this.participants.length >= this.max_participants;
 	}
 }
