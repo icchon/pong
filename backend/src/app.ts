@@ -6,6 +6,9 @@ import { SqliteRoomRepository } from "./infrastructure/database/repositories/Sql
 import { SqliteSessionRepository } from "./infrastructure/database/repositories/SqliteSessionRepository";
 import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvider";
 
+// infrastructure
+import { SqliteUnitOfWork } from "./infrastructure/database/SqliteUnitOfWork";
+
 // application
 import { FindOrCreateUser } from "./application/usecases/user/FindOrCreateUser";
 import { AuthService } from "./application/services/AuthService";
@@ -32,6 +35,7 @@ async function main() {
 	const roomRepository = new SqliteRoomRepository(db);
     const matchRepository = new SqliteMatchRepository(db);
 	const sessionRepository = new SqliteSessionRepository(db);
+    const uow = new SqliteUnitOfWork(db);
 
 	// ユーザ、ルーム管理
 	const connectionManager = new ConnectionManager();
@@ -41,7 +45,7 @@ async function main() {
 		google: new GoogleAuthProvider(),
 	});
 	const matchmakingService = new MatchmakingService(roomRepository, connectionManager);
-    const gameStartService = new GameStartService(roomRepository, matchRepository);
+    const gameStartService = new GameStartService(uow, roomRepository, matchRepository);
 
 	// コントローラーとルート登録
 	const findOrCreateUser = new FindOrCreateUser(userRepository);
