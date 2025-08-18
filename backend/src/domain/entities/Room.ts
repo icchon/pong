@@ -58,16 +58,15 @@ export class Room {
 		}
 	}
 
-    public gameStart(): void {
-        if (this.isFull() && this.status === "waiting") {
-            this.status = "in_progress"; // 参加者が揃ったらステータスを更新
-        } else {
-            throw new Error("Cannot start game, room is not full or already in progress");
-        }
-    }
+	public gameStart(): void {
+		if (this.isFull() && this.status === "waiting") {
+			this.status = "in_progress"; // 参加者が揃ったらステータスを更新
+		} else {
+			throw new Error("Cannot start game, room is not full or already in progress");
+		}
+	}
 
-    public isFull(): boolean {
-        return this.participants.length >= this.max_participants;
-    }
-
+	public isFull(): boolean {
+		return this.participants.length >= this.max_participants;
+	}
 }

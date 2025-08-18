@@ -111,7 +111,7 @@ export class SqliteRoomRepository implements IRoomRepository {
 			const existingIds = new Set(existingParticipantIds.map((p) => p.user_id));
 
 			// Roomエンティティの現在の参加者IDを取得
-			const currentParticipantIds = new Set(room.participants.map(p => p.user_id));
+			const currentParticipantIds = new Set(room.participants.map((p) => p.user_id));
 
 			// 参加者追加SQL
 			const insertStmt = this.db.prepare(`
@@ -119,8 +119,8 @@ export class SqliteRoomRepository implements IRoomRepository {
                     user_id,
                     room_id)
                 VALUES (?, ?)`);
-			
-            // Roomエンティティにはいるが、DBにはいない参加者を追加
+
+			// Roomエンティティにはいるが、DBにはいない参加者を追加
 			currentParticipantIds.forEach((userId) => {
 				if (!existingIds.has(userId)) {
 					insertStmt.run(userId, room.room_id);
@@ -135,7 +135,7 @@ export class SqliteRoomRepository implements IRoomRepository {
                 WHERE
                     user_id = ? AND room_id = ?`);
 
-            // DBにはいるが、Roomエンティティにはいない参加者を削除
+			// DBにはいるが、Roomエンティティにはいない参加者を削除
 			existingIds.forEach((userId) => {
 				if (!currentParticipantIds.has(userId)) {
 					deleteStmt.run(userId, room.room_id);

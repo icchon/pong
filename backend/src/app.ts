@@ -33,9 +33,9 @@ async function main() {
 	const db = new Database(dbpath);
 	const userRepository = new SqliteUserRepository(db);
 	const roomRepository = new SqliteRoomRepository(db);
-    const matchRepository = new SqliteMatchRepository(db);
+	const matchRepository = new SqliteMatchRepository(db);
 	const sessionRepository = new SqliteSessionRepository(db);
-    const uow = new SqliteUnitOfWork(db);
+	const uow = new SqliteUnitOfWork(db);
 
 	// ユーザ、ルーム管理
 	const connectionManager = new ConnectionManager();
@@ -45,13 +45,17 @@ async function main() {
 		google: new GoogleAuthProvider(),
 	});
 	const matchmakingService = new MatchmakingService(roomRepository, connectionManager);
-    const gameStartService = new GameStartService(uow, roomRepository, matchRepository);
+	const gameStartService = new GameStartService(uow, roomRepository, matchRepository);
 
 	// コントローラーとルート登録
 	const findOrCreateUser = new FindOrCreateUser(userRepository);
 	const userController = new UserController(authService, findOrCreateUser);
 	const authController = new AuthController(sessionRepository);
-	const matchController = new MatchController(matchmakingService, gameStartService, userRepository);
+	const matchController = new MatchController(
+		matchmakingService,
+		gameStartService,
+		userRepository
+	);
 
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});
