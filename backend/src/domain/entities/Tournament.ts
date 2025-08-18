@@ -1,30 +1,24 @@
-import { GameBase } from "./GameBase";
 import { User } from "./User";
-import { Match } from "./Match";
-import { GameSetting } from "../game/GameSetting";
+import type { Status } from "./Room";
 
-export interface TournamentRound {
-	roundNumber: number;
-	matches: Match[];
-}
-
-export class Tournament extends GameBase {
+export class Tournament {
 	constructor(
-		game_setting: GameSetting,
-		public participants: User[] = [],
-		public bracket: TournamentRound[] = []
-	) {
-		super(participants, game_setting);
-	}
+		public readonly tournament_id: number,
+		public readonly room_id: number,
+		public winner_id: number | null = null,
+		public readonly max_participants: number,
+		public status: Status = "waiting",
+		public readonly created_at: Date,
+		public updated_at: Date,
+		public finished_at: Date | null = null,
+		public participant_ids: number[] = []
+	) {}
 
 	private createBracket(): void {
 		// TODO: トーナメントのブランケットを作成するロジックを実装
 	}
 
 	public start(): void {
-		if (this.participants.length < 2) {
-			throw new Error("Not enough participants to start the tournament");
-		}
 		this.createBracket();
 	}
 
@@ -32,10 +26,7 @@ export class Tournament extends GameBase {
 		if (this.status !== "in_progress") {
 			throw new Error("Tournament can only be finished when status is 'in_progress'");
 		}
-		if (!this.participants.includes(winner)) {
-			throw new Error("Winner must be one of the participants in the tournament");
-		}
-		this.winner = winner;
+		this.winner_id = winner.user_id;
 		this.status = "finished";
 		this.finished_at = new Date();
 	}

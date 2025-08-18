@@ -1,3 +1,4 @@
+//ゲームロジックの本実装のタイミングで削除
 export interface MatchStateDTO {
     ball: {
         x: number;

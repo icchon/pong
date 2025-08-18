@@ -6,7 +6,24 @@ import Duel from "../pages/duel/index";
 import { Layout } from "../widgets/layout";
 import Tournament from "../pages/tournament/index";
 
+import { AuthContext } from "./model/AuthContext"; //test
+import { useContext, useEffect } from "react";
+
 function App() {
+	const { authFetch } = useContext(AuthContext);
+
+	useEffect(() => {
+		(async () => {
+			try {
+				const res = await authFetch("/api/auth/me");
+				const { userId } = await res.json();
+				console.log("認証チェック userId:", userId);
+			} catch (error) {
+				console.error("認証チェック失敗:", error);
+			}
+		})();
+	}, [authFetch]); //↑テストです
+
 	return (
 		<>
 			<main className="p-4">

@@ -10,7 +10,6 @@ import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvi
 import { FindOrCreateUser } from "./application/usecases/user/FindOrCreateUser";
 import { AuthService } from "./application/services/AuthService";
 import { MatchmakingService } from "./application/services/game/MatchmakingService";
-import { ActiveRoomManager } from "./application/services/game/ActiveRoomManager";
 import { ConnectionManager } from "./application/services/game/ConnectionManager";
 
 // presentation
@@ -20,6 +19,7 @@ import { createUserRoutes } from "./presentation/routes/UserRoutes";
 import { createMatchRoutes } from "./presentation/routes/MatchRoutes";
 
 import Database from "better-sqlite3";
+import { AuthController } from "./presentation/controllers/AuthController";
 const dbpath = process.env.BE_DB_PATH;
 
 async function main() {
@@ -32,27 +32,23 @@ async function main() {
 	const sessionRepository = new SqliteSessionRepository(db);
 
 	// ユーザ、ルーム管理
-	const activeRoomManager = new ActiveRoomManager();
 	const connectionManager = new ConnectionManager();
 
 	// ユースケースとサービスのインスタンス化
 	const authService = new AuthService(userRepository, sessionRepository, {
 		google: new GoogleAuthProvider(),
 	});
-	const matchmakingService = new MatchmakingService(
-		roomRepository,
-		activeRoomManager,
-		connectionManager
-	);
-	const findOreCreateUser = new FindOrCreateUser(userRepository);
+	const matchmakingService = new MatchmakingService(roomRepository, connectionManager);
 
-	const userController = new UserController(authService, findOreCreateUser);
+	// コントローラーとルート登録
+	const findOrCreateUser = new FindOrCreateUser(userRepository);
+	const userController = new UserController(authService, findOrCreateUser);
+	const authController = new AuthController(sessionRepository);
 	const matchController = new MatchController(matchmakingService, userRepository);
 
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});
-
-	createUserRoutes(server, userController);
+	createUserRoutes(server, userController, authController);
 	createMatchRoutes(server, matchController);
 	// サーバー起動
 	try {

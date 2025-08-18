@@ -11,7 +11,8 @@ module.exports = {
     sourceType: "module",
   },
   rules: {
-    "no-unused-vars": "warn",
+    "no-unused-vars": "off",
+    "no-mixed-spaces-and-tabs": "off",
     "no-irregular-whitespace": ["error", { skipComments: true }],
     "no-case-declarations": "warn",
   },

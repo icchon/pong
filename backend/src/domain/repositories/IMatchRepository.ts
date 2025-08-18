@@ -3,12 +3,13 @@ import { Match } from "../entities/Match";
 export interface IMatchRepository {
 	/**
 	 * Matchエンティティを受け取り、データベースに新しいマッチを作成します。
-	 * 作成されたマッチは、match_idが設定された状態で返されます。
-	 * @param match - 作成するマッチ情報
+	 * @param roomId - ルームのID
+	 * @param participantIds - マッチに参加するユーザーのIDリスト
 	 * @returns 作成されたマッチ
 	 * @throws エラーが発生した場合はErrorをスローします。
 	 */
-	create(match: Match): Promise<Match>;
+	// create(match: Match): Promise<Match>;
+	create(roomId: number, participantIds: number[]): Promise<Match>;
 	/**
 	 * Matchエンティティを受け取り、データベースのマッチ情報を更新します。
 	 * statusが"finished"の場合、finished_atプロパティも更新されます。
@@ -24,11 +25,4 @@ export interface IMatchRepository {
 	 * @throws エラーが発生した場合はErrorをスローします。
 	 */
 	findById(matchId: number): Promise<Match | null>;
-	/**
-	 * ユーザーIDでマッチ履歴を検索する
-	 * @param userId - 検索するユーザーのID
-	 * @returns ユーザーが参加したマッチのリスト
-	 * @throws エラーが発生した場合はErrorをスローします。
-	 */
-	findHistoryByUserId(userId: number): Promise<Match[]>;
 }

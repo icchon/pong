@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 export const AuthContext = createContext<AuthContextType>({
 	isAuthenticated: false,
 	user: null,
-	logout: () => {},
+	logout: async () => {},
 	setSession: () => {},
 	authFetch: async () => new Response(null, { status: 401 }),
 });
@@ -22,11 +22,19 @@ export function APIAuthProvider({ children }: Props) {
 		console.log("access token set", session.accessToken);
 	};
 	// ログアウト
-	const logout = () => {
-		setSessionState(null);
-		// （BE側で/auth/logoutを呼んでCookieを消す）
+	const logout = async (): Promise<void> => {
+		try {
+			await fetch("/api/auth/logout", {
+				method: "POST",
+				credentials: "include",
+			});
+		} catch {
+			// 失敗してもクライアント側の情報はクリア
+		} finally {
+			// （BE側で/auth/logoutを呼んでCookieを消す）
+			setSessionState(null);
+		}
 	};
-
 	// API呼び出し
 	const authFetch = async (input: RequestInfo, init: RequestInit = {}) => {
 		if (!session) {

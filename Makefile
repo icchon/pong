@@ -68,14 +68,17 @@ dbcui:
 	docker-compose --profile tools run --rm sqlite3_dev_cui test.db
 
 format:
+	docker-compose up -d front_dev_server api
 	cd frontend && docker exec front_dev_server npm run format && docker exec front_dev_server npm run format:check
 	cd backend && docker exec api npm run format && docker exec api npm run format:check
 
 lint:
+	docker-compose up -d front_dev_server api
 	cd frontend && docker exec front_dev_server npm run lint
 	cd backend && docker exec api npm run lint
 
 test:
+	docker-compose up -d front_dev_server api
 	cd backend && docker exec api npm run test
 
 dependency:

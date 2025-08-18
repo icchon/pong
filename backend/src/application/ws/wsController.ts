@@ -10,7 +10,7 @@ class WsController {
 			socket,
 			JSON.stringify({
 				type: "welcome",
-				payload: { message: "Welcome! You are now connected to WebSocket server." },
+				data: { message: "Welcome! You are now connected to WebSocket server." },
 			})
 		);
 	}
