@@ -6,7 +6,6 @@ export class UserError extends Error {
 	}
 }
 
-
 // ユーザーが見つからない
 export class UserNotFoundError extends UserError {
 	constructor(id: number | string) {
