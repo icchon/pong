@@ -36,7 +36,7 @@ export class GameStartService {
             const match = await this.matchRepository.create(roomId, participantIds);
             console.log(`Match created successfully from room ${roomId}:`, match);
 
-            room.status = "in_progress"; // ルームのステータスを更新
+            room.gameStart();
             await this.roomRepository.update(room);
             // マッチの情報を返す
             return match;
