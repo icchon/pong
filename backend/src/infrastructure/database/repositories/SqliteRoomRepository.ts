@@ -276,11 +276,17 @@ export class SqliteRoomRepository implements IRoomRepository {
 			// ランダムデュエルルームを検索
 			const findRoomStmt = this.db.prepare(`
                 SELECT
-                    *
+                    r.*
                 FROM
-                    rooms
+                    rooms r
+                LEFT JOIN
+                    room_participants rp ON r.room_id = rp.room_id
                 WHERE
-                    is_random = 1 AND game_type = 'duel' AND status = 'waiting'`);
+                    r.is_random = 1 AND r.game_type = 'duel' AND r.status = 'waiting'
+                GROUP BY
+                    r.room_id
+                HAVING
+                    COUNT(rp.user_id) < 2`);
 			const existRoomRow = findRoomStmt.get() as RoomRow | undefined;
 			if (!existRoomRow) {
 				return null;
