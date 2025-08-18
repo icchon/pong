@@ -32,8 +32,14 @@ services:
       - /usr/src/app/backend/node_modules
       - /usr/src/app/backend/dist
       - ${DB_PATH}:/db
+      - api_logs:/usr/src/app/backend/logs
     env_file:
       - ./backend/.env
+    environment:
+      - LOGSTASH_HOST=logstash
+      - LOGSTASH_PORT=5044
+    depends_on:
+      - filebeat
     platform: linux/amd64
     networks:
       - transcendence_dev_network
@@ -169,6 +175,30 @@ services:
       retries: 5
       start_period: 120s
 
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.12.0
+    container_name: filebeat
+    volumes:
+      - ./elk/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - filebeat_data:/usr/share/filebeat/data
+      - api_logs:/usr/src/app/backend/logs:ro
+
+    environment:
+      - TZ=Asia/Tokyo
+      - ELASTIC_HOSTS=https://elasticsearch:9200
+      - KIBANA_HOSTS=http://kibana:5601
+
+    user: root
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - transcendence_dev_network
+    platform: linux/amd64
+    restart: unless-stopped
+
   logstash:
     image: docker.elastic.co/logstash/logstash:8.12.0
     container_name: logstash
@@ -179,7 +209,6 @@ services:
       - ./elk/logstash/pipeline:/usr/share/logstash/pipeline
     ports:
       - "5044:5044"
-      - "5001:5000"
     depends_on:
       elasticsearch:
         condition: service_healthy
@@ -207,6 +236,8 @@ services:
 volumes:
   elasticsearch_data:
     driver: local
+  filebeat_data:
+  api_logs: {}
 
 networks:
   transcendence_dev_network:

@@ -18,12 +18,20 @@ import { MatchController } from "./presentation/controllers/MatchController";
 import { createUserRoutes } from "./presentation/routes/UserRoutes";
 import { createMatchRoutes } from "./presentation/routes/MatchRoutes";
 
+import logger from "./infrastructure/logging/logging";
+
 import Database from "better-sqlite3";
 import { AuthController } from "./presentation/controllers/AuthController";
 const dbpath = process.env.BE_DB_PATH;
 
 async function main() {
-	console.log("\nStarting server...");
+	logger.info('Starting server...', {
+		type: 'application',
+		service: 'pong-api',
+		version: '1.0.0',
+		environment: process.env.NODE_ENV
+	  });
+
 
 	// DB接続・リポジトリ
 	const db = new Database(dbpath);
