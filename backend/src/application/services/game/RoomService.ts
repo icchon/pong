@@ -3,8 +3,9 @@ import { User } from "../../../domain/entities/User";
 import { IRoomRepository } from "../../../domain/repositories/IRoomRepository";
 import { ConnectionManager } from "./ConnectionManager";
 import { JoinRoom } from "../../usecases/user/JoinRoom";
+import { UserAlreadyInRoomError } from "../../../domain/errors";
 
-export class MatchmakingService {
+export class RoomService {
 	private joinRoom: JoinRoom;
 
 	constructor(
@@ -47,5 +48,23 @@ export class MatchmakingService {
 			console.error("Error creating new room:", error);
 		}
 		return null;
+	}
+
+	public async createCustomDuelRoom(user: User): Promise<Room> {
+		console.log(`Creating custom duel room for user: ${user.name}`);
+		if (this.connectionManager.find(user.user_id)) {
+			console.log(`${user.name} is already connected to a room.`);
+			throw new UserAlreadyInRoomError();
+		}
+
+		const newRoom = await this.roomRepository.create("duel", 2, true);
+		console.log(`${user.name}: created new custom duel room: ${newRoom.room_id}`);
+
+		this.joinRoom.execute(newRoom.room_id, user);
+		/**
+		 * 新しい部屋に参加するためのWebSocket接続を確立する
+		 */
+		this.connectionManager.add(user.user_id, null); // null -> ws?
+		return newRoom;
 	}
 }

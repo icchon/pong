@@ -3,8 +3,11 @@ import { MatchController } from "../controllers/MatchController";
 
 export function createMatchRoutes(fastify: FastifyInstance, matchController: MatchController) {
 	console.log("Creating match routes...");
-	// ランダムデュエルマッチに参加するためのルート
+	// ランダムデュエルルームに参加するためのルート
 	fastify.post("/duel/random", matchController.handleJoinRandomDuelMatch.bind(matchController));
+	// カスタムデュエルルームを作成するためのルート
+	fastify.post("/duel/room", matchController.handleCreateCustomDuelRoom.bind(matchController));
+
 	// roomからmatchを作成するためのルート
 	fastify.post(
 		"/room/:roomId/match",

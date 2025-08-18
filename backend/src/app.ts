@@ -12,7 +12,7 @@ import { SqliteUnitOfWork } from "./infrastructure/database/SqliteUnitOfWork";
 // application
 import { FindOrCreateUser } from "./application/usecases/user/FindOrCreateUser";
 import { AuthService } from "./application/services/AuthService";
-import { MatchmakingService } from "./application/services/game/MatchmakingService";
+import { RoomService } from "./application/services/game/RoomService";
 import { ConnectionManager } from "./application/services/game/ConnectionManager";
 import { GameStartService } from "./application/services/game/GameStartService";
 
@@ -44,18 +44,14 @@ async function main() {
 	const authService = new AuthService(userRepository, sessionRepository, {
 		google: new GoogleAuthProvider(),
 	});
-	const matchmakingService = new MatchmakingService(roomRepository, connectionManager);
+	const roomService = new RoomService(roomRepository, connectionManager);
 	const gameStartService = new GameStartService(uow, roomRepository, matchRepository);
 
 	// コントローラーとルート登録
 	const findOrCreateUser = new FindOrCreateUser(userRepository);
 	const userController = new UserController(authService, findOrCreateUser);
 	const authController = new AuthController(sessionRepository);
-	const matchController = new MatchController(
-		matchmakingService,
-		gameStartService,
-		userRepository
-	);
+	const matchController = new MatchController(roomService, gameStartService, userRepository);
 
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});
