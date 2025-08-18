@@ -3,7 +3,7 @@ import { RoomService } from "../../application/services/game/RoomService";
 import { GameStartService } from "../../application/services/game/GameStartService";
 import { User } from "../../domain/entities/User";
 import { Room } from "../../domain/entities/Room";
-import { UserAlreadyInRoomError } from "../../domain/errors/room.errors";
+import { UserAlreadyInRoomError, UserNotFoundError, UserIdRequiredError } from "../../domain/errors";
 
 // トークンからユーザが取得できないため一時的に配置
 import { SqliteUserRepository } from "../../infrastructure/database/repositories/SqliteUserRepository";
@@ -20,47 +20,20 @@ export class MatchController {
 		rep: FastifyReply
 	) {
 		try {
-			if (!req.body || req.body.user_id === undefined || req.body.user_id === null) {
-				return rep.status(400).send({
-					error: "Bad Request",
-					message: "User ID is required",
-				});
-			}
-			console.log("process of handling join random duel match");
-			// トークンからユーザーを取得する処理が必要
-			// ここでは仮にクライアントから送られたbodyのuser_idをもとにGetUserUseCaseを使ってトークンからユーザーを取得する
-			console.log("Getting user from token:", req.body);
-			const user: User | null = await this.userRepository.findById(Number(req.body.user_id));
-			// ここまで仮
+            console.log("process of handling create custom duel room");
+            this.validateRequest(req);
 
-			if (!user) {
-				console.error("User not found for token:", req.body.user_id);
-				return rep.status(401).send({
-					error: "Unauthorized",
-					message: "Authorization not found",
-				});
-			}
+            console.log("Getting user from token:", req.body);
+            const user = await this.getUserFromId(req.body.user_id);
 
-			const room = await this.roomService.joinOrCreateDuelRandomMatch(user);
-
-			if (!room) {
-				console.error("User already in a room, user:", user);
-				return rep.status(400).send({
-					error: "Bad Request",
-					message: "User already in a room",
-				});
-			}
+            const room = await this.roomService.joinOrCreateDuelRandomMatch(user);
 
 			return rep.status(200).send({
 				message: "room join success.",
 				roomId: room.room_id,
 			});
 		} catch (error) {
-			console.log(error);
-			return rep.status(500).send({
-				error: "Internal Server Error",
-				message: "Internal Server Error",
-			});
+            this.handleError(error, rep);
 		}
 	}
 
@@ -68,46 +41,21 @@ export class MatchController {
 		req: FastifyRequest<{ Body: { user_id: string } }>,
 		rep: FastifyReply
 	) {
-		console.log("process of handling create custom duel room");
-		if (!req.body || req.body.user_id === undefined || req.body.user_id === null) {
-			return rep.status(400).send({
-				error: "Bad Request",
-				message: "User ID is required",
-			});
-		}
+        try {
+            console.log("process of handling create custom duel room");
+            this.validateRequest(req);
 
-		// トークンからユーザーを取得する処理が必要
-		// ここでは仮にクライアントから送られたbodyのuser_idをもとにGetUserUseCaseを使ってトークンからユーザーを取得する
-		console.log("Getting user from token:", req.body);
-		const user: User | null = await this.userRepository.findById(Number(req.body.user_id));
+            console.log("Getting user from token:", req.body);
+            const user = await this.getUserFromId(req.body.user_id);
 
-		if (!user) {
-			console.error("User not found for token:", req.body.user_id);
-			return rep.status(401).send({
-				error: "Unauthorized",
-				message: "Authorization not found",
-			});
-		}
-		// ここまで仮
-
-		try {
 			const room: Room = await this.roomService.createCustomDuelRoom(user);
+
 			return rep.status(201).send({
 				message: "Custom duel room created successfully",
 				roomId: room.room_id,
 			});
 		} catch (error) {
-			console.error("Error creating custom duel room:", error);
-			if (error instanceof UserAlreadyInRoomError) {
-				return rep.status(400).send({
-					error: "Bad Request",
-					message: "User is already in a room",
-				});
-			}
-			return rep.status(500).send({
-				error: "Internal Server Error",
-				message: "Internal Server Error",
-			});
+            this.handleError(error, rep);
 		}
 	}
 
@@ -142,4 +90,46 @@ export class MatchController {
 			return rep.status(500).send({ error: "Internal Server Error" });
 		}
 	}
+
+    // このメソッドは認証部分を結合することで不要になる
+    private validateRequest(req: FastifyRequest<{ Body: { user_id: string } }>): void {
+		if (!req.body || req.body.user_id === undefined || req.body.user_id === null) {
+            throw new UserIdRequiredError();
+		}
+    }
+
+    // 同上ヘルパーメソッド
+    private async getUserFromId(userId: string): Promise<User> {
+		const user: User | null = await this.userRepository.findById(Number(userId));
+
+		if (!user) {
+			console.error("User not found for token:", userId);
+			throw new UserNotFoundError(userId);
+		}
+		return user;
+    }
+
+    private handleError(error: any, rep: FastifyReply): FastifyReply {
+        if (error instanceof UserIdRequiredError) {
+            return rep.status(400).send({
+                error: "Bad Request",
+                message: "User ID is required",
+            });
+        } else if (error instanceof UserAlreadyInRoomError) {
+            return rep.status(400).send({
+                error: "Bad Request",
+                message: "User is already in a room",
+            });
+        } else if (error instanceof UserNotFoundError) {
+            return rep.status(404).send({
+                error: "Not Found",
+                message: "User not found",
+            });
+        }
+        console.error("An unexpected error occurred:", error);
+        return rep.status(500).send({
+            error: "Internal Server Error",
+            message: "Internal Server Error",
+        });
+    }
 }

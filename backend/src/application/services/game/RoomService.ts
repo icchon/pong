@@ -15,12 +15,12 @@ export class RoomService {
 		this.joinRoom = new JoinRoom(this.roomRepository);
 	}
 
-	public async joinOrCreateDuelRandomMatch(user: User): Promise<Room | null> {
+	public async joinOrCreateDuelRandomMatch(user: User): Promise<Room> {
 		console.log(`Attempting to join or create a random duel match for user: ${user.name}`);
 
 		if (this.connectionManager.find(user.user_id)) {
 			console.log(`${user.name} is already connected to a room.`);
-			return null; // 既に接続されている場合は何もしない
+            throw new UserAlreadyInRoomError(); // ユーザーが既にルームに接続されている場合はエラーを投げる
 		}
 		const room: Room | null = await this.roomRepository.findDuelRandomRoom();
 
@@ -45,9 +45,8 @@ export class RoomService {
 
 			return newRoom;
 		} catch (error) {
-			console.error("Error creating new room:", error);
+            throw new Error("Failed to create a new room for the user.");
 		}
-		return null;
 	}
 
 	public async createCustomDuelRoom(user: User): Promise<Room> {

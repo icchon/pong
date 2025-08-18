@@ -7,19 +7,13 @@ export class RoomError extends Error {
 	}
 }
 
-// 具体的なエラーを定義します
+// 部屋が満員
 export class RoomIsFullError extends RoomError {
 	constructor() {
 		super("This room is full.");
 	}
 }
-
-export class InvalidPasswordError extends RoomError {
-	constructor() {
-		super("The password is incorrect.");
-	}
-}
-
+// すでに部屋に参加している
 export class UserAlreadyInRoomError extends RoomError {
 	constructor() {
 		super(`The user is already in another room.`);
