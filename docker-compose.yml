@@ -35,9 +35,6 @@ services:
       - api_logs:/usr/src/app/backend/logs
     env_file:
       - ./backend/.env
-    environment:
-      - LOGSTASH_HOST=logstash
-      - LOGSTASH_PORT=5044
     depends_on:
       - filebeat
     platform: linux/amd64
