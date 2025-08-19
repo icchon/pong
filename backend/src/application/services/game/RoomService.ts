@@ -3,7 +3,12 @@ import { User } from "../../../domain/entities/User";
 import { IRoomRepository } from "../../../domain/repositories/IRoomRepository";
 import { ConnectionManager } from "./ConnectionManager";
 import { JoinRoom } from "../../usecases/user/JoinRoom";
-import { UserAlreadyInRoomError } from "../../../domain/errors";
+import {
+	UserAlreadyInRoomError,
+	RoomNotFoundError,
+	RoomInvalidStateError,
+	RoomFullError,
+} from "../../../domain/errors";
 import { ok, err, Result } from "neverthrow";
 
 export class RoomService {
@@ -66,5 +71,46 @@ export class RoomService {
 		 */
 		this.connectionManager.add(user.user_id, null); // null -> ws?
 		return ok(newRoom);
+	}
+
+	public async joinCustomRoomByMatchingId(
+		matchingId: number,
+		gameType: string,
+		user: User
+	): Promise<
+		Result<
+			Room,
+			RoomNotFoundError | RoomInvalidStateError | UserAlreadyInRoomError | RoomFullError
+		>
+	> {
+		let room: Room | null;
+		try {
+			if (this.connectionManager.find(user.user_id)) {
+				console.log(`${user.name} is already connected to a room.`);
+				return err(new UserAlreadyInRoomError());
+			}
+
+			room = await this.roomRepository.findByMatchingId(matchingId, gameType);
+			if (!room) {
+				return err(new RoomNotFoundError(String(matchingId)));
+			}
+			if (room.status !== "waiting") {
+				return err(
+					new RoomInvalidStateError(`Room is not in waiting state: ${matchingId}`)
+				);
+			}
+
+			const addParticipantResult = room.addParticipant(user);
+			if (addParticipantResult.isErr()) {
+				return err(new RoomFullError("Room is full, cannot add participant"));
+			}
+
+			await this.roomRepository.update(room);
+		} catch (error) {
+			console.error(`Critical error on updating room:`, error);
+			return err(new Error("Critical error on updating room"));
+		}
+
+		return ok(room);
 	}
 }

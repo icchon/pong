@@ -27,6 +27,13 @@ export interface IRoomRepository {
 	 */
 	findByRoomId(roomId: number): Promise<Room | null>;
 	/**
+	 * マッチングIDを指定して、ルーム情報を検索します。
+	 * @param matchingId - 検索するマッチングID
+	 * @returns ルーム情報が見つかった場合はRoomオブジェクト、見つからなかった場合はnull
+	 * @throws エラーが発生した場合はErrorをスローします。
+	 */
+	findByMatchingId(matchingId: number, gameType: string): Promise<Room | null>;
+	/**
 	 * ランダムなデュエルルームを検索する
 	 * @returns ランダムなデュエルルームのID
 	 * @throws エラーが発生した場合はErrorをスローします。

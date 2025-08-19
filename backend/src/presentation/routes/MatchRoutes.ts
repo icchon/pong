@@ -13,6 +13,11 @@ export function createMatchRoutes(fastify: FastifyInstance, matchController: Mat
 		"/duel/room/create",
 		matchController.handleCreateCustomDuelRoom.bind(matchController)
 	);
+	// カスタムデュエルルームに参加するためのルート
+	fastify.post(
+		"/duel/room/:matchingId/join",
+		matchController.handleJoinCustomDuelRoom.bind(matchController)
+	);
 
 	// roomからmatchを作成するためのルート
 	fastify.post(

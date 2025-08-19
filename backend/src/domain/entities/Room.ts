@@ -1,4 +1,6 @@
 import { plainToInstance } from "class-transformer";
+import { Result, ok, err } from "neverthrow";
+import { RoomFullError } from "../errors";
 import { User } from "./User";
 
 export type Status = "waiting" | "in_progress" | "finished";
@@ -42,11 +44,12 @@ export class Room {
 		return roomInstance;
 	}
 
-	public addParticipant(user: User): void {
+	public addParticipant(user: User): Result<null, RoomFullError> {
 		if (this.participants.length === this.max_participants) {
-			throw new Error("Cannot add more participants, room is full");
+			return err(new RoomFullError("Cannot add participant, room is full"));
 		}
 		this.participants.push(user);
+		return ok(null);
 	}
 
 	public removeParticipant(user: User): void {

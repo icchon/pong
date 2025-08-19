@@ -2,6 +2,7 @@ import { FastifyRequest, FastifyReply } from "fastify";
 import { RoomService } from "../../application/services/game/RoomService";
 import { GameStartService } from "../../application/services/game/GameStartService";
 import { User } from "../../domain/entities/User";
+import { Room } from "../../domain/entities/Room";
 import { ok, err, Result } from "neverthrow";
 import {
 	UserAlreadyInRoomError,
@@ -10,6 +11,7 @@ import {
 	RoomNotFoundError,
 	RoomInvalidStateError,
 	RoomNotReadyError,
+	RoomFullError,
 } from "../../domain/errors";
 
 // トークンからユーザが取得できないため一時的に配置
@@ -41,11 +43,11 @@ export class MatchController {
 			}
 			const user = userResult.value;
 
-			const room = await this.roomService.joinOrCreateDuelRandomMatch(user);
+			const room: Room = await this.roomService.joinOrCreateDuelRandomMatch(user);
 
 			return rep.status(200).send({
 				message: "room join success.",
-				roomId: room.room_id,
+				matchingId: room.room_matching_id,
 			});
 		} catch (error) {
 			this.handleError(error, rep);
@@ -90,7 +92,66 @@ export class MatchController {
 
 		return rep.status(201).send({
 			message: "Custom duel room created successfully",
-			roomId: newRoom.room_id,
+			matchingId: newRoom.room_matching_id,
+		});
+	}
+
+	public async handleJoinCustomDuelRoom(
+		req: FastifyRequest<{ Params: { matchingId: string }; Body: { user_id: string } }>,
+		rep: FastifyReply
+	) {
+		console.log("process of handling join custom duel room");
+
+		const validationResult = await this.validateRequest(req);
+		if (validationResult.isErr()) {
+			console.error("Validation failed:", validationResult.error);
+			return this.handleError(validationResult.error, rep);
+		}
+
+		const userResult = await this.getUserFromId(req.body.user_id);
+		if (userResult.isErr()) {
+			console.error("User not found:", userResult.error);
+			return this.handleError(userResult.error, rep);
+		}
+		const user = userResult.value;
+
+		const roomResult = await this.roomService.joinCustomRoomByMatchingId(
+			Number(req.params.matchingId),
+			"duel",
+			user
+		);
+
+		if (roomResult.isErr()) {
+			const error = roomResult.error;
+			console.error(`Error joining custom duel room: ${error.message}`);
+
+			if (error instanceof RoomNotFoundError) {
+				return rep.status(404).send({
+					error: "Not Found",
+					message: error.message,
+				});
+			}
+			if (
+				error instanceof UserAlreadyInRoomError ||
+				error instanceof RoomNotReadyError ||
+				error instanceof RoomInvalidStateError ||
+				error instanceof RoomFullError
+			) {
+				return rep.status(400).send({
+					error: "Bad Request",
+					message: error.message,
+				});
+			}
+
+			return rep.status(500).send({
+				error: "Internal Server Error",
+			});
+		}
+
+		const room = roomResult.value;
+		return rep.status(200).send({
+			message: "Successfully joined custom duel room.",
+			roomId: room.room_id,
 		});
 	}
 
