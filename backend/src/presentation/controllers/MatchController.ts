@@ -8,6 +8,11 @@ import {
 	UserNotFoundError,
 	UserIdRequiredError,
 } from "../../domain/errors";
+import {
+	RoomNotFoundError,
+	RoomInvalidStateError,
+	RoomNotReadyError,
+} from "../../domain/errors";
 
 // トークンからユーザが取得できないため一時的に配置
 import { SqliteUserRepository } from "../../infrastructure/database/repositories/SqliteUserRepository";
@@ -67,32 +72,44 @@ export class MatchController {
 		req: FastifyRequest<{ Params: { roomId: string } }>,
 		rep: FastifyReply
 	) {
-		try {
-			const roomId = Number(req.params.roomId);
-			if (isNaN(roomId)) {
-				return rep.status(400).send({
-					error: "Bad Request",
-					message: "Room ID must be a number",
-				});
-			}
+		const roomId = Number(req.params.roomId);
+		if (isNaN(roomId)) {
+			return rep.status(400).send({
+				error: "Bad Request",
+				message: "Room ID must be a number",
+			});
+		}
 
-			const newMatch = await this.gameStartService.createMatchFromRoom(roomId);
-			if (!newMatch) {
+		const result = await this.gameStartService.createMatchFromRoom(roomId);
+
+		if (result.isErr()) {
+			const error = result.error;
+			console.error(`Error creating match from room: ${error.message}`);
+
+			if (error instanceof RoomNotFoundError) {
 				return rep.status(404).send({
 					error: "Not Found",
-					message: "Room not found or not ready for match creation",
+					message: error.message,
+				});
+			}
+			if (error instanceof RoomInvalidStateError || error instanceof RoomNotReadyError) {
+				return rep.status(400).send({
+					error: "Bad Request",
+					message: error.message,
 				});
 			}
 
-			return rep.status(201).send({
-				message: "Match created successfully",
-				matchId: newMatch?.match_id,
-				roomId: newMatch?.room_id,
+			return rep.status(500).send({
+				error: "Internal Server Error",
 			});
-		} catch (error) {
-			console.error("Error creating match from room:", error);
-			return rep.status(500).send({ error: "Internal Server Error" });
 		}
+
+		const newMatch = result.value;
+
+		return rep.status(201).send({
+			message: "Match created successfully",
+			matchId: newMatch.match_id,
+		});
 	}
 
 	// このメソッドは認証部分を結合することで不要になる

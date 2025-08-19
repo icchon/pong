@@ -10,7 +10,7 @@ export function createMatchRoutes(fastify: FastifyInstance, matchController: Mat
 
 	// roomからmatchを作成するためのルート
 	fastify.post(
-		"/room/:roomId/match",
+		"/duel/room/:roomId/match",
 		matchController.handleCreateMatchFromRoom.bind(matchController)
 	);
 }
