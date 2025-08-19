@@ -25,13 +25,12 @@ import { AuthController } from "./presentation/controllers/AuthController";
 const dbpath = process.env.BE_DB_PATH;
 
 async function main() {
-	logger.info('Starting server...', {
-		type: 'application',
-		service: 'pong-api',
-		version: '1.0.0',
-		environment: process.env.NODE_ENV
-	  });
-
+	logger.info("Starting server...", {
+		type: "application",
+		service: "pong-api",
+		version: "1.0.0",
+		environment: process.env.NODE_ENV,
+	});
 
 	// DB接続・リポジトリ
 	const db = new Database(dbpath);

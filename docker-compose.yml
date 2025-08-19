@@ -184,12 +184,10 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - filebeat_data:/usr/share/filebeat/data
       - api_logs:/usr/src/app/backend/logs:ro
-
     environment:
       - TZ=Asia/Tokyo
       - ELASTIC_HOSTS=https://elasticsearch:9200
       - KIBANA_HOSTS=http://kibana:5601
-
     user: root
     depends_on:
       elasticsearch:
@@ -237,7 +235,7 @@ volumes:
   elasticsearch_data:
     driver: local
   filebeat_data:
-  api_logs: {}
+  api_logs:
 
 networks:
   transcendence_dev_network:
