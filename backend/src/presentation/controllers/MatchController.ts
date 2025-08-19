@@ -2,13 +2,11 @@ import { FastifyRequest, FastifyReply } from "fastify";
 import { RoomService } from "../../application/services/game/RoomService";
 import { GameStartService } from "../../application/services/game/GameStartService";
 import { User } from "../../domain/entities/User";
-import { Room } from "../../domain/entities/Room";
+import { ok, err, Result } from "neverthrow";
 import {
 	UserAlreadyInRoomError,
 	UserNotFoundError,
 	UserIdRequiredError,
-} from "../../domain/errors";
-import {
 	RoomNotFoundError,
 	RoomInvalidStateError,
 	RoomNotReadyError,
@@ -29,11 +27,19 @@ export class MatchController {
 		rep: FastifyReply
 	) {
 		try {
-			console.log("process of handling create custom duel room");
-			this.validateRequest(req);
+			console.log("process of handling join random duel match");
+
+			const validationResult = await this.validateRequest(req);
+			if (validationResult.isErr()) {
+				return this.handleError(validationResult.error, rep);
+			}
 
 			console.log("Getting user from token:", req.body);
-			const user = await this.getUserFromId(req.body.user_id);
+			const userResult = await this.getUserFromId(req.body.user_id);
+			if (userResult.isErr()) {
+				return this.handleError(userResult.error, rep);
+			}
+			const user = userResult.value;
 
 			const room = await this.roomService.joinOrCreateDuelRandomMatch(user);
 
@@ -50,22 +56,42 @@ export class MatchController {
 		req: FastifyRequest<{ Body: { user_id: string } }>,
 		rep: FastifyReply
 	) {
-		try {
-			console.log("process of handling create custom duel room");
-			this.validateRequest(req);
+		console.log("process of handling create custom duel room");
 
-			console.log("Getting user from token:", req.body);
-			const user = await this.getUserFromId(req.body.user_id);
-
-			const room: Room = await this.roomService.createCustomDuelRoom(user);
-
-			return rep.status(201).send({
-				message: "Custom duel room created successfully",
-				roomId: room.room_id,
-			});
-		} catch (error) {
-			this.handleError(error, rep);
+		const validationResult = await this.validateRequest(req);
+		if (validationResult.isErr()) {
+			return this.handleError(validationResult.error, rep);
 		}
+
+		const userResult = await this.getUserFromId(req.body.user_id);
+		if (userResult.isErr()) {
+			return this.handleError(userResult.error, rep);
+		}
+
+		const roomResult = await this.roomService.createCustomDuelRoom(userResult.value);
+
+		if (roomResult.isErr()) {
+			const error = roomResult.error;
+			console.error(`Error creating custom duel room: ${error.message}`);
+
+			if (error instanceof UserAlreadyInRoomError) {
+				return rep.status(400).send({
+					error: "Bad Request",
+					message: error.message,
+				});
+			}
+
+			return rep.status(500).send({
+				error: "Internal Server Error",
+			});
+		}
+
+		const newRoom = roomResult.value;
+
+		return rep.status(201).send({
+			message: "Custom duel room created successfully",
+			roomId: newRoom.room_id,
+		});
 	}
 
 	public async handleCreateMatchFromRoom(
@@ -113,21 +139,24 @@ export class MatchController {
 	}
 
 	// このメソッドは認証部分を結合することで不要になる
-	private validateRequest(req: FastifyRequest<{ Body: { user_id: string } }>): void {
+	private async validateRequest(
+		req: FastifyRequest<{ Body: { user_id: string } }>
+	): Promise<Result<undefined, UserIdRequiredError>> {
 		if (!req.body || req.body.user_id === undefined || req.body.user_id === null) {
-			throw new UserIdRequiredError();
+			return err(new UserIdRequiredError());
 		}
+		return ok(undefined);
 	}
 
 	// 同上ヘルパーメソッド
-	private async getUserFromId(userId: string): Promise<User> {
+	private async getUserFromId(userId: string): Promise<Result<User, UserNotFoundError>> {
 		const user: User | null = await this.userRepository.findById(Number(userId));
 
 		if (!user) {
 			console.error("User not found for token:", userId);
-			throw new UserNotFoundError(userId);
+			return err(new UserNotFoundError(userId));
 		}
-		return user;
+		return ok(user);
 	}
 
 	private handleError(error: any, rep: FastifyReply): FastifyReply {
@@ -135,11 +164,6 @@ export class MatchController {
 			return rep.status(400).send({
 				error: "Bad Request",
 				message: "User ID is required",
-			});
-		} else if (error instanceof UserAlreadyInRoomError) {
-			return rep.status(400).send({
-				error: "Bad Request",
-				message: "User is already in a room",
 			});
 		} else if (error instanceof UserNotFoundError) {
 			return rep.status(404).send({
