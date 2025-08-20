@@ -1,6 +1,12 @@
 import { FastifyRequest, FastifyReply } from "fastify";
 import { MatchmakingService } from "../../application/services/game/MatchmakingService";
+import { GameStartService } from "../../application/services/game/GameStartService";
 import { User } from "../../domain/entities/User";
+import {
+	RoomNotFoundError,
+	RoomInvalidStateError,
+	RoomNotReadyError,
+} from "../../domain/errors/room.errors";
 
 // トークンからユーザが取得できないため一時的に配置
 import { SqliteUserRepository } from "../../infrastructure/database/repositories/SqliteUserRepository";
@@ -8,10 +14,11 @@ import { SqliteUserRepository } from "../../infrastructure/database/repositories
 export class MatchController {
 	constructor(
 		private matchmakingService: MatchmakingService,
+		private gameStartService: GameStartService,
 		private userRepository: SqliteUserRepository
 	) {}
 
-	async handleJoinRandomDuelMatch(
+	public async handleJoinRandomDuelMatch(
 		req: FastifyRequest<{ Body: { user_id: string } }>,
 		rep: FastifyReply
 	) {
@@ -58,5 +65,49 @@ export class MatchController {
 				message: "Internal Server Error",
 			});
 		}
+	}
+
+	public async handleCreateMatchFromRoom(
+		req: FastifyRequest<{ Params: { roomId: string } }>,
+		rep: FastifyReply
+	) {
+		const roomId = Number(req.params.roomId);
+		if (isNaN(roomId)) {
+			return rep.status(400).send({
+				error: "Bad Request",
+				message: "Room ID must be a number",
+			});
+		}
+
+		const result = await this.gameStartService.createMatchFromRoom(roomId);
+
+		if (result.isErr()) {
+			const error = result.error;
+			console.error(`Error creating match from room: ${error.message}`);
+
+			if (error instanceof RoomNotFoundError) {
+				return rep.status(404).send({
+					error: "Not Found",
+					message: error.message,
+				});
+			}
+			if (error instanceof RoomInvalidStateError || error instanceof RoomNotReadyError) {
+				return rep.status(400).send({
+					error: "Bad Request",
+					message: error.message,
+				});
+			}
+
+			return rep.status(500).send({
+				error: "Internal Server Error",
+			});
+		}
+
+		const newMatch = result.value;
+
+		return rep.status(201).send({
+			message: "Match created successfully",
+			matchId: newMatch.match_id,
+		});
 	}
 }
