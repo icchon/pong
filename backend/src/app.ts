@@ -44,7 +44,7 @@ async function main() {
 	const authService = new AuthService(userRepository, sessionRepository, {
 		google: new GoogleAuthProvider(),
 	});
-	const roomService = new RoomService(roomRepository, connectionManager);
+	const roomService = new RoomService(uow, roomRepository, connectionManager);
 	const gameStartService = new GameStartService(uow, roomRepository, matchRepository);
 
 	// コントローラーとルート登録

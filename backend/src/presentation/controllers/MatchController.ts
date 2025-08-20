@@ -1,6 +1,7 @@
 import { FastifyRequest, FastifyReply } from "fastify";
 import { RoomService } from "../../application/services/game/RoomService";
 import { GameStartService } from "../../application/services/game/GameStartService";
+import { Room } from "../../domain/entities/Room";
 import { User } from "../../domain/entities/User";
 import { ok, err, Result } from "neverthrow";
 import {
@@ -26,30 +27,41 @@ export class MatchController {
 		req: FastifyRequest<{ Body: { user_id: string } }>,
 		rep: FastifyReply
 	) {
-		try {
-			console.log("process of handling join random duel match");
+        console.log("process of handling join random duel match");
 
-			const validationResult = await this.validateRequest(req);
-			if (validationResult.isErr()) {
-				return this.handleError(validationResult.error, rep);
-			}
+        const validationResult = await this.validateRequest(req);
+        if (validationResult.isErr()) {
+            return this.handleError(validationResult.error, rep);
+        }
 
-			console.log("Getting user from token:", req.body);
-			const userResult = await this.getUserFromId(req.body.user_id);
-			if (userResult.isErr()) {
-				return this.handleError(userResult.error, rep);
-			}
-			const user = userResult.value;
+        console.log("Getting user from token:", req.body);
+        const userResult = await this.getUserFromId(req.body.user_id);
+        if (userResult.isErr()) {
+            return this.handleError(userResult.error, rep);
+        }
+        const user = userResult.value;
 
-			const room = await this.roomService.joinOrCreateDuelRandomMatch(user);
+        const room = await this.roomService.joinOrCreateDuelRandomMatch(user);
 
-			return rep.status(200).send({
-				message: "room join success.",
-				roomId: room.room_id,
-			});
-		} catch (error) {
-			this.handleError(error, rep);
-		}
+        if (room.isErr()) {
+            const error = room.error;
+            console.error(`Error joining or creating random duel match: ${error.message}`);
+            if (error instanceof UserAlreadyInRoomError) {
+                return rep.status(400).send({
+                    error: "Bad Request",
+                    message: error.message,
+                });
+            }
+            return rep.status(500).send({
+                error: "Internal Server Error",
+            });
+        }
+
+        const newRoom: Room = room.value;
+        return rep.status(200).send({
+            message: "room join success.",
+            roomId: newRoom.room_matching_id,
+        });
 	}
 
 	public async handleCreateCustomDuelRoom(
@@ -90,7 +102,7 @@ export class MatchController {
 
 		return rep.status(201).send({
 			message: "Custom duel room created successfully",
-			roomId: newRoom.room_id,
+			roomId: newRoom.room_matching_id,
 		});
 	}
 
