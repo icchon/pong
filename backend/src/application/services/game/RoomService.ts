@@ -58,21 +58,34 @@ export class RoomService {
 		}
 	}
 
-	public async createCustomDuelRoom(user: User): Promise<Result<Room, UserAlreadyInRoomError>> {
+	public async createCustomDuelRoom(
+		user: User
+	): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
 		console.log(`Creating custom duel room for user: ${user.name}`);
 		if (this.connectionManager.find(user.user_id)) {
 			console.log(`${user.name} is already connected to a room.`);
 			return err(new UserAlreadyInRoomError());
 		}
 
-		const newRoom = await this.roomRepository.create("duel", 2, true);
-		console.log(`${user.name}: created new custom duel room: ${newRoom.room_id}`);
+		try {
+			this.uow.begin();
 
-		this.joinRoom.execute(newRoom.room_id, user);
-		/**
-		 * 新しい部屋に参加するためのWebSocket接続を確立する
-		 */
-		this.connectionManager.add(user.user_id, null); // null -> ws?
-		return ok(newRoom);
+			const newRoom = await this.roomRepository.create("duel", 2, true);
+			console.log(`${user.name}: created new custom duel room: ${newRoom.room_id}`);
+
+			this.joinRoom.execute(newRoom.room_id, user);
+
+			this.uow.commit();
+			/**
+			 * 新しい部屋に参加するためのWebSocket接続を確立する
+			 */
+			this.connectionManager.add(user.user_id, null); // null -> ws?
+
+			return ok(newRoom);
+		} catch (error) {
+			console.error("Failed to create custom duel room:", error);
+			this.uow.rollback();
+			return err(Error("Failed to create custom duel room"));
+		}
 	}
 }
