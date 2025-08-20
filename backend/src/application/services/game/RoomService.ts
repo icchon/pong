@@ -11,49 +11,51 @@ export class RoomService {
 	private joinRoom: JoinRoom;
 
 	constructor(
-        private uow: IUnitOfWork,
+		private uow: IUnitOfWork,
 		private roomRepository: IRoomRepository,
 		private connectionManager: ConnectionManager
 	) {
 		this.joinRoom = new JoinRoom(this.roomRepository);
 	}
 
-	public async joinOrCreateDuelRandomMatch(user: User): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
+	public async joinOrCreateDuelRandomMatch(
+		user: User
+	): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
 		console.log(`Attempting to join or create a random duel match for user: ${user.name}`);
 		if (this.connectionManager.find(user.user_id)) {
 			console.log(`${user.name} is already connected to a room.`);
 			return err(new UserAlreadyInRoomError());
 		}
 
-        try {
-            const room: Room | null = await this.roomRepository.findDuelRandomRoom();
-            if (room) {
-                this.joinRoom.execute(room.room_id, user);
-                /**
-                 * 既存の部屋に参加するためのWebSocket接続を確立する
-                 */
-                this.connectionManager.add(user.user_id, null); // null -> ws?
-                return ok(room);
-            }
+		try {
+			const room: Room | null = await this.roomRepository.findDuelRandomRoom();
+			if (room) {
+				this.joinRoom.execute(room.room_id, user);
+				/**
+				 * 既存の部屋に参加するためのWebSocket接続を確立する
+				 */
+				this.connectionManager.add(user.user_id, null); // null -> ws?
+				return ok(room);
+			}
 
-            this.uow.begin();
+			this.uow.begin();
 
-            const newRoom = await this.roomRepository.create("duel", 2, true);
-            console.log(`${user.name}: created new random duel room: ${newRoom.room_id}`);
+			const newRoom = await this.roomRepository.create("duel", 2, true);
+			console.log(`${user.name}: created new random duel room: ${newRoom.room_id}`);
 
-            this.joinRoom.execute(newRoom.room_id, user);
-            /**
-             * 新しい部屋に参加するためのWebSocket接続を確立する
-             */
-            this.connectionManager.add(user.user_id, null); // null -> ws?
+			this.joinRoom.execute(newRoom.room_id, user);
+			/**
+			 * 新しい部屋に参加するためのWebSocket接続を確立する
+			 */
+			this.connectionManager.add(user.user_id, null); // null -> ws?
 
-            this.uow.commit();
-            return ok(newRoom);
-        } catch (error) {
-            this.uow.rollback();
-            console.error("Failed db operation:", error);
-            return err(Error("Failed to join or create random duel match"));
-        }
+			this.uow.commit();
+			return ok(newRoom);
+		} catch (error) {
+			this.uow.rollback();
+			console.error("Failed db operation:", error);
+			return err(Error("Failed to join or create random duel match"));
+		}
 	}
 
 	public async createCustomDuelRoom(user: User): Promise<Result<Room, UserAlreadyInRoomError>> {
