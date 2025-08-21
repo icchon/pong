@@ -14,20 +14,21 @@ export class Tournament {
 		public participant_ids: number[] = []
 	) {}
 
-	private createBracket(): void {
-		// TODO: トーナメントのブランケットを作成するロジックを実装
-	}
 
 	public start(): void {
-		this.createBracket();
+        this.createBracket();
 	}
 
 	public finish(winner: User): void {
-		if (this.status !== "in_progress") {
-			throw new Error("Tournament can only be finished when status is 'in_progress'");
+        if (this.status !== "in_progress") {
+            throw new Error("Tournament can only be finished when status is 'in_progress'");
 		}
 		this.winner_id = winner.user_id;
 		this.status = "finished";
 		this.finished_at = new Date();
 	}
+
+    private createBracket(): void {
+        // TODO: トーナメントのブランケットを作成するロジックを実装
+    }
 }
