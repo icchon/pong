@@ -3,9 +3,14 @@ import { User } from "../../../domain/entities/User";
 import { IRoomRepository } from "../../../domain/repositories/IRoomRepository";
 import { ConnectionManager } from "./ConnectionManager";
 import { JoinRoom } from "../../usecases/user/JoinRoom";
-import { UserAlreadyInRoomError } from "../../../domain/errors";
 import { IUnitOfWork } from "../../IUnitOfWork";
 import { ok, err, Result } from "neverthrow";
+import {
+	UserAlreadyInRoomError,
+	RoomNotFoundError,
+	RoomInvalidStateError,
+	RoomFullError,
+} from "../../../domain/errors";
 
 export class RoomService {
 	private joinRoom: JoinRoom;
@@ -86,6 +91,48 @@ export class RoomService {
 			console.error("Failed to create custom duel room:", error);
 			this.uow.rollback();
 			return err(Error("Failed to create custom duel room"));
+		}
+	}
+
+	public async joinCustomRoomByMatchingId(
+		matchingId: number,
+		gameType: string,
+		user: User
+	): Promise<
+		Result<
+			Room,
+			RoomNotFoundError | RoomInvalidStateError | UserAlreadyInRoomError | RoomFullError
+		>
+	> {
+		try {
+			if (this.connectionManager.find(user.user_id)) {
+				console.log(`${user.name} is already connected to a room.`);
+				return err(new UserAlreadyInRoomError());
+			}
+
+			const room: Room | null = await this.roomRepository.findByMatchingId(
+				matchingId,
+				gameType
+			);
+			if (!room) {
+				return err(new RoomNotFoundError(String(matchingId)));
+			}
+			if (room.status !== "waiting") {
+				return err(
+					new RoomInvalidStateError(`Room is not in waiting state: ${matchingId}`)
+				);
+			}
+			if (room.isFull()) {
+				return err(new RoomFullError(`Room is full: ${matchingId}`));
+			}
+
+			this.joinRoom.execute(room.room_id, user);
+			this.connectionManager.add(user.user_id, null); // null -> ws?
+
+			return ok(room);
+		} catch (error) {
+			console.error(`Critical error on updating room:`, error);
+			return err(new Error("Critical error on updating room"));
 		}
 	}
 }
