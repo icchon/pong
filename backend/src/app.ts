@@ -19,6 +19,7 @@ import { GameStartService } from "./application/services/game/GameStartService";
 // presentation
 import { UserController } from "./presentation/controllers/UserController";
 import { MatchController } from "./presentation/controllers/MatchController";
+import { TournamentController } from "./presentation/controllers/TournamentController";
 import { createUserRoutes } from "./presentation/routes/UserRoutes";
 import { createMatchRoutes } from "./presentation/routes/MatchRoutes";
 
@@ -52,11 +53,16 @@ async function main() {
 	const userController = new UserController(authService, findOrCreateUser);
 	const authController = new AuthController(sessionRepository);
 	const matchController = new MatchController(roomService, gameStartService, userRepository);
+	const tournamentController = new TournamentController(
+		roomService,
+		gameStartService,
+		userRepository
+	);
 
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});
 	createUserRoutes(server, userController, authController);
-	createMatchRoutes(server, matchController);
+	createMatchRoutes(server, matchController, tournamentController);
 	// サーバー起動
 	try {
 		await server.listen({ port: 3100, host: "0.0.0.0" });

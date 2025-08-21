@@ -4,25 +4,22 @@ import { GameStartService } from "../../application/services/game/GameStartServi
 import { Room } from "../../domain/entities/Room";
 import { User } from "../../domain/entities/User";
 import { ok, err, Result } from "neverthrow";
-import {
-	UserAlreadyInRoomError,
-	UserNotFoundError,
-	UserIdRequiredError,
-	RoomNotFoundError,
-	RoomInvalidStateError,
-	RoomNotReadyError,
-	RoomFullError,
-} from "../../domain/errors";
+import { UserNotFoundError, UserIdRequiredError } from "../../domain/errors";
+import { ControllerErrorHandler } from "./ControllerErrorHandler";
 
 // トークンからユーザが取得できないため一時的に配置
 import { SqliteUserRepository } from "../../infrastructure/database/repositories/SqliteUserRepository";
 
 export class MatchController {
+	private readonly errorHandler: ControllerErrorHandler;
+
 	constructor(
 		private roomService: RoomService,
 		private gameStartService: GameStartService,
 		private userRepository: SqliteUserRepository
-	) {}
+	) {
+		this.errorHandler = new ControllerErrorHandler();
+	}
 
 	public async handleJoinRandomDuelMatch(
 		req: FastifyRequest<{ Body: { user_id: string } }>,
@@ -32,30 +29,20 @@ export class MatchController {
 
 		const validationResult = await this.validateRequest(req);
 		if (validationResult.isErr()) {
-			return this.handleError(validationResult.error, rep);
+			return this.errorHandler.handle(validationResult.error, rep);
 		}
 
 		console.log("Getting user from token:", req.body);
 		const userResult = await this.getUserFromId(req.body.user_id);
 		if (userResult.isErr()) {
-			return this.handleError(userResult.error, rep);
+			return this.errorHandler.handle(userResult.error, rep);
 		}
 		const user = userResult.value;
 
 		const room = await this.roomService.joinOrCreateDuelRandomMatch(user);
 
 		if (room.isErr()) {
-			const error = room.error;
-			console.error(`Error joining or creating random duel match: ${error.message}`);
-			if (error instanceof UserAlreadyInRoomError) {
-				return rep.status(400).send({
-					error: "Bad Request",
-					message: error.message,
-				});
-			}
-			return rep.status(500).send({
-				error: "Internal Server Error",
-			});
+			return this.errorHandler.handle(room.error, rep);
 		}
 
 		const newRoom: Room = room.value;
@@ -73,30 +60,18 @@ export class MatchController {
 
 		const validationResult = await this.validateRequest(req);
 		if (validationResult.isErr()) {
-			return this.handleError(validationResult.error, rep);
+			return this.errorHandler.handle(validationResult.error, rep);
 		}
 
 		const userResult = await this.getUserFromId(req.body.user_id);
 		if (userResult.isErr()) {
-			return this.handleError(userResult.error, rep);
+			return this.errorHandler.handle(userResult.error, rep);
 		}
 
 		const roomResult = await this.roomService.createCustomDuelRoom(userResult.value);
 
 		if (roomResult.isErr()) {
-			const error = roomResult.error;
-			console.error(`Error creating custom duel room: ${error.message}`);
-
-			if (error instanceof UserAlreadyInRoomError) {
-				return rep.status(400).send({
-					error: "Bad Request",
-					message: error.message,
-				});
-			}
-
-			return rep.status(500).send({
-				error: "Internal Server Error",
-			});
+			return this.errorHandler.handle(roomResult.error, rep);
 		}
 
 		const newRoom = roomResult.value;
@@ -115,14 +90,12 @@ export class MatchController {
 
 		const validationResult = await this.validateRequest(req);
 		if (validationResult.isErr()) {
-			console.error("Validation failed:", validationResult.error);
-			return this.handleError(validationResult.error, rep);
+			return this.errorHandler.handle(validationResult.error, rep);
 		}
 
 		const userResult = await this.getUserFromId(req.body.user_id);
 		if (userResult.isErr()) {
-			console.error("User not found:", userResult.error);
-			return this.handleError(userResult.error, rep);
+			return this.errorHandler.handle(userResult.error, rep);
 		}
 		const user: User = userResult.value;
 
@@ -133,30 +106,7 @@ export class MatchController {
 		);
 
 		if (roomResult.isErr()) {
-			const error = roomResult.error;
-			console.error(`Error joining custom duel room: ${error.message}`);
-
-			if (error instanceof RoomNotFoundError) {
-				return rep.status(404).send({
-					error: "Not Found",
-					message: error.message,
-				});
-			}
-			if (
-				error instanceof UserAlreadyInRoomError ||
-				error instanceof RoomNotReadyError ||
-				error instanceof RoomInvalidStateError ||
-				error instanceof RoomFullError
-			) {
-				return rep.status(400).send({
-					error: "Bad Request",
-					message: error.message,
-				});
-			}
-
-			return rep.status(500).send({
-				error: "Internal Server Error",
-			});
+			return this.errorHandler.handle(roomResult.error, rep);
 		}
 
 		const room: Room = roomResult.value;
@@ -181,25 +131,7 @@ export class MatchController {
 		const result = await this.gameStartService.createMatchFromRoom(roomId);
 
 		if (result.isErr()) {
-			const error = result.error;
-			console.error(`Error creating match from room: ${error.message}`);
-
-			if (error instanceof RoomNotFoundError) {
-				return rep.status(404).send({
-					error: "Not Found",
-					message: error.message,
-				});
-			}
-			if (error instanceof RoomInvalidStateError || error instanceof RoomNotReadyError) {
-				return rep.status(400).send({
-					error: "Bad Request",
-					message: error.message,
-				});
-			}
-
-			return rep.status(500).send({
-				error: "Internal Server Error",
-			});
+			return this.errorHandler.handle(result.error, rep);
 		}
 
 		const newMatch = result.value;
@@ -229,24 +161,5 @@ export class MatchController {
 			return err(new UserNotFoundError(userId));
 		}
 		return ok(user);
-	}
-
-	private handleError(error: any, rep: FastifyReply): FastifyReply {
-		if (error instanceof UserIdRequiredError) {
-			return rep.status(400).send({
-				error: "Bad Request",
-				message: "User ID is required",
-			});
-		} else if (error instanceof UserNotFoundError) {
-			return rep.status(404).send({
-				error: "Not Found",
-				message: "User not found",
-			});
-		}
-		console.error("An unexpected error occurred:", error);
-		return rep.status(500).send({
-			error: "Internal Server Error",
-			message: "Internal Server Error",
-		});
 	}
 }
