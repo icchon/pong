@@ -115,7 +115,7 @@ export class RoomService {
 				gameType
 			);
 			if (!room) {
-				return err(new RoomNotFoundError(String(matchingId)));
+				return err(new RoomNotFoundError(`Matching id is not found: ${matchingId}`));
 			}
 			if (room.status !== "waiting") {
 				return err(
@@ -127,12 +127,45 @@ export class RoomService {
 			}
 
 			this.joinRoom.execute(room.room_id, user);
+			/**
+			 * 新しいトーナメントルームに参加するためのWebSocket接続を確立する
+			 */
 			this.connectionManager.add(user.user_id, null); // null -> ws?
 
 			return ok(room);
 		} catch (error) {
 			console.error(`Critical error on updating room:`, error);
 			return err(new Error("Critical error on updating room"));
+		}
+	}
+
+	public async createTournamentRoom(
+		user: User
+	): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
+		console.log(`Creating tournament room for user: ${user.name}`);
+		if (this.connectionManager.find(user.user_id)) {
+			console.log(`${user.name} is already connected to a room.`);
+			return err(new UserAlreadyInRoomError());
+		}
+
+		try {
+			this.uow.begin();
+
+			const newRoom = await this.roomRepository.create("tournament", 8, false);
+			console.log(`${user.name}: created new tournament room: ${newRoom.room_id}`);
+
+			this.joinRoom.execute(newRoom.room_id, user);
+			/**
+			 * 新しいトーナメントルームに参加するためのWebSocket接続を確立する
+			 */
+			this.connectionManager.add(user.user_id, null); // null -> ws?
+
+			this.uow.commit();
+			return ok(newRoom);
+		} catch (error) {
+			console.error("Failed to create tournament room:", error);
+			this.uow.rollback();
+			return err(Error("Failed to create tournament room"));
 		}
 	}
 }
