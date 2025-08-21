@@ -30,10 +30,10 @@ export class MatchController {
 	) {
 		console.log("process of handling join random duel match");
 
-        const validationResult = await this.validateRequest(req);
-        if (validationResult.isErr()) {
-            return this.handleError(validationResult.error, rep);
-        }
+		const validationResult = await this.validateRequest(req);
+		if (validationResult.isErr()) {
+			return this.handleError(validationResult.error, rep);
+		}
 
 		console.log("Getting user from token:", req.body);
 		const userResult = await this.getUserFromId(req.body.user_id);
@@ -63,7 +63,7 @@ export class MatchController {
 			message: "room join success.",
 			roomId: newRoom.room_matching_id,
 		});
-    }
+	}
 
 	public async handleCreateCustomDuelRoom(
 		req: FastifyRequest<{ Body: { user_id: string } }>,
@@ -209,7 +209,6 @@ export class MatchController {
 			matchId: newMatch.match_id,
 		});
 	}
-
 
 	// このメソッドは認証部分を結合することで不要になる
 	private async validateRequest(

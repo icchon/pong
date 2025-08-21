@@ -104,13 +104,16 @@ export class RoomService {
 			RoomNotFoundError | RoomInvalidStateError | UserAlreadyInRoomError | RoomFullError
 		>
 	> {
-        try {
+		try {
 			if (this.connectionManager.find(user.user_id)) {
 				console.log(`${user.name} is already connected to a room.`);
 				return err(new UserAlreadyInRoomError());
 			}
 
-			const room: Room | null = await this.roomRepository.findByMatchingId(matchingId, gameType);
+			const room: Room | null = await this.roomRepository.findByMatchingId(
+				matchingId,
+				gameType
+			);
 			if (!room) {
 				return err(new RoomNotFoundError(String(matchingId)));
 			}
@@ -119,14 +122,14 @@ export class RoomService {
 					new RoomInvalidStateError(`Room is not in waiting state: ${matchingId}`)
 				);
 			}
-            if (room.isFull()) {
-                return err(new RoomFullError(`Room is full: ${matchingId}`));
-            }
+			if (room.isFull()) {
+				return err(new RoomFullError(`Room is full: ${matchingId}`));
+			}
 
-		    this.joinRoom.execute(room.room_id, user);
-            this.connectionManager.add(user.user_id, null); // null -> ws?
+			this.joinRoom.execute(room.room_id, user);
+			this.connectionManager.add(user.user_id, null); // null -> ws?
 
-            return ok(room);
+			return ok(room);
 		} catch (error) {
 			console.error(`Critical error on updating room:`, error);
 			return err(new Error("Critical error on updating room"));
