@@ -1,8 +1,8 @@
 import { FastifyRequest, FastifyReply } from "fastify";
 import { RoomService } from "../../application/services/game/RoomService";
 import { GameStartService } from "../../application/services/game/GameStartService";
-import { User } from "../../domain/entities/User";
 import { Room } from "../../domain/entities/Room";
+import { User } from "../../domain/entities/User";
 import { ok, err, Result } from "neverthrow";
 import {
 	UserAlreadyInRoomError,
@@ -28,31 +28,42 @@ export class MatchController {
 		req: FastifyRequest<{ Body: { user_id: string } }>,
 		rep: FastifyReply
 	) {
-		try {
-			console.log("process of handling join random duel match");
+		console.log("process of handling join random duel match");
 
-			const validationResult = await this.validateRequest(req);
-			if (validationResult.isErr()) {
-				return this.handleError(validationResult.error, rep);
-			}
+        const validationResult = await this.validateRequest(req);
+        if (validationResult.isErr()) {
+            return this.handleError(validationResult.error, rep);
+        }
 
-			console.log("Getting user from token:", req.body);
-			const userResult = await this.getUserFromId(req.body.user_id);
-			if (userResult.isErr()) {
-				return this.handleError(userResult.error, rep);
-			}
-			const user = userResult.value;
-
-			const room: Room = await this.roomService.joinOrCreateDuelRandomMatch(user);
-
-			return rep.status(200).send({
-				message: "room join success.",
-				matchingId: room.room_matching_id,
-			});
-		} catch (error) {
-			this.handleError(error, rep);
+		console.log("Getting user from token:", req.body);
+		const userResult = await this.getUserFromId(req.body.user_id);
+		if (userResult.isErr()) {
+			return this.handleError(userResult.error, rep);
 		}
-	}
+		const user = userResult.value;
+
+		const room = await this.roomService.joinOrCreateDuelRandomMatch(user);
+
+		if (room.isErr()) {
+			const error = room.error;
+			console.error(`Error joining or creating random duel match: ${error.message}`);
+			if (error instanceof UserAlreadyInRoomError) {
+				return rep.status(400).send({
+					error: "Bad Request",
+					message: error.message,
+				});
+			}
+			return rep.status(500).send({
+				error: "Internal Server Error",
+			});
+		}
+
+		const newRoom: Room = room.value;
+		return rep.status(200).send({
+			message: "room join success.",
+			roomId: newRoom.room_matching_id,
+		});
+    }
 
 	public async handleCreateCustomDuelRoom(
 		req: FastifyRequest<{ Body: { user_id: string } }>,
@@ -113,7 +124,7 @@ export class MatchController {
 			console.error("User not found:", userResult.error);
 			return this.handleError(userResult.error, rep);
 		}
-		const user = userResult.value;
+		const user: User = userResult.value;
 
 		const roomResult = await this.roomService.joinCustomRoomByMatchingId(
 			Number(req.params.matchingId),
@@ -148,10 +159,10 @@ export class MatchController {
 			});
 		}
 
-		const room = roomResult.value;
+		const room: Room = roomResult.value;
 		return rep.status(200).send({
 			message: "Successfully joined custom duel room.",
-			roomId: room.room_id,
+			roomId: room.room_matching_id,
 		});
 	}
 
@@ -198,6 +209,7 @@ export class MatchController {
 			matchId: newMatch.match_id,
 		});
 	}
+
 
 	// このメソッドは認証部分を結合することで不要になる
 	private async validateRequest(
