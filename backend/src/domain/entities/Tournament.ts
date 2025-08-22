@@ -15,20 +15,31 @@ export class Tournament {
 	) {}
 
 
-	public start(): void {
-        this.createBracket();
-	}
+	public start(): boolean {
+        if (this.status !== "waiting" || this.participant_ids.length < 2) {
+            return false;
+        }
+        this.status = "in_progress";
+        this.updated_at = new Date();
+        return true;
+    }
 
-	public finish(winner: User): void {
+	public finish(winner: User): boolean {
         if (this.status !== "in_progress") {
-            throw new Error("Tournament can only be finished when status is 'in_progress'");
+            return false;
 		}
 		this.winner_id = winner.user_id;
 		this.status = "finished";
 		this.finished_at = new Date();
+		return true;
 	}
 
-    private createBracket(): void {
+    public createBracket(): void {
+
         // TODO: トーナメントのブランケットを作成するロジックを実装
+    }
+
+    public shuffleParticipants(): number[] {
+        return this.participant_ids.sort(() => Math.random() - 0.5);
     }
 }
