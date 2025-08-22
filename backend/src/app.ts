@@ -6,11 +6,15 @@ import { SqliteRoomRepository } from "./infrastructure/database/repositories/Sql
 import { SqliteSessionRepository } from "./infrastructure/database/repositories/SqliteSessionRepository";
 import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvider";
 
+// infrastructure
+import { SqliteUnitOfWork } from "./infrastructure/database/SqliteUnitOfWork";
+
 // application
 import { FindOrCreateUser } from "./application/usecases/user/FindOrCreateUser";
 import { AuthService } from "./application/services/AuthService";
-import { MatchmakingService } from "./application/services/game/MatchmakingService";
+import { RoomService } from "./application/services/game/RoomService";
 import { ConnectionManager } from "./application/services/game/ConnectionManager";
+import { GameStartService } from "./application/services/game/GameStartService";
 
 // presentation
 import { UserController } from "./presentation/controllers/UserController";
@@ -29,7 +33,9 @@ async function main() {
 	const db = new Database(dbpath);
 	const userRepository = new SqliteUserRepository(db);
 	const roomRepository = new SqliteRoomRepository(db);
+	const matchRepository = new SqliteMatchRepository(db);
 	const sessionRepository = new SqliteSessionRepository(db);
+	const uow = new SqliteUnitOfWork(db);
 
 	// ユーザ、ルーム管理
 	const connectionManager = new ConnectionManager();
@@ -38,13 +44,14 @@ async function main() {
 	const authService = new AuthService(userRepository, sessionRepository, {
 		google: new GoogleAuthProvider(),
 	});
-	const matchmakingService = new MatchmakingService(roomRepository, connectionManager);
+	const roomService = new RoomService(uow, roomRepository, connectionManager);
+	const gameStartService = new GameStartService(uow, roomRepository, matchRepository);
 
 	// コントローラーとルート登録
 	const findOrCreateUser = new FindOrCreateUser(userRepository);
 	const userController = new UserController(authService, findOrCreateUser);
 	const authController = new AuthController(sessionRepository);
-	const matchController = new MatchController(matchmakingService, userRepository);
+	const matchController = new MatchController(roomService, gameStartService, userRepository);
 
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});
