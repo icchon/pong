@@ -1,7 +1,41 @@
 import { FastifyInstance } from "fastify";
 import { MatchController } from "../controllers/MatchController";
+import { TournamentController } from "../controllers/TournamentController";
 
-export function createMatchRoutes(fastify: FastifyInstance, matchController: MatchController) {
+export function createMatchRoutes(
+	fastify: FastifyInstance,
+	matchController: MatchController,
+	tournamentController: TournamentController
+) {
 	console.log("Creating match routes...");
-	fastify.post("/duel/random", matchController.handleJoinRandomDuelMatch.bind(matchController));
+	// ランダムデュエルルームに参加するためのルート
+	fastify.post(
+		"/duel/random/join",
+		matchController.handleJoinRandomDuelMatch.bind(matchController)
+	);
+	// カスタムデュエルルームを作成するためのルート
+	fastify.post(
+		"/duel/room/create",
+		matchController.handleCreateCustomDuelRoom.bind(matchController)
+	);
+	// カスタムデュエルルームに参加するためのルート
+	fastify.post(
+		"/duel/room/:matchingId/join",
+		matchController.handleJoinCustomDuelRoom.bind(matchController)
+	);
+	// トーナメントルームを作成するためのルート
+	fastify.post(
+		"/tournament/room/create",
+		tournamentController.handleCreateTournamentRoom.bind(tournamentController)
+	);
+	// トーナメントルームに参加するためのルート
+	fastify.post(
+		"/tournament/room/:matchingId/join",
+		tournamentController.handleJoinTournamentRoom.bind(tournamentController)
+	);
+	// roomからmatchを作成するためのルート
+	fastify.post(
+		"/duel/room/:roomId/match",
+		matchController.handleCreateMatchFromRoom.bind(matchController)
+	);
 }

@@ -1,4 +1,6 @@
 import { plainToInstance } from "class-transformer";
+import { Result, ok, err } from "neverthrow";
+import { RoomFullError } from "../errors";
 import { User } from "./User";
 
 export type Status = "waiting" | "in_progress" | "finished";
@@ -42,14 +44,12 @@ export class Room {
 		return roomInstance;
 	}
 
-	public addParticipant(user: User): void {
+	public addParticipant(user: User): Result<null, RoomFullError> {
 		if (this.participants.length === this.max_participants) {
-			throw new Error("Cannot add more participants, room is full");
+			return err(new RoomFullError("Cannot add participant, room is full"));
 		}
 		this.participants.push(user);
-		if (this.participants.length === this.max_participants) {
-			this.status = "in_progress"; // 参加者が揃ったらステータスを更新
-		}
+		return ok(null);
 	}
 
 	public removeParticipant(user: User): void {
@@ -59,5 +59,17 @@ export class Room {
 		} else {
 			throw new Error("User not found in participants");
 		}
+	}
+
+	public gameStart(): void {
+		if (this.isFull() && this.status === "waiting") {
+			this.status = "in_progress"; // 参加者が揃ったらステータスを更新
+		} else {
+			throw new Error("Cannot start game, room is not full or already in progress");
+		}
+	}
+
+	public isFull(): boolean {
+		return this.participants.length >= this.max_participants;
 	}
 }
