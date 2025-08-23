@@ -17,7 +17,7 @@
 ## 🎯 概要
 
 ### 機能
-- **ログ収集**: Filebeatによるアプリケーションログの収集
+- **ログ収集**: アプリケーションログをFilebeatによりLogstashへ送信
 - **ログ処理**: Logstashによるログの解析・変換
 - **ログ保存**: Elasticsearchによるログデータの保存・検索
 - **ログ可視化**: Kibanaによるログの可視化・分析
@@ -101,14 +101,11 @@
 ### 必要な環境変数
 ```bash
 # Elasticsearch設定
-ES_PASSWORD=your_secure_elasticsearch_password
 ELASTIC_USER=elastic
+ES_PASSWORD=your_secure_elasticsearch_password
 
 # Kibana設定
 KIBANA_PASSWORD=your_secure_kibana_password
-
-# ポート設定
-ELASTICSEARCH_PORT=9200
 ```
 
 ### 起動手順
@@ -193,17 +190,21 @@ elk/
 
 ## 📊 使用方法
 
-### 1. Kibanaへのアクセス
+### 1. Kibanaへのアクセス(ログの確認方法)
+
 ```bash
 # ブラウザでアクセス
 https://localhost:5601
 
-# 認証情報
-ユーザー名: elastic
+# 認証情報(.envに設定した環境変数ELASTIC_USER,ES_PASSWORDを指定)
+ユーザー名: ${ELASTIC_USER}
 パスワード: ${ES_PASSWORD}
 ```
 
+![kibana login gui](https://github.com/user-attachments/assets/e3734474-f0ce-4e5d-8859-e34a993b454d)
+
 ### 2. Elasticsearch API
+
 ```bash
 # クラスター情報
 curl -k -u "elastic:${ES_PASSWORD}" https://localhost:9200/_cluster/health
