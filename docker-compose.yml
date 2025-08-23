@@ -206,7 +206,7 @@ services:
         condition: service_healthy
 
   filebeat:
-    image: docker.elastic.co/beats/filebeat:9.1.0
+    image: docker.elastic.co/beats/filebeat:9.1.2
     container_name: filebeat
     volumes:
       - ./elk/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
@@ -231,7 +231,7 @@ services:
     restart: unless-stopped
 
   logstash:
-    image: docker.elastic.co/logstash/logstash:9.1.0
+    image: docker.elastic.co/logstash/logstash:9.1.2
     container_name: logstash
     environment:
       - "LS_JAVA_OPTS=-Xms256m -Xmx256m"
@@ -254,7 +254,7 @@ services:
     restart: unless-stopped
 
   kibana:
-    image: docker.elastic.co/kibana/kibana:9.1.0
+    image: docker.elastic.co/kibana/kibana:9.1.2
     container_name: kibana
     environment:
       - TZ=Asia/Tokyo
