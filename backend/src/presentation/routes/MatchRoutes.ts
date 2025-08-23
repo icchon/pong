@@ -10,32 +10,32 @@ export function createMatchRoutes(
 	console.log("Creating match routes...");
 	// ランダムデュエルルームに参加するためのルート
 	fastify.post(
-		"/duel/random/join",
+		"/api/duel/random/join",
 		matchController.handleJoinRandomDuelMatch.bind(matchController)
 	);
 	// カスタムデュエルルームを作成するためのルート
 	fastify.post(
-		"/duel/room/create",
+		"/api/duel/room/create",
 		matchController.handleCreateCustomDuelRoom.bind(matchController)
 	);
 	// カスタムデュエルルームに参加するためのルート
 	fastify.post(
-		"/duel/room/:matchingId/join",
+		"/api/duel/room/:matchingId/join",
 		matchController.handleJoinCustomDuelRoom.bind(matchController)
 	);
 	// トーナメントルームを作成するためのルート
 	fastify.post(
-		"/tournament/room/create",
+		"/api/tournament/room/create",
 		tournamentController.handleCreateTournamentRoom.bind(tournamentController)
 	);
 	// トーナメントルームに参加するためのルート
 	fastify.post(
-		"/tournament/room/:matchingId/join",
+		"/api/tournament/room/:matchingId/join",
 		tournamentController.handleJoinTournamentRoom.bind(tournamentController)
 	);
 	// roomからmatchを作成するためのルート
 	fastify.post(
-		"/duel/room/:roomId/match",
+		"/api/duel/room/:roomId/match",
 		matchController.handleCreateMatchFromRoom.bind(matchController)
 	);
 }
