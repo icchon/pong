@@ -16,7 +16,7 @@ const logger = createLogger({
 			filename: "logs/error.log",
 			level: "error",
 		}),
-		new winston.transports.File({
+		new transports.File({
 			filename: "logs/info.log",
 			level: "info",
 		}),

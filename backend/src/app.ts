@@ -61,7 +61,7 @@ async function main() {
 		// 本来ルート登録だけここ
 		// AuthService生成
 		console.log("server.jwt is", server.jwt);
-		console.log(
+		logger.info(
 			"Server is running on http://localhost:8080/api(dev, prod) http://localhost:3100/api(dev)"
 		);
 	} catch (error) {

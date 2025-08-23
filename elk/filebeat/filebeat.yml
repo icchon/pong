@@ -2,17 +2,18 @@ strict.perms: false
 
 filebeat.inputs:
   - type: filestream
-    id: api-json-logs
+    id: api-logs
     enabled: true
     paths:
       - /usr/src/app/backend/logs/*.log
-
     parsers:
       - ndjson:
           target: ""
           overwrite_keys: true
           add_error_key: true
           expand_keys: true
+    prospector.scanner.fingerprint.length: 128
+    prospector.scanner.fingerprint.offset: 0
 
 output.logstash:
   hosts: ["logstash:5044"]
@@ -21,7 +22,7 @@ output.logstash:
     certificate: "/usr/share/filebeat/certs/filebeat/filebeat.crt"
     key: "/usr/share/filebeat/certs/filebeat/filebeat.key"
 
-logging.level: info
+logging.level: debug
 logging.to_files: true
 logging.files:
   path: /var/log/filebeat
