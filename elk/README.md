@@ -147,7 +147,7 @@ docker-compose logs -f filebeat
 elk/
 ├── setup/                    # 初期設定
 │   ├── Dockerfile           # setup_elkコンテナ用
-│   ├── gen-certs.sh         # 証明書生成スクリプト
+│   ├── setup.sh             # セットアップスクリプト(証明書生成,ilm設定)
 │   └── instances.yml        # 証明書対象インスタンス
 ├── elasticsearch/
 │   └── config/
