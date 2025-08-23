@@ -1,5 +1,6 @@
-http.host: "0.0.0.0"
-xpack.monitoring.elasticsearch.hosts: [ "http://elasticsearch:9200" ]
+http.host: "logstash"
+http.port: 9600
+xpack.monitoring.enabled: false
 path.config: /usr/share/logstash/pipeline
 path.logs: /var/log/logstash
 log.level: info

@@ -1,27 +1,25 @@
-# ============================== Filebeat inputs ===============================
 strict.perms: false
 
 filebeat.inputs:
+  - type: filestream
+    id: api-json-logs
+    enabled: true
+    paths:
+      - /usr/src/app/backend/logs/*.log
 
-# Each - is an input. Most options can be set at the input level, so
-# you can use different inputs for various configurations.
-# Below are the input specific configurations.
-
-- type: log
-
-  # Change to true to enable this input configuration.
-  enabled: true
-
-  # Paths that should be crawled and fetched. Glob based paths.
-  paths:
-    - /usr/src/app/backend/logs/*.log
-  json.keys_under_root: true
-  json.overwrite_keys: true
-  json.add_error_key: true
-  json.expand_keys: true
+    parsers:
+      - ndjson:
+          target: ""
+          overwrite_keys: true
+          add_error_key: true
+          expand_keys: true
 
 output.logstash:
   hosts: ["logstash:5044"]
+  ssl:
+    certificate_authorities: ["/usr/share/filebeat/certs/ca/ca.crt"]
+    certificate: "/usr/share/filebeat/certs/filebeat/filebeat.crt"
+    key: "/usr/share/filebeat/certs/filebeat/filebeat.key"
 
 logging.level: info
 logging.to_files: true
@@ -30,4 +28,3 @@ logging.files:
   name: filebeat
   keepfiles: 7
   permissions: 0640
-
