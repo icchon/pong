@@ -201,7 +201,7 @@ https://localhost:5601
 パスワード: ${ES_PASSWORD}
 ```
 
-![kibana login gui](https://github.com/user-attachments/assets/e3734474-f0ce-4e5d-8859-e34a993b454d)
+![kibana login gui](../docs/images/kibana-login.png)
 
 ### 2. Elasticsearch API
 
