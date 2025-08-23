@@ -144,6 +144,7 @@ services:
     env_file:
       - .env
     environment:
+        - ENVIRONMENT=${ENVIRONMENT}
         - ES_PASSWORD=${ES_PASSWORD}
         - KIBANA_PASSWORD=${KIBANA_PASSWORD}
     command: >
@@ -239,6 +240,7 @@ services:
       - ES_PASSWORD=${ES_PASSWORD}
       - LS_JAVA_OPTS=-Xms512m -Xmx512m
       - ELASTICSEARCH_HOSTS=https://elasticsearch:9200
+      - ENVIRONMENT=${ENVIRONMENT}
     volumes:
       - ./elk/logstash/config/logstash.yaml:/usr/share/logstash/config/logstash.yaml
       - ./elk/logstash/pipeline:/usr/share/logstash/pipeline

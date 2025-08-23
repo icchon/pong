@@ -55,4 +55,65 @@ done
 
 until curl -s -X POST --cacert config/certs/ca/ca.crt -u "elastic:${ES_PASSWORD}" -H "Content-Type: application/json" https://elasticsearch:9200/_security/user/kibana_system/_password -d "{\"password\":\"${KIBANA_PASSWORD}\"}" | grep -q "^{}"; do sleep 10; done;
 
+
+# Set ElasticSearch Index Life Cycle
+ILM_POLICY="pong-api-logs-${ENVIRONMENT}-policy"
+TEMPLATE_NAME="pong-logs-${ENVIRONMENT}-template"
+case "$ENVIRONMENT" in
+  dev)
+    INDEX_PATTERNS='["logs-api-dev"]'
+    HOT_MAX_AGE="30m"
+    HOT_MAX_SIZE="10gb"
+    DELETE_MIN_AGE="30m"
+    ;;
+  prd)
+    INDEX_PATTERNS='["logs-api-prd"]'
+    HOT_MAX_AGE="1d"
+    HOT_MAX_SIZE="50gb"
+    DELETE_MIN_AGE="30d"
+    ;;
+  *)
+    echo "[ERROR] ENVIRONMENT must be dev or prd" >&2
+    exit 1
+    ;;
+esac
+
+ES_URL="${ES_URL:-https://elasticsearch:9200}"
+CURL_AUTH="-u elastic:${ES_PASSWORD} -k"
+
+echo "[setup] creating ILM policy: $ILM_POLICY"
+curl $CURL_AUTH -X PUT "$ES_URL/_ilm/policy/$ILM_POLICY" \
+  -H 'Content-Type: application/json' --data-binary @- <<JSON
+{
+  "policy": {
+    "phases": {
+      "hot": {
+        "actions": {
+          "rollover": { "max_age": "$HOT_MAX_AGE", "max_size": "$HOT_MAX_SIZE" }
+        }
+      },
+      "delete": {
+        "min_age": "$DELETE_MIN_AGE",
+        "actions": { "delete": {} }
+      }
+    }
+  }
+}
+JSON
+
+echo "[setup] creating index template: $TEMPLATE_NAME"
+curl $CURL_AUTH -X PUT "$ES_URL/_index_template/$TEMPLATE_NAME" \
+  -H 'Content-Type: application/json' --data-binary @- <<JSON
+{
+  "index_patterns": $INDEX_PATTERNS,
+  "data_stream": {},
+  "priority": 500,
+  "template": {
+    "settings": {
+      "index.lifecycle.name": "$ILM_POLICY"
+    }
+  }
+}
+JSON
+
 echo "[setup] elk setup done!"
