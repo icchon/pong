@@ -1,0 +1,213 @@
+import { Result, err, ok } from "neverthrow";
+import { TournamentMatch } from "../entities/TournamentMatch";
+import { Tournament } from "../entities/Tournament";
+import { Match } from "../entities/Match";
+import { User } from "../entities/User";
+import { ITournamentRepository } from "../repositories/ITournamentRepository";
+import { IMatchRepository } from "../repositories/IMatchRepository";
+import { IUserRepository } from "../repositories/IUserRepository";
+import { MatchNotFoundError, TournamentNotFoundError, UserNotFoundError } from "../errors";
+
+export type NextMatchResult =
+	| { type: "WAITING_OPPONENT" }
+	| { type: "MATCH_START"; opponentId: number; roundNumber: number; matchOrderInRound: number }
+	| { type: "TOURNAMENT_FINISHED"; winnerId: number };
+
+export class TournamentService {
+	constructor(
+		private readonly tournamentRepository: ITournamentRepository,
+		private readonly matchRepository: IMatchRepository,
+		private readonly userRepository: IUserRepository
+	) {}
+
+	/**
+	 * トーナメントを開始し、最初のラウンドのマッチを作成・永続化するドメインロジック
+	 * @param tournament 開始するトーナメントのエンティティ
+	 * @returns 作成された最初のラウンドのマッチの配列
+	 */
+	public async createInitialMatches(tournament: Tournament): Promise<Match[]> {
+		// (この時点で tournament.status が 'in_progress' に変わる)
+		const bracket = tournament.start();
+
+		const createdMatches: Match[] = [];
+
+		// ブラケット情報に基づいて、リポジトリを使い1ラウンド目のマッチを作成・永続化する
+		for (const [index, matchTuple] of bracket.entries()) {
+			const newMatch = await this.matchRepository.create(tournament.room_id, matchTuple);
+
+			await this.tournamentRepository.addTournamentMatch({
+				match_id: newMatch.match_id,
+				tournament_id: tournament.tournament_id,
+				round_number: 1,
+				match_order_in_round: index + 1,
+				is_bye: matchTuple[1] === null,
+			});
+			createdMatches.push(newMatch);
+		}
+
+		return createdMatches;
+	}
+
+	/**
+	 * トーナメントの次のマッチを見つける
+	 * @param tournamentId - トーナメントのID
+	 * @param finishedMatch - 終了したマッチ
+	 * @returns 次のマッチの情報
+	 */
+	public async findNextMatch(
+		tournamentId: number,
+		finishedMatch: Match
+	): Promise<Result<NextMatchResult, Error>> {
+		// 次のマッチを見つけるロジックを実装
+		const currentMatchInfo: TournamentMatch | null =
+			await this.tournamentRepository.findTournamentMatchByMatchId(finishedMatch.match_id);
+
+		if (!currentMatchInfo) {
+			return err(new MatchNotFoundError(finishedMatch.match_id));
+		}
+
+		const pairMatchOrder = this.nextMatchOrder(currentMatchInfo.match_order_in_round);
+
+		const siblingMatchInfo: TournamentMatch | null =
+			await this.tournamentRepository.findTournamentMatchByOrder(
+				tournamentId,
+				currentMatchInfo.round_number,
+				pairMatchOrder
+			);
+
+		if (!siblingMatchInfo) {
+			return this.handleByeOrFinalMatch(tournamentId, finishedMatch, currentMatchInfo);
+		} else {
+			return this.handlePairedMatch(siblingMatchInfo);
+		}
+	}
+
+	private async handleByeOrFinalMatch(
+		tournamentId: number,
+		finishedMatch: Match,
+		currentMatchInfo: TournamentMatch
+	): Promise<Result<NextMatchResult, Error>> {
+		const isFinal = await this.isFinalMatch(
+			finishedMatch.room_id,
+			tournamentId,
+			currentMatchInfo.round_number
+		);
+
+		if (isFinal) {
+			if (finishedMatch.winner_id === null) {
+				return err(new UserNotFoundError("Finished match has no winner."));
+			}
+			return ok({ type: "TOURNAMENT_FINISHED", winnerId: finishedMatch.winner_id });
+		}
+
+		//TODO 不戦勝のロジック
+		return ok({ type: "WAITING_OPPONENT" });
+	}
+
+	private async handlePairedMatch(
+		siblingMatchInfo: TournamentMatch
+	): Promise<Result<NextMatchResult, Error>> {
+		const siblingMatch: Match | null = await this.matchRepository.findById(
+			siblingMatchInfo.match_id
+		);
+		if (!siblingMatch || this.isMatchFinished(siblingMatch) === false) {
+			return ok({ type: "WAITING_OPPONENT" });
+		}
+
+		const nextRoundNumber = siblingMatchInfo.round_number + 1;
+		const nextMatchorderInRound = Math.ceil(siblingMatchInfo.match_order_in_round / 2);
+
+		return ok({
+			type: "MATCH_START",
+			opponentId: siblingMatch.winner_id as number,
+			roundNumber: nextRoundNumber,
+			matchOrderInRound: nextMatchorderInRound,
+		});
+	}
+
+	/**
+	 * 次のマッチをセットアップする
+	 * @param tournamentId - トーナメントのID
+	 * @param roomId - ルームのID
+	 * @param participants - 参加者のID
+	 * @param roundNumber - ラウンド番号
+	 * @param matchOrderInRound - ラウンド内のマッチ順
+	 */
+	public async setupNextMatch(
+		tournamentId: number,
+		match: Match,
+		nextStep: Extract<NextMatchResult, { type: "MATCH_START" }>
+	): Promise<Result<Match, Error>> {
+		const nextMatch: Match = await this.matchRepository.create(match.room_id, [
+			match.winner_id as number,
+			nextStep.opponentId,
+		]);
+
+		await this.tournamentRepository.addTournamentMatch({
+			match_id: nextMatch.match_id,
+			tournament_id: tournamentId,
+			round_number: nextStep.roundNumber,
+			match_order_in_round: nextStep.matchOrderInRound,
+			is_bye: false,
+		});
+
+		return ok(nextMatch);
+	}
+
+	/**
+	 * トーナメントを終了する
+	 * @param roomId - ルームのID
+	 * @param tournamentId - トーナメントのID
+	 * @param winnerId - 勝者のユーザーID
+	 */
+	public async finishTournament(
+		roomId: number,
+		tournamentId: number,
+		winnerId: number
+	): Promise<Result<void, Error>> {
+		const tournament: Tournament | null = await this.tournamentRepository.findById(
+			roomId,
+			tournamentId
+		);
+		if (!tournament) {
+			return err(new TournamentNotFoundError(tournamentId));
+		}
+
+		const winner: User | null = await this.userRepository.findById(winnerId);
+		if (!winner) {
+			return err(new UserNotFoundError("Winner user not found"));
+		}
+
+		tournament.finish(winner);
+
+		await this.tournamentRepository.update(tournament);
+
+		return ok(undefined);
+	}
+
+	/**
+     * Utils
+	 */
+
+	private async isFinalMatch(
+		roomId: number,
+		tournamentId: number,
+		currentRound: number
+	): Promise<boolean> {
+		// トーナメントの最終ラウンドかどうかを判定するロジックを実装
+		const tournament = await this.tournamentRepository.findById(roomId, tournamentId);
+		if (!tournament) {
+			return false;
+		}
+		const totalRound = Math.ceil(Math.log2(tournament.participant_ids.length));
+		return currentRound === totalRound;
+	}
+
+	private nextMatchOrder(currentOrder: number): number {
+		return currentOrder % 2 === 1 ? currentOrder + 1 : currentOrder - 1;
+	}
+
+	private isMatchFinished(match: Match | null): boolean {
+		return match !== null && match.status === "finished";
+	}
+}
