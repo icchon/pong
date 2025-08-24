@@ -1,4 +1,4 @@
-# pong database
+# transcendence database
 
 ## Tables
 

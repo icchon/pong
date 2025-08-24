@@ -1,5 +1,5 @@
 {
-  "name": "pong database",
+  "name": "transcendence database",
   "tables": [
     {
       "name": "users",
