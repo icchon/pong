@@ -50,10 +50,11 @@ export class MfaController {
     }
 
     // otplib のデフォルト step は 30s、algo=SHA1、digits=6
+	const auth = authenticator.clone();
+	auth.options = { ...authenticator.options, window: OTP_WINDOW };
     const ok = authenticator.verify({
 		token: code, 
 		secret: rec.secret!,
-		window: OTP_WINDOW 
 	});
 
     if (!ok) {
