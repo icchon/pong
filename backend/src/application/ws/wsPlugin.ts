@@ -5,7 +5,7 @@ import { wsService } from "./wsService";
 import { RawData } from "ws";
 
 async function wsPlugin(fastify: FastifyInstance) {
-	fastify.get("/ws", { websocket: true }, (connection: any, req) => {
+	fastify.get("/api/ws", { websocket: true }, (connection: any, req) => {
 		try {
 			console.log("WebSocket connection established");
 			//fastifyが提供するconnectionオブジェクトを使用し、ソケットを作成

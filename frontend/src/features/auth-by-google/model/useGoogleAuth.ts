@@ -2,14 +2,12 @@ import { useContext } from "react";
 import { AuthContext } from "../../../app/model/AuthContext";
 import type { AuthResult } from "./types";
 
-const apiBaseURL = import.meta.env.VITE_API_BASE_URL as string;
 // 呼び出し側はトークンを投げると結果が返ってくるだけになる
 export function useGoogleAuth() {
 	const { setSession } = useContext(AuthContext);
 
 	async function login(token: string): Promise<AuthResult> {
-		const authURL: URL = new URL("auth/google", apiBaseURL);
-		const res = await fetch(authURL.toString(), {
+		const res = await fetch("/api/auth/google", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			credentials: "include",
