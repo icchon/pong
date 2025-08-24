@@ -65,4 +65,8 @@ export class Match {
 		this.player2_score = player2_score;
 		this.updated_at = new Date();
 	}
+
+    public isFinished(): boolean {
+        return this.status === "finished";
+    }
 }

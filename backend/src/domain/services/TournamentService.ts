@@ -110,10 +110,11 @@ export class TournamentService {
 		const siblingMatch: Match | null = await this.matchRepository.findById(
 			siblingMatchInfo.match_id
 		);
-		if (!siblingMatch || this.isMatchFinished(siblingMatch) === false) {
+		if (!siblingMatch || siblingMatch.isFinished() === false) {
 			return ok({ type: "WAITING_OPPONENT" });
 		}
 
+        // index調整 + 1
 		const nextRoundNumber = siblingMatchInfo.round_number + 1;
 		const nextMatchorderInRound = Math.ceil(siblingMatchInfo.match_order_in_round / 2);
 
@@ -205,9 +206,5 @@ export class TournamentService {
 
 	private nextMatchOrder(currentOrder: number): number {
 		return currentOrder % 2 === 1 ? currentOrder + 1 : currentOrder - 1;
-	}
-
-	private isMatchFinished(match: Match | null): boolean {
-		return match !== null && match.status === "finished";
 	}
 }
