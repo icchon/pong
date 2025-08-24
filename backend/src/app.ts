@@ -64,7 +64,7 @@ async function main() {
 		gameStartService,
 		userRepository
 	);
-	const mfaController = new MfaController(mfaSetupService);
+	const mfaController = new MfaController(mfaSetupService, mfaRepository);
 
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});
