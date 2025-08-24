@@ -13,5 +13,9 @@ export function createUserRoutes(
 	fastify.post("/api/auth/logout", authController.handleLogout.bind(authController));
 
 	// テスト用です！
-	fastify.get("/api/auth/me", authController.getMe.bind(authController));
+	fastify.get(
+		"/api/auth/me",
+		{ preHandler: [fastify.authenticate] },
+		authController.getMe.bind(authController)
+	);
 }
