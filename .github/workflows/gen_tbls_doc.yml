@@ -1,0 +1,53 @@
+name: Generate DB Docs
+
+on:
+  pull_request:
+    paths: 
+      - backend/db/schema
+      - .github/workflows/gen_tbls_doc.yml
+
+permissions:
+  contents: write
+
+jobs:
+  generate-docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+
+      - name: Install sqlite3
+        run: sudo apt-get update && sudo apt-get install -y sqlite3
+
+      -
+        uses: k1low/setup-tbls@v1
+
+      - name: Create SQLite DB from schema
+        run: sqlite3 test.db < backend/db/schema/test.db.sql
+
+      - name: Check schema diff
+        id: check-diff
+        run: |
+          tbls diff > /tmp/diff.txt || true
+          if [ -s /tmp/diff.txt ]; then
+              echo "true" 
+              echo "diff=true" >> $GITHUB_OUTPUT
+          else
+              echo "false"
+              echo "diff=false" >> $GITHUB_OUTPUT
+          fi
+        continue-on-error: true
+
+      - name: Commit schema documentation
+        if: ${{ steps.check-diff.outputs.diff == 'true' }}
+        run: |
+          tbls doc -f
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add .
+          git commit -m "[skip ci] generate schema documentation from actions"
+          git push
