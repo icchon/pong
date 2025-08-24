@@ -19,15 +19,18 @@ import { GameStartService } from "./application/services/game/GameStartService";
 // presentation
 import { UserController } from "./presentation/controllers/UserController";
 import { MatchController } from "./presentation/controllers/MatchController";
+import { TournamentController } from "./presentation/controllers/TournamentController";
 import { createUserRoutes } from "./presentation/routes/UserRoutes";
 import { createMatchRoutes } from "./presentation/routes/MatchRoutes";
+
+import logger from "./infrastructure/logging/logging";
 
 import Database from "better-sqlite3";
 import { AuthController } from "./presentation/controllers/AuthController";
 const dbpath = process.env.BE_DB_PATH;
 
 async function main() {
-	console.log("\nStarting server...");
+	logger.info("Starting server...");
 
 	// DB接続・リポジトリ
 	const db = new Database(dbpath);
@@ -52,11 +55,16 @@ async function main() {
 	const userController = new UserController(authService, findOrCreateUser);
 	const authController = new AuthController(sessionRepository);
 	const matchController = new MatchController(roomService, gameStartService, userRepository);
+	const tournamentController = new TournamentController(
+		roomService,
+		gameStartService,
+		userRepository
+	);
 
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});
 	createUserRoutes(server, userController, authController);
-	createMatchRoutes(server, matchController);
+	createMatchRoutes(server, matchController, tournamentController);
 	// サーバー起動
 	try {
 		await server.listen({ port: 3100, host: "0.0.0.0" });
@@ -66,7 +74,7 @@ async function main() {
 		// 本来ルート登録だけここ
 		// AuthService生成
 		console.log("server.jwt is", server.jwt);
-		console.log(
+		logger.info(
 			"Server is running on http://localhost:8080/api(dev, prod) http://localhost:3100/api(dev)"
 		);
 	} catch (error) {

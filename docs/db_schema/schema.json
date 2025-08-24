@@ -1,0 +1,884 @@
+{
+  "name": "transcendence database",
+  "tables": [
+    {
+      "name": "users",
+      "type": "table",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(255)",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "is_deleted",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "default": "0"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "user_id",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (user_id)",
+          "table": "users",
+          "columns": [
+            "user_id"
+          ]
+        }
+      ],
+      "def": "CREATE TABLE \"users\" (\n\t\"user_id\"\tINTEGER PRIMARY KEY AUTOINCREMENT,\n    \"name\" VARCHAR(255),\n    \"created_at\" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,\n    \"updated_at\" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,\n    \"is_deleted\" BOOLEAN NOT NULL DEFAULT 0\n)"
+    },
+    {
+      "name": "user_auth",
+      "type": "table",
+      "columns": [
+        {
+          "name": "auth_id",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "auth_type",
+          "type": "VARCHAR(50)",
+          "nullable": false
+        },
+        {
+          "name": "identifier",
+          "type": "VARCHAR(255)",
+          "nullable": false
+        },
+        {
+          "name": "credentials",
+          "type": "VARCHAR(255)",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "auth_id",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (auth_id)",
+          "table": "user_auth",
+          "columns": [
+            "auth_id"
+          ]
+        },
+        {
+          "name": "- (Foreign key ID: 0)",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users (user_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE",
+          "table": "user_auth",
+          "referenced_table": "users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "user_id"
+          ]
+        }
+      ],
+      "def": "CREATE TABLE \"user_auth\" (\n    \"auth_id\"  INTEGER PRIMARY KEY AUTOINCREMENT,\n    \"user_id\" INTEGER NOT NULL,\n    \"auth_type\" VARCHAR(50) NOT NULL, \n    \"identifier\" VARCHAR(255) NOT NULL,\n    \"credentials\" VARCHAR(255),\n    \"created_at\" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,\n    \"updated_at\" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,\n    FOREIGN KEY(\"user_id\") REFERENCES \"users\"(\"user_id\") ON DELETE CASCADE\n)"
+    },
+    {
+      "name": "user_sessions",
+      "type": "table",
+      "columns": [
+        {
+          "name": "session_id",
+          "type": "TEXT",
+          "nullable": true
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "refresh_token",
+          "type": "TEXT",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "expires_at",
+          "type": "DATETIME",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "sqlite_autoindex_user_sessions_1",
+          "def": "PRIMARY KEY (session_id)",
+          "table": "user_sessions",
+          "columns": [
+            "session_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "session_id",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (session_id)",
+          "table": "user_sessions",
+          "columns": [
+            "session_id"
+          ]
+        },
+        {
+          "name": "- (Foreign key ID: 0)",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users (user_id) ON UPDATE NO ACTION ON DELETE NO ACTION MATCH NONE",
+          "table": "user_sessions",
+          "referenced_table": "users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "user_id"
+          ]
+        },
+        {
+          "name": "sqlite_autoindex_user_sessions_1",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (session_id)",
+          "table": "user_sessions",
+          "columns": [
+            "session_id"
+          ]
+        }
+      ],
+      "def": "CREATE TABLE \"user_sessions\" (\n    \"session_id\" TEXT PRIMARY KEY,\n    \"user_id\" INTEGER NOT NULL,\n    \"refresh_token\" TEXT NOT NULL,\n    \"created_at\" DATETIME DEFAULT CURRENT_TIMESTAMP,\n    \"expires_at\" DATETIME NOT NULL,\n    FOREIGN KEY(\"user_id\") REFERENCES \"users\"(\"user_id\")\n)"
+    },
+    {
+      "name": "rooms",
+      "type": "table",
+      "columns": [
+        {
+          "name": "room_id",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "game_type",
+          "type": "VARCHAR(50)",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(50)",
+          "nullable": false
+        },
+        {
+          "name": "owner_id",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "max_participants",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "is_random",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "default": "0"
+        },
+        {
+          "name": "room_matching_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": "0"
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "finished_at",
+          "type": "DATETIME",
+          "nullable": true
+        }
+      ],
+      "constraints": [
+        {
+          "name": "room_id",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (room_id)",
+          "table": "rooms",
+          "columns": [
+            "room_id"
+          ]
+        },
+        {
+          "name": "- (Foreign key ID: 0)",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (owner_id) REFERENCES users (user_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE",
+          "table": "rooms",
+          "referenced_table": "users",
+          "columns": [
+            "owner_id"
+          ],
+          "referenced_columns": [
+            "user_id"
+          ]
+        }
+      ],
+      "def": "CREATE TABLE \"rooms\" (\n    \"room_id\" INTEGER PRIMARY KEY AUTOINCREMENT,\n    \"game_type\" VARCHAR(50) NOT NULL,\n    \"status\" VARCHAR(50) NOT NULL,\n    \"owner_id\" INTEGER,\n    \"max_participants\" INTEGER NOT NULL,\n    \"is_random\" BOOLEAN NOT NULL DEFAULT 0,\n    \"room_matching_id\" INTEGER NOT NULL DEFAULT 0,\n    \"created_at\" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,\n    \"finished_at\" DATETIME,\n    FOREIGN KEY(\"owner_id\") REFERENCES \"users\"(\"user_id\") ON DELETE CASCADE\n)"
+    },
+    {
+      "name": "room_participants",
+      "type": "table",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "room_id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "final_rank",
+          "type": "INTEGER",
+          "nullable": true
+        }
+      ],
+      "constraints": [
+        {
+          "name": "- (Foreign key ID: 0)",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (room_id) REFERENCES rooms (room_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE",
+          "table": "room_participants",
+          "referenced_table": "rooms",
+          "columns": [
+            "room_id"
+          ],
+          "referenced_columns": [
+            "room_id"
+          ]
+        },
+        {
+          "name": "- (Foreign key ID: 1)",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users (user_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE",
+          "table": "room_participants",
+          "referenced_table": "users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "user_id"
+          ]
+        }
+      ],
+      "def": "CREATE TABLE \"room_participants\" (\n    \"user_id\" INTEGER NOT NULL,\n    \"room_id\" INTEGER NOT NULL,\n    \"final_rank\" INTEGER,\n    FOREIGN KEY(\"user_id\") REFERENCES \"users\"(\"user_id\") ON DELETE CASCADE,\n    FOREIGN KEY(\"room_id\") REFERENCES \"rooms\"(\"room_id\") ON DELETE CASCADE\n)"
+    },
+    {
+      "name": "tournaments",
+      "type": "table",
+      "columns": [
+        {
+          "name": "tournament_id",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "room_id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "winner_id",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(50)",
+          "nullable": true
+        },
+        {
+          "name": "participants",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(50)",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "finished_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "tournament_id",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (tournament_id)",
+          "table": "tournaments",
+          "columns": [
+            "tournament_id"
+          ]
+        },
+        {
+          "name": "- (Foreign key ID: 0)",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (tournament_id) REFERENCES rooms (room_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE",
+          "table": "tournaments",
+          "referenced_table": "rooms",
+          "columns": [
+            "tournament_id"
+          ],
+          "referenced_columns": [
+            "room_id"
+          ]
+        },
+        {
+          "name": "- (Foreign key ID: 1)",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (winner_id) REFERENCES users (user_id) ON UPDATE NO ACTION ON DELETE SET NULL MATCH NONE",
+          "table": "tournaments",
+          "referenced_table": "users",
+          "columns": [
+            "winner_id"
+          ],
+          "referenced_columns": [
+            "user_id"
+          ]
+        },
+        {
+          "name": "- (Foreign key ID: 2)",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (room_id) REFERENCES rooms (room_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE",
+          "table": "tournaments",
+          "referenced_table": "rooms",
+          "columns": [
+            "room_id"
+          ],
+          "referenced_columns": [
+            "room_id"
+          ]
+        }
+      ],
+      "def": "CREATE TABLE \"tournaments\" (\n    \"tournament_id\" INTEGER PRIMARY KEY AUTOINCREMENT,\n    \"room_id\" INTEGER NOT NULL,\n    \"winner_id\" INTEGER,\n    \"name\" VARCHAR(50),\n    \"participants\" INTEGER NOT NULL,\n    \"status\" VARCHAR(50) NOT NULL,\n    \"created_at\" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,\n    \"updated_at\" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,\n    \"finished_at\" DATETIME DEFAULT CURRENT_TIMESTAMP,\n    FOREIGN KEY(\"room_id\") REFERENCES \"rooms\"(\"room_id\") ON DELETE CASCADE,\n    FOREIGN KEY(\"winner_id\") REFERENCES \"users\"(\"user_id\") ON DELETE SET NULL,\n    FOREIGN KEY (\"tournament_id\") REFERENCES \"rooms\"(\"room_id\") ON DELETE CASCADE\n)"
+    },
+    {
+      "name": "tournament_matches",
+      "type": "table",
+      "columns": [
+        {
+          "name": "match_id",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "tournament_id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "round_number",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "match_order_in_round",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "is_bye",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "default": "0"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "match_id",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (match_id)",
+          "table": "tournament_matches",
+          "columns": [
+            "match_id"
+          ]
+        },
+        {
+          "name": "- (Foreign key ID: 0)",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (tournament_id) REFERENCES tournaments (tournament_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE",
+          "table": "tournament_matches",
+          "referenced_table": "tournaments",
+          "columns": [
+            "tournament_id"
+          ],
+          "referenced_columns": [
+            "tournament_id"
+          ]
+        },
+        {
+          "name": "- (Foreign key ID: 1)",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (match_id) REFERENCES matches (match_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE",
+          "table": "tournament_matches",
+          "referenced_table": "matches",
+          "columns": [
+            "match_id"
+          ],
+          "referenced_columns": [
+            "match_id"
+          ]
+        }
+      ],
+      "def": "CREATE TABLE \"tournament_matches\" (\n    \"match_id\" INTEGER PRIMARY KEY,\n    \"tournament_id\" INTEGER NOT NULL,\n    \"round_number\" INTEGER NOT NULL,\n    \"match_order_in_round\" INTEGER NOT NULL,\n    \"is_bye\" BOOLEAN NOT NULL DEFAULT 0,\n    FOREIGN KEY (\"match_id\") REFERENCES \"matches\"(\"match_id\") ON DELETE CASCADE,\n    FOREIGN KEY (\"tournament_id\") REFERENCES \"tournaments\"(\"tournament_id\") ON DELETE CASCADE\n)"
+    },
+    {
+      "name": "matches",
+      "type": "table",
+      "columns": [
+        {
+          "name": "match_id",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "room_id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(50)",
+          "nullable": false
+        },
+        {
+          "name": "winner_id",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "finished_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "match_id",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (match_id)",
+          "table": "matches",
+          "columns": [
+            "match_id"
+          ]
+        },
+        {
+          "name": "- (Foreign key ID: 0)",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (room_id) REFERENCES rooms (room_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE",
+          "table": "matches",
+          "referenced_table": "rooms",
+          "columns": [
+            "room_id"
+          ],
+          "referenced_columns": [
+            "room_id"
+          ]
+        },
+        {
+          "name": "- (Foreign key ID: 1)",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (winner_id) REFERENCES users (user_id) ON UPDATE NO ACTION ON DELETE SET NULL MATCH NONE",
+          "table": "matches",
+          "referenced_table": "users",
+          "columns": [
+            "winner_id"
+          ],
+          "referenced_columns": [
+            "user_id"
+          ]
+        }
+      ],
+      "def": "CREATE TABLE \"matches\" (\n    \"match_id\" INTEGER PRIMARY KEY AUTOINCREMENT,\n    \"room_id\" INTEGER NOT NULL,\n    \"status\" VARCHAR(50) NOT NULL,\n    \"winner_id\" INTEGER,\n    \"created_at\" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,\n    \"updated_at\" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,\n    \"finished_at\" DATETIME DEFAULT CURRENT_TIMESTAMP,\n    FOREIGN KEY(\"winner_id\") REFERENCES \"users\"(\"user_id\") ON DELETE SET NULL,\n    FOREIGN KEY(\"room_id\") REFERENCES \"rooms\"(\"room_id\") ON DELETE CASCADE\n)"
+    },
+    {
+      "name": "match_participants",
+      "type": "table",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "match_id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "is_winner",
+          "type": "BOOLEAN",
+          "nullable": true
+        },
+        {
+          "name": "final_score",
+          "type": "INTEGER",
+          "nullable": true
+        }
+      ],
+      "constraints": [
+        {
+          "name": "- (Foreign key ID: 0)",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users (user_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE",
+          "table": "match_participants",
+          "referenced_table": "users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "user_id"
+          ]
+        },
+        {
+          "name": "- (Foreign key ID: 1)",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (match_id) REFERENCES matches (match_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE",
+          "table": "match_participants",
+          "referenced_table": "matches",
+          "columns": [
+            "match_id"
+          ],
+          "referenced_columns": [
+            "match_id"
+          ]
+        }
+      ],
+      "def": "CREATE TABLE \"match_participants\" (\n    \"user_id\" INTEGER NOT NULL,\n    \"match_id\" INTEGER NOT NULL,\n    \"is_winner\" BOOLEAN,\n    \"final_score\" INTEGER,\n    FOREIGN KEY(\"match_id\") REFERENCES \"matches\"(\"match_id\") ON DELETE CASCADE,\n    FOREIGN KEY(\"user_id\") REFERENCES \"users\"(\"user_id\") ON DELETE CASCADE\n)"
+    },
+    {
+      "name": "game_settings",
+      "type": "table",
+      "columns": [
+        {
+          "name": "room_id",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "ball_speed",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "room_id",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (room_id)",
+          "table": "game_settings",
+          "columns": [
+            "room_id"
+          ]
+        },
+        {
+          "name": "- (Foreign key ID: 0)",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (room_id) REFERENCES rooms (room_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE",
+          "table": "game_settings",
+          "referenced_table": "rooms",
+          "columns": [
+            "room_id"
+          ],
+          "referenced_columns": [
+            "room_id"
+          ]
+        }
+      ],
+      "def": "CREATE TABLE \"game_settings\" (\n    \"room_id\" INTEGER PRIMARY KEY,\n    \"ball_speed\" INTEGER NOT NULL,\n    \"updated_at\" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,\n    FOREIGN KEY(\"room_id\") REFERENCES \"rooms\"(\"room_id\") ON DELETE CASCADE\n)"
+    }
+  ],
+  "relations": [
+    {
+      "table": "user_auth",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "users",
+      "parent_columns": [
+        "user_id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users (user_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE"
+    },
+    {
+      "table": "user_sessions",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "users",
+      "parent_columns": [
+        "user_id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users (user_id) ON UPDATE NO ACTION ON DELETE NO ACTION MATCH NONE"
+    },
+    {
+      "table": "rooms",
+      "columns": [
+        "owner_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "users",
+      "parent_columns": [
+        "user_id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (owner_id) REFERENCES users (user_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE"
+    },
+    {
+      "table": "room_participants",
+      "columns": [
+        "room_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "rooms",
+      "parent_columns": [
+        "room_id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (room_id) REFERENCES rooms (room_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE"
+    },
+    {
+      "table": "room_participants",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "users",
+      "parent_columns": [
+        "user_id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users (user_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE"
+    },
+    {
+      "table": "tournaments",
+      "columns": [
+        "tournament_id"
+      ],
+      "cardinality": "zero_or_one",
+      "parent_table": "rooms",
+      "parent_columns": [
+        "room_id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (tournament_id) REFERENCES rooms (room_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE"
+    },
+    {
+      "table": "tournaments",
+      "columns": [
+        "winner_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "users",
+      "parent_columns": [
+        "user_id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (winner_id) REFERENCES users (user_id) ON UPDATE NO ACTION ON DELETE SET NULL MATCH NONE"
+    },
+    {
+      "table": "tournaments",
+      "columns": [
+        "room_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "rooms",
+      "parent_columns": [
+        "room_id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (room_id) REFERENCES rooms (room_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE"
+    },
+    {
+      "table": "tournament_matches",
+      "columns": [
+        "tournament_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "tournaments",
+      "parent_columns": [
+        "tournament_id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (tournament_id) REFERENCES tournaments (tournament_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE"
+    },
+    {
+      "table": "tournament_matches",
+      "columns": [
+        "match_id"
+      ],
+      "cardinality": "zero_or_one",
+      "parent_table": "matches",
+      "parent_columns": [
+        "match_id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (match_id) REFERENCES matches (match_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE"
+    },
+    {
+      "table": "matches",
+      "columns": [
+        "room_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "rooms",
+      "parent_columns": [
+        "room_id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (room_id) REFERENCES rooms (room_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE"
+    },
+    {
+      "table": "matches",
+      "columns": [
+        "winner_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "users",
+      "parent_columns": [
+        "user_id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (winner_id) REFERENCES users (user_id) ON UPDATE NO ACTION ON DELETE SET NULL MATCH NONE"
+    },
+    {
+      "table": "match_participants",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "users",
+      "parent_columns": [
+        "user_id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users (user_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE"
+    },
+    {
+      "table": "match_participants",
+      "columns": [
+        "match_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "matches",
+      "parent_columns": [
+        "match_id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (match_id) REFERENCES matches (match_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE"
+    },
+    {
+      "table": "game_settings",
+      "columns": [
+        "room_id"
+      ],
+      "cardinality": "zero_or_one",
+      "parent_table": "rooms",
+      "parent_columns": [
+        "room_id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (room_id) REFERENCES rooms (room_id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE"
+    }
+  ],
+  "driver": {
+    "name": "sqlite",
+    "database_version": "3.50.3"
+  }
+}
