@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS "tournaments" (
     "status" VARCHAR(50) NOT NULL,
     "created_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
     "updated_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    "finished_at" DATETIME DEFAULT CURRENT_TIMESTAMP,
+    "finished_at" DATETIME,
     FOREIGN KEY("room_id") REFERENCES "rooms"("room_id") ON DELETE CASCADE,
     FOREIGN KEY("winner_id") REFERENCES "users"("user_id") ON DELETE SET NULL,
     FOREIGN KEY ("tournament_id") REFERENCES "rooms"("room_id") ON DELETE CASCADE
