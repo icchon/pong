@@ -32,7 +32,7 @@ export class AuthController {
 
 			const accessToken = req.server.jwt.sign(
 				{ userId: session.user_id },
-				{ expiresIn: "1m" }
+				{ expiresIn: "60m" }
 			);
 			return rep.send({ accessToken });
 		} catch (error) {
