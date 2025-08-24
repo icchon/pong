@@ -65,7 +65,7 @@ down:
 	docker-compose -f docker-compose-prod.yml down -v
 
 dbcui:
-	docker-compose --profile tools run --rm sqlite3_dev_cui test.db
+	docker-compose --profile tools run --rm sqlite3_dev_cui transcendence.db
 
 format:
 	docker-compose up -d front_dev_server api

@@ -1,0 +1,9 @@
+dsn: sqlite://./transcendence.db
+docPath: docs/db_schema
+
+er:
+  # Add table/column comment to ER diagram
+  # Default is false
+  comment: true
+
+name: transcendence database
