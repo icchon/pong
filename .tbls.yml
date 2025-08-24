@@ -1,4 +1,4 @@
-dsn: sqlite://./test.db
+dsn: sqlite://./transcendence.db
 docPath: docs/db_schema
 
 er:
@@ -6,4 +6,4 @@ er:
   # Default is false
   comment: true
 
-name: pong database
+name: transcendence database
