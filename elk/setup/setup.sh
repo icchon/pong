@@ -48,7 +48,7 @@ while :; do
 done
 
 echo "[setup] Setting kibana_system password"
-until curl -s -X POST --cacert $CERT_DIR/ca/ca.crt -u "elastic:${ES_PASSWORD}" -H "Content-Type: application/json" https://elasticsearch:9200/_security/user/kibana_system/_password -d "{\"password\":\"${KIBANA_PASSWORD}\"}" | grep -q "^{}"; do 
+until curl -s -X POST --cacert $CERT_DIR/ca/ca.crt -u "elastic:${ES_PASSWORD}" -H "Content-Type: application/json" https://elasticsearch:9200/_security/user/kibana_system/_password -d "{\"password\":\"${KIBANA_PASSWORD}\"}" | grep -q "^{}"; do
   echo "[setup] waiting for elasticsearch to allow password change..."
   sleep 10
 done

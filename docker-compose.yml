@@ -40,7 +40,7 @@ services:
     platform: linux/amd64
     networks:
       - transcendence_dev_network
-  
+
   front_dev_server:
     build:
       context: ./
@@ -58,7 +58,7 @@ services:
     platform: linux/amd64
     networks:
       - transcendence_dev_network
-  
+
   ngrok:
     container_name: ngrok
     image: ngrok/ngrok:latest
@@ -71,7 +71,7 @@ services:
     platform: linux/amd64
     networks:
       - transcendence_dev_network
-  
+
   sqlite3_dev_cui:
     image: nouchka/sqlite3
     container_name: sqlite3_dev_cui
@@ -98,7 +98,7 @@ services:
     platform: linux/amd64
     networks:
       - transcendence_dev_network
-  
+
   dependency:
     image: node:20.19.4-alpine
     container_name: dependency
@@ -112,7 +112,7 @@ services:
       - transcendence_dev_network
     command: sh -c "rm -f package-lock.json && npm install"
 
-  
+
   db_init:
     image: alpine:latest
     container_name: db_init
@@ -122,7 +122,7 @@ services:
     command: |
       sh -c "
         apk add --no-cache sqlite &&
-        chmod +x ./scripts/init.sh && 
+        chmod +x ./scripts/init.sh &&
         ./scripts/init.sh
       "
     profiles:
@@ -182,10 +182,6 @@ services:
       - xpack.security.transport.ssl.certificate=certs/elasticsearch/elasticsearch.crt
       - xpack.security.transport.ssl.certificate_authorities=certs/ca/ca.crt
       - xpack.security.transport.ssl.verification_mode=certificate
-    ulimits:
-      memlock:
-        soft: -1
-        hard: -1
     ports:
       - "${ELASTICSEARCH_PORT:-9200}:9200"
     networks:
@@ -211,8 +207,6 @@ services:
     container_name: filebeat
     volumes:
       - ./elk/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
       - filebeat_data:/usr/share/filebeat/data
       - api_logs:/usr/src/app/backend/logs:ro
       - devops_certs:/usr/share/filebeat/certs
@@ -254,7 +248,7 @@ services:
       test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/5044'"]
       interval: 5s
       timeout: 3s
-      retries: 20        
+      retries: 20
     networks:
       - transcendence_dev_network
     user: "1000:0"
