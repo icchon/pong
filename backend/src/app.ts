@@ -23,12 +23,14 @@ import { TournamentController } from "./presentation/controllers/TournamentContr
 import { createUserRoutes } from "./presentation/routes/UserRoutes";
 import { createMatchRoutes } from "./presentation/routes/MatchRoutes";
 
+import logger from "./infrastructure/logging/logging";
+
 import Database from "better-sqlite3";
 import { AuthController } from "./presentation/controllers/AuthController";
 const dbpath = process.env.BE_DB_PATH;
 
 async function main() {
-	console.log("\nStarting server...");
+	logger.info("Starting server...");
 
 	// DB接続・リポジトリ
 	const db = new Database(dbpath);
@@ -72,7 +74,7 @@ async function main() {
 		// 本来ルート登録だけここ
 		// AuthService生成
 		console.log("server.jwt is", server.jwt);
-		console.log(
+		logger.info(
 			"Server is running on http://localhost:8080/api(dev, prod) http://localhost:3100/api(dev)"
 		);
 	} catch (error) {
