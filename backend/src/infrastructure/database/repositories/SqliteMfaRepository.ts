@@ -1,10 +1,31 @@
 import { Database } from "better-sqlite3";
 import { IMfaRepository, MfaRecord } from "../../../domain/repositories/IMfaRepository";
 
+type Row = {
+	user_id: number;
+	secret: string;
+	enabled: 0 | 1;
+	verified_at: string | null;
+	fail_count: number | null;
+}
+
+// DBの列名をアプリの型へ整形
+function mapRow(row: Row): MfaRecord {
+	return {
+		user_id: row.user_id,
+		secret: row.secret,
+		enabled: row.enabled === 1,
+		verifiedAt: row.verified_at ? new Date(row.verified_at) : null,
+		failCount: row.fail_count ?? 0,
+	}
+}
+
+type FailRow = { fail_count: number | null };
+
 export class SqliteMfaRepository implements IMfaRepository {
 	constructor(private db: Database) {}
 
-	async getByUserId(userId: number): Promise<MfaRecord | null> {
+	public async getByUserId(userId: number): Promise<MfaRecord | null> {
 		const row = this.db
 			.prepare(
 				`
@@ -13,12 +34,12 @@ export class SqliteMfaRepository implements IMfaRepository {
                 WHERE user_id = ?
               `
 			)
-			.get(userId) as any | undefined;
+			.get(userId) as Row | undefined;
 		if (!row) return null;
-		return { user_id: row.user_id, secret: row.secret, enabled: !!row.enabled, verifiedAt: row.verified_at ? new Date(row.verified_at) : null, failCount: row.fail_count ?? 0, };
+		return mapRow(row);
 	}
 
-	async saveSecret(userId: number, secret: string): Promise<void> {
+	public async saveSecret(userId: number, secret: string): Promise<void> {
 		this.db
 			.prepare(
 				`
@@ -30,19 +51,19 @@ export class SqliteMfaRepository implements IMfaRepository {
 			.run(userId, secret);
 	}
 
-	async enable(userId: number): Promise<void> {
+	public async enable(userId: number): Promise<void> {
 		this.db
 			.prepare(
 				`
                 UPDATE user_mfa 
-                SET enabled = 1, updated_at=CURRENT_TIMESTAMP
+                SET enabled = 1, verified_at=CURRENT_TIMESTAMP
                 WHERE user_id = ?
                 `
 			)
 			.run(userId);
 	}
 
-	async resetFailCount(userId: number): Promise<void> {
+	public async resetFailCount(userId: number): Promise<void> {
 		this.db
 			.prepare(
 				`
@@ -54,7 +75,7 @@ export class SqliteMfaRepository implements IMfaRepository {
 			.run(userId);
 	}
 
-	async incrementFailCount(userId: number): Promise<number> {
+	public async incrementFailCount(userId: number): Promise<number> {
 		const info = this.db.prepare(
 				`
                 UPDATE user_mfa 
@@ -63,14 +84,14 @@ export class SqliteMfaRepository implements IMfaRepository {
                 `
 			)
 			.run(userId);
-		const row = this.db.prepare(
+		const row = this.db.prepare<[number], FailRow>(
 				`
                 SELECT fail_count
 				FROM user_mfa
                 WHERE user_id = ?
                 `
 			)
-			.get(userId) as any;
+			.get(userId);
 		return row?.fail_count ?? 0;
 	}
 }

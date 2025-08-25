@@ -2,6 +2,7 @@ import { FastifyRequest, FastifyReply } from "fastify";
 import { MfaSetupService } from "../../application/services/auth/MfaSetupService";
 import { IMfaRepository } from "../../domain/repositories/IMfaRepository";
 import { authenticator } from "otplib";
+import { err } from "neverthrow";
 
 type JwtUser = { userId: number; identifier?: string };
 type JwtPayload = { userId: number };
@@ -14,10 +15,13 @@ export class MfaController {
 		private mfaRepository: IMfaRepository
 	) {}
 
-	async handleSetupStart(req: FastifyRequest, rep: FastifyReply) {
+	async handleSetupStart(
+    req: FastifyRequest, 
+    rep: FastifyReply
+  ) {
 		try {
 			// request.userにペイロードが入る
-			const user = (req as any).user as JwtUser | undefined;
+			const user = req.user as JwtUser | undefined;
 			if (!user?.userId) {
 				return rep.code(401).send({ error: "Unauthorized" });
 			}
@@ -35,40 +39,45 @@ export class MfaController {
     req: FastifyRequest<{ Body: { code: string } }>,
     rep: FastifyReply
   ) {
-    // preHandler で authenticate 済み想定: request.user に JWT の payload が入る
-    const user = (req as any).user as JwtPayload | undefined;
-    if (!user?.userId) return rep.code(401).send({ error: "Unauthorized" });
+    try {
+        const user = req.user as JwtPayload | undefined;
+        if (!user?.userId){
+          return rep.code(401).send({ error: "Unauthorized" });
+        }
 
-    const { code } = req.body;
-    if (!code || !/^\d{6}$/.test(code)) {
-      return rep.code(400).send({ error: "Invalid code format" });
+        // 6桁の数字のみ許可
+        const { code } = req.body;
+        if (!code || !/^\d{6}$/.test(code)) {
+          return rep.code(400).send({ error: "Invalid code format" });
+        }
+
+        const rec = await this.mfaRepository.getByUserId(user.userId);
+        if (!rec || !rec.secret) {
+          return rep.code(400).send({ error: "MFA not initialized" });
+        }
+
+        // otplibデフォルト step=30s、algo=SHA1、digits=6
+        const auth = authenticator.clone();
+        auth.options = { ...authenticator.options, window: OTP_WINDOW };
+        const ok = auth.verify({token: code, secret: rec.secret!});
+
+        if (!ok) {
+          const fails = await this.mfaRepository.incrementFailCount(user.userId);
+          // 連続失敗しすぎたらロックする？？
+          if (fails >= 5) {
+            return rep.code(429).send({ error: "Too many attempts" });
+          }
+          return rep.code(400).send({ error: "Invalid code" });
+        }
+
+        await this.mfaRepository.enable(user.userId);
+        await this.mfaRepository.resetFailCount(user.userId);
+
+        return rep.send({ enabled: true });
+    } catch (error) {
+      req.log.error(error);
+      return rep.code(500).send({ error: "Internal Server error" });
     }
 
-    const rec = await this.mfaRepository.getByUserId(user.userId);
-    if (!rec || !rec.secret) {
-      return rep.code(400).send({ error: "MFA not initialized" });
-    }
-
-    // otplib のデフォルト step は 30s、algo=SHA1、digits=6
-	const auth = authenticator.clone();
-	auth.options = { ...authenticator.options, window: OTP_WINDOW };
-    const ok = authenticator.verify({
-		token: code, 
-		secret: rec.secret!,
-	});
-
-    if (!ok) {
-      const fails = await this.mfaRepository.incrementFailCount(user.userId);
-      // 任意: 連続失敗しすぎたらロック
-      if (fails >= 5) {
-        return rep.code(429).send({ error: "Too many attempts" });
-      }
-      return rep.code(400).send({ error: "Invalid code" });
-    }
-
-    await this.mfaRepository.enable(user.userId);
-    await this.mfaRepository.resetFailCount(user.userId);
-
-    return rep.send({ enabled: true });
-  }
+  } 
 }

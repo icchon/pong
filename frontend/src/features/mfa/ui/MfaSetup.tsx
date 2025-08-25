@@ -9,7 +9,7 @@ type SetupStartResponse = {
 export function MfaSetup() {
     const { authFetch } = useContext(AuthContext);
     const [qr, setQr] = useState<string>("");
-    const [otpauth, setOtpauth] = useState<string>("");
+    const [otpauth, setOtpauth] = useState<string>("");//デバック表示
     const [code, setCode] = useState("");
     const [enabled, setEnabled] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -45,6 +45,7 @@ export function MfaSetup() {
             });
             if (!res.ok) {
                 const body = await res.json().catch(() => ({}));
+                console.log("[MFA verify] server error body:", body);
                 throw new Error(body?.error ||  `HTTP ${res.status}`);
             }
             setEnabled(true);
@@ -58,7 +59,7 @@ export function MfaSetup() {
 
     return (
         <div className="max-w-md space-y-4">
-            <h2 className="text-xl font-bold">二要素認証 (TOTP) 設定</h2>
+            <h2 className="text-xl font-bold">二要素認証(TOTP)設定</h2>
             {/* ステップ1: セットアップ開始 */}
             <button
                 className="px-4 py-2 rounded bg-blue-600 text-white disabled:opacity-50"
@@ -71,7 +72,7 @@ export function MfaSetup() {
       {qr && (
         <div className="space-y-2 border rounded p-3">
           <div className="text-sm text-gray-600">
-            Authenticator アプリで下の QR をスキャンしてください。
+            Authenticatorアプリで下のQRをスキャンしてください。
           </div>
           <img src={qr} alt="TOTP QR" className="border rounded" />
           <details>
@@ -110,7 +111,7 @@ export function MfaSetup() {
       {!!msg && <div className="text-sm">{msg}</div>}
       {enabled && (
         <div className="text-green-700 text-sm">
-          ✅ 2FA が有効になりました。以降、敏感操作で 6桁コードが必要になります。
+          ✅ 2FAが有効になりました。以降、ニックネーム変更操作で6桁コードが必要になります。
         </div>
       )}
 
