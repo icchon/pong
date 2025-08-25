@@ -26,7 +26,7 @@ export class TournamentService {
 	 * @returns 作成された最初のラウンドのマッチの配列
 	 */
 	public async createInitialMatches(tournament: Tournament): Promise<Match[]> {
-		// (この時点で tournament.status が 'in_progress' に変わる)
+		// tournament.status が 'in_progress' に変わる
 		const bracket = tournament.start();
 
 		const createdMatches: Match[] = [];
@@ -114,7 +114,7 @@ export class TournamentService {
 			return ok({ type: "WAITING_OPPONENT" });
 		}
 
-        // index調整 + 1
+		// index調整 + 1
 		const nextRoundNumber = siblingMatchInfo.round_number + 1;
 		const nextMatchorderInRound = Math.ceil(siblingMatchInfo.match_order_in_round / 2);
 
@@ -160,12 +160,13 @@ export class TournamentService {
 	 * @param roomId - ルームのID
 	 * @param tournamentId - トーナメントのID
 	 * @param winnerId - 勝者のユーザーID
+     * @return Tournament
 	 */
 	public async finishTournament(
 		roomId: number,
 		tournamentId: number,
 		winnerId: number
-	): Promise<Result<void, Error>> {
+	): Promise<Result<Tournament, Error>> {
 		const tournament: Tournament | null = await this.tournamentRepository.findById(
 			roomId,
 			tournamentId
@@ -183,11 +184,11 @@ export class TournamentService {
 
 		await this.tournamentRepository.update(tournament);
 
-		return ok(undefined);
+		return ok(tournament);
 	}
 
 	/**
-     * Utils
+	 * Utils
 	 */
 
 	private async isFinalMatch(

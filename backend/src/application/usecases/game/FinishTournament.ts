@@ -1,5 +1,6 @@
 import { Result, ok, err } from "neverthrow";
 import { TournamentService } from "../../../domain/services/TournamentService";
+import { Tournament } from "../../../domain/entities/Tournament";
 import { IUnitOfWork } from "../../IUnitOfWork";
 
 export class FinishTournament {
@@ -12,7 +13,7 @@ export class FinishTournament {
 		roomId: number,
 		tournamentId: number,
 		winnerId: number
-	): Promise<Result<void, Error>> {
+	): Promise<Result<Tournament, Error>> {
 		try {
 			this.uow.begin();
 
@@ -28,7 +29,8 @@ export class FinishTournament {
 			}
 
 			this.uow.commit();
-			return ok(undefined);
+			const tournament = result.value;
+			return ok(tournament);
 		} catch (error) {
 			console.error("Error finishing tournament:", error);
 			this.uow.rollback();

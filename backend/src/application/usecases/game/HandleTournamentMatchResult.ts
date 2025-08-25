@@ -5,6 +5,7 @@ import { FinishTournament } from "./FinishTournament";
 import type { NextMatchResult } from "../../../domain/services/TournamentService";
 import { IMatchRepository } from "../../../domain/repositories/IMatchRepository";
 import { IUnitOfWork } from "../../IUnitOfWork";
+import { HandleTournamentMatchResultOutput } from "./dto/HandleTournamentMatchResultOutput.dto";
 
 /**
  * トーナメントの試合結果を処理する
@@ -12,7 +13,7 @@ import { IUnitOfWork } from "../../IUnitOfWork";
  * 次の対戦相手が準備完了の場合は、新しいMatchエンティティを生成する。
  * 一番最後の試合が終了した場合、finishTournament的なものを呼び出す
  * @param match 更新されたMatchエンティティ
- * @returns 処理結果
+ * @returns HandleTournamentMatchResultOutputDTO
  */
 export class HandleTournamentMatchResult {
 	constructor(
@@ -22,7 +23,10 @@ export class HandleTournamentMatchResult {
 		private readonly uow: IUnitOfWork
 	) {}
 
-	public async execute(tournamentId: number, match: Match): Promise<Result<void, Error>> {
+	public async execute(
+		tournamentId: number,
+		match: Match
+	): Promise<Result<HandleTournamentMatchResultOutput, Error>> {
 		try {
 			this.uow.begin();
 
@@ -35,34 +39,46 @@ export class HandleTournamentMatchResult {
 			}
 
 			const nextStep: NextMatchResult = nextMatchResult.value;
+			let output: HandleTournamentMatchResultOutput;
+
 			switch (nextStep.type) {
 				case "WAITING_OPPONENT": {
-					// 対戦相手が確定していない場合はスキップ
+					output = { type: "WAITING_OPPONENT" };
 					break;
 				}
 				case "MATCH_START": {
-					// 対戦相手が確定している場合は新しいMatchを作成
-					await this.tournamentService.setupNextMatch(tournamentId, match, nextStep);
+					const newMatchResult = await this.tournamentService.setupNextMatch(
+						tournamentId,
+						match,
+						nextStep
+					);
+					if (newMatchResult.isErr()) {
+						this.uow.rollback();
+						return err(newMatchResult.error);
+					}
+					output = { type: "MATCH_START", nextMatch: newMatchResult.value };
 					break;
 				}
 				case "TOURNAMENT_FINISHED": {
-					// 別のユースケースの呼び出し
 					await this.finishTournament.execute(
 						match.room_id,
 						tournamentId,
 						match.winner_id as number
 					);
+					output = { type: "TOURNAMENT_FINISHED", winnerId: nextStep.winnerId };
 					break;
 				}
 				default: {
 					// ここには来ない
 					console.error("Unexpected next match result:", nextStep);
+					this.uow.rollback();
+					return err(new Error("Unexpected next match result"));
 				}
 			}
 
 			this.uow.commit();
 
-			return ok(undefined);
+			return ok(output);
 		} catch (error) {
 			console.error("Error handling match result:", error);
 			this.uow.rollback();

@@ -66,7 +66,7 @@ export class Match {
 		this.updated_at = new Date();
 	}
 
-    public isFinished(): boolean {
-        return this.status === "finished";
-    }
+	public isFinished(): boolean {
+		return this.status === "finished";
+	}
 }
