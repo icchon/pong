@@ -17,7 +17,8 @@ export class ConnectionManager {
 	}
 
 	public find(userId: User["user_id"]): WebSocket | null {
-		return this.connectionsMap.has(userId);
+		return this.connectionsMap.get(userId) || null;
+		// return this.connectionsMap.has(userId);
 		// this.connectionsMap.get(userId) : null;
 	}
 }

@@ -24,7 +24,8 @@ export class RoomService {
 	}
 
 	public async joinOrCreateDuelRandomMatch(
-		user: User
+		user: User,
+		websocket?: any
 	): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
 		console.log(`Attempting to join or create a random duel match for user: ${user.name}`);
 		if (this.connectionManager.find(user.user_id)) {
@@ -39,7 +40,10 @@ export class RoomService {
 				/**
 				 * 既存の部屋に参加するためのWebSocket接続を確立する
 				 */
-				this.connectionManager.add(user.user_id, null); // null -> ws?
+				this.connectionManager.add(user.user_id, websocket);
+				if (websocket && room) {
+					this.notifyRoomStatus(room);
+				}
 				return ok(room);
 			}
 
@@ -52,7 +56,10 @@ export class RoomService {
 			/**
 			 * 新しい部屋に参加するためのWebSocket接続を確立する
 			 */
-			this.connectionManager.add(user.user_id, null); // null -> ws?
+			this.connectionManager.add(user.user_id, websocket);
+			if (websocket && newRoom) {
+				this.notifyRoomStatus(newRoom);
+			}
 
 			this.uow.commit();
 			return ok(newRoom);
@@ -64,7 +71,8 @@ export class RoomService {
 	}
 
 	public async createCustomDuelRoom(
-		user: User
+		user: User,
+		websocket?: any
 	): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
 		console.log(`Creating custom duel room for user: ${user.name}`);
 		if (this.connectionManager.find(user.user_id)) {
@@ -84,8 +92,10 @@ export class RoomService {
 			/**
 			 * 新しい部屋に参加するためのWebSocket接続を確立する
 			 */
-			this.connectionManager.add(user.user_id, null); // null -> ws?
-
+			this.connectionManager.add(user.user_id, websocket);
+			if (websocket && newRoom) {
+				this.notifyRoomStatus(newRoom);
+			}
 			return ok(newRoom);
 		} catch (error) {
 			console.error("Failed to create custom duel room:", error);
@@ -97,7 +107,8 @@ export class RoomService {
 	public async joinCustomRoomByMatchingId(
 		matchingId: number,
 		gameType: string,
-		user: User
+		user: User,
+		websocket?:any
 	): Promise<
 		Result<
 			Room,
@@ -130,7 +141,10 @@ export class RoomService {
 			/**
 			 * 新しいトーナメントルームに参加するためのWebSocket接続を確立する
 			 */
-			this.connectionManager.add(user.user_id, null); // null -> ws?
+			this.connectionManager.add(user.user_id, websocket);
+			if (websocket && room) {
+				this.notifyRoomStatus(room);
+			}
 
 			return ok(room);
 		} catch (error) {
@@ -140,7 +154,8 @@ export class RoomService {
 	}
 
 	public async createTournamentRoom(
-		user: User
+		user: User,
+		websocket?:any
 	): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
 		console.log(`Creating tournament room for user: ${user.name}`);
 		if (this.connectionManager.find(user.user_id)) {
@@ -158,7 +173,10 @@ export class RoomService {
 			/**
 			 * 新しいトーナメントルームに参加するためのWebSocket接続を確立する
 			 */
-			this.connectionManager.add(user.user_id, null); // null -> ws?
+			this.connectionManager.add(user.user_id, websocket);
+			if (websocket && newRoom) {
+				this.notifyRoomStatus(newRoom);
+			}
 
 			this.uow.commit();
 			return ok(newRoom);
@@ -167,5 +185,25 @@ export class RoomService {
 			this.uow.rollback();
 			return err(Error("Failed to create tournament room"));
 		}
+	}
+
+	private notifyRoomStatus(room: Room): void {
+		const roomStatusMessage = JSON.stringify({
+			type: "room.status",
+			data: {
+				players: room.participants.map(user => ({
+					id: user.user_id.toString(),
+					name: user.name
+				}))
+			}
+		});
+
+		// 参加者全員に状態通知
+		room.participants.forEach(user => {
+			const userSocket = this.connectionManager.find(user.user_id);
+			if (userSocket) {
+				userSocket.send(roomStatusMessage);
+			}
+		});
 	}
 }
