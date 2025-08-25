@@ -160,7 +160,7 @@ export class TournamentService {
 	 * @param roomId - ルームのID
 	 * @param tournamentId - トーナメントのID
 	 * @param winnerId - 勝者のユーザーID
-     * @return Tournament
+	 * @return Tournament
 	 */
 	public async finishTournament(
 		roomId: number,
