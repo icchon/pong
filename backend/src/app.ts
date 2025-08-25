@@ -4,6 +4,7 @@ import { SqliteUserRepository } from "./infrastructure/database/repositories/Sql
 import { SqliteMatchRepository } from "./infrastructure/database/repositories/SqliteMatchRepository";
 import { SqliteRoomRepository } from "./infrastructure/database/repositories/SqliteRoomRepository";
 import { SqliteSessionRepository } from "./infrastructure/database/repositories/SqliteSessionRepository";
+import { SqliteMfaRepository } from "./infrastructure/database/repositories/SqliteMfaRepository";
 import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvider";
 
 // infrastructure
@@ -15,13 +16,16 @@ import { AuthService } from "./application/services/AuthService";
 import { RoomService } from "./application/services/game/RoomService";
 import { ConnectionManager } from "./application/services/game/ConnectionManager";
 import { GameStartService } from "./application/services/game/GameStartService";
+import { MfaSetupService } from "./application/services/auth/MfaSetupService";
 
 // presentation
 import { UserController } from "./presentation/controllers/UserController";
 import { MatchController } from "./presentation/controllers/MatchController";
 import { TournamentController } from "./presentation/controllers/TournamentController";
+import { MfaController } from "./presentation/controllers/MfaController";
 import { createUserRoutes } from "./presentation/routes/UserRoutes";
 import { createMatchRoutes } from "./presentation/routes/MatchRoutes";
+import { createMfaRoutes } from "./presentation/routes/MfaRoutes";
 
 import logger from "./infrastructure/logging/logging";
 
@@ -38,6 +42,7 @@ async function main() {
 	const roomRepository = new SqliteRoomRepository(db);
 	const matchRepository = new SqliteMatchRepository(db);
 	const sessionRepository = new SqliteSessionRepository(db);
+	const mfaRepository = new SqliteMfaRepository(db);
 	const uow = new SqliteUnitOfWork(db);
 
 	// ユーザ、ルーム管理
@@ -49,6 +54,7 @@ async function main() {
 	});
 	const roomService = new RoomService(uow, roomRepository, connectionManager);
 	const gameStartService = new GameStartService(uow, roomRepository, matchRepository);
+	const mfaSetupService = new MfaSetupService(mfaRepository);
 
 	// コントローラーとルート登録
 	const findOrCreateUser = new FindOrCreateUser(userRepository);
@@ -60,11 +66,13 @@ async function main() {
 		gameStartService,
 		userRepository
 	);
+	const mfaController = new MfaController(mfaSetupService);
 
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});
 	createUserRoutes(server, userController, authController);
 	createMatchRoutes(server, matchController, tournamentController);
+	createMfaRoutes(server, mfaController);
 	// サーバー起動
 	try {
 		await server.listen({ port: 3100, host: "0.0.0.0" });
