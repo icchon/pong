@@ -7,7 +7,7 @@ type Row = {
 	enabled: 0 | 1;
 	verified_at: string | null;
 	fail_count: number | null;
-}
+};
 
 // DBの列名をアプリの型へ整形
 function mapRow(row: Row): MfaRecord {
@@ -17,7 +17,7 @@ function mapRow(row: Row): MfaRecord {
 		enabled: row.enabled === 1,
 		verifiedAt: row.verified_at ? new Date(row.verified_at) : null,
 		failCount: row.fail_count ?? 0,
-	}
+	};
 }
 
 type FailRow = { fail_count: number | null };
@@ -76,7 +76,8 @@ export class SqliteMfaRepository implements IMfaRepository {
 	}
 
 	public async incrementFailCount(userId: number): Promise<number> {
-		const info = this.db.prepare(
+		const info = this.db
+			.prepare(
 				`
                 UPDATE user_mfa 
                 SET fail_count = COALESCE(fail_count, 0) + 1 
@@ -84,7 +85,8 @@ export class SqliteMfaRepository implements IMfaRepository {
                 `
 			)
 			.run(userId);
-		const row = this.db.prepare<[number], FailRow>(
+		const row = this.db
+			.prepare<[number], FailRow>(
 				`
                 SELECT fail_count
 				FROM user_mfa

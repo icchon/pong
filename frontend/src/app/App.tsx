@@ -11,9 +11,9 @@ import { AuthContext } from "./model/AuthContext"; //test
 import { useContext, useEffect } from "react";
 
 function RequireAuth({ children }: { children: JSX.Element }) {
-  const { isAuthenticated } = useContext(AuthContext);
-  if (!isAuthenticated) return <Navigate to="/" replace />;
-  return children;
+	const { isAuthenticated } = useContext(AuthContext);
+	if (!isAuthenticated) return <Navigate to="/" replace />;
+	return children;
 }
 
 function App() {
@@ -40,14 +40,14 @@ function App() {
 						<Route path="/home" element={<OnlineMain />} />
 						<Route path="/duel" element={<Duel />} />
 						<Route path="/tournament" element={<Tournament />} />
-						<Route 
-							path="/settings/security" 
+						<Route
+							path="/settings/security"
 							element={
 								<RequireAuth>
 									<MfaSetup />
 								</RequireAuth>
-								}
-								/>
+							}
+						/>
 					</Route>
 				</Routes>
 			</main>

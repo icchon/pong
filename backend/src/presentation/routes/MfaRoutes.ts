@@ -12,5 +12,4 @@ export function createMfaRoutes(fastify: FastifyInstance, mfaController: MfaCont
 		{ preHandler: [fastify.authenticate] },
 		mfaController.handleSetupVerify.bind(mfaController)
 	);
-
 }

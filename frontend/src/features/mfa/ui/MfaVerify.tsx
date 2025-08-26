@@ -19,7 +19,7 @@
 
 //     return(
 //         <div>
-//             <input 
+//             <input
 //                 value={code}
 //                 onChange={(error) => setCode(error.target.value)}
 //                 planeholder="6 digit code"
