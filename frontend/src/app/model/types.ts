@@ -1,11 +1,6 @@
-export type User = {
-    user_id: number,
-    name: string,
-    created_at: Date,
-    updated_at: Date,
-    identifier: string
-};
+import type { UserData } from "@pong/shared/types/userData"
 
+export interface User extends UserData {}
 
 export type Friend = User;
 
