@@ -4,6 +4,7 @@ import { Tournament } from "../../../domain/entities/Tournament";
 import { Room } from "../../../domain/entities/Room";
 import { ITournamentRepository } from "../../../domain/repositories/ITournamentRepository";
 import { IUnitOfWork } from "../../IUnitOfWork";
+import { InvalidTournamentParticipantsError } from "../../../domain/errors";
 
 /**
  * トーナメント開始
@@ -19,7 +20,9 @@ export class StartTournament {
 		private readonly uow: IUnitOfWork
 	) {}
 
-	public async execute(room: Room): Promise<Result<Tournament, Error>> {
+	public async execute(
+		room: Room
+	): Promise<Result<Tournament, InvalidTournamentParticipantsError | Error>> {
 		try {
 			this.uow.begin();
 
@@ -28,7 +31,11 @@ export class StartTournament {
 				room.participants.map((user) => user.user_id)
 			);
 
-			await this.tournamentService.createInitialMatches(tournament);
+			const createdMatches = await this.tournamentService.createInitialMatches(tournament);
+			if (createdMatches.length === 0) {
+				this.uow.rollback();
+				return err(new InvalidTournamentParticipantsError(room.participants.length));
+			}
 
 			await this.tournamentRepository.update(tournament);
 

@@ -28,6 +28,9 @@ export class TournamentService {
 	public async createInitialMatches(tournament: Tournament): Promise<Match[]> {
 		// tournament.status が 'in_progress' に変わる
 		const bracket = tournament.start();
+		if (bracket.length === 0) {
+			return [];
+		}
 
 		const createdMatches: Match[] = [];
 
