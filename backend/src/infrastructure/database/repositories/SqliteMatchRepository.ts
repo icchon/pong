@@ -19,9 +19,9 @@ export class SqliteMatchRepository implements IMatchRepository {
 		this.db = db;
 	}
 
-	public async create(roomId: number, participantIds: number[]): Promise<Match> {
+	public async create(roomId: number, participantIds: [number, number | null]): Promise<Match> {
 		const createMatchTransaction = this.db.transaction(
-			(roomId: number, participantIds: number[]) => {
+			(roomId: number, participantIds: [number, number | null]) => {
 				// db上に新規matchの作成
 				const matchInsertStmt = this.db.prepare(`
                 INSERT INTO matches(
@@ -50,7 +50,9 @@ export class SqliteMatchRepository implements IMatchRepository {
                 )
                 VALUES (?, ?, ?, ?)`);
 				participantIds.forEach((participant) => {
-					participantsInsertStmt.run(participant, info.lastInsertRowid, null, null);
+					if (participant !== null) {
+						participantsInsertStmt.run(participant, info.lastInsertRowid, null, null);
+					}
 				});
 
 				// Matchエンティティを生成して返す

@@ -48,7 +48,10 @@ export class GameStartService {
 		try {
 			const participantIds = room.participants.map((user: User) => user.user_id);
 
-			const match = await this.matchRepository.create(roomId, participantIds);
+			const match = await this.matchRepository.create(roomId, [
+				participantIds[0],
+				participantIds[1],
+			]);
 			console.error(`Match created successfully from room ${roomId}:`, match);
 
 			room.gameStart();
