@@ -6,8 +6,16 @@ type DuelJoinPopupFeatureProps = {
 };
 
 export const DuelJoinPopupFeature = ({ onClose }: DuelJoinPopupFeatureProps) => {
-	const { duelPopupType, setDuelPopupType, handleJoinMatch, handleCreateMatch } =
-		useDuelJoinPopup({
+	const {
+		duelPopupType,
+		setDuelPopupType,
+		handleJoinMatch,
+		handleCreateMatch,
+		isLoading,
+		error,
+		resetError,
+        // handleErrorDismiss,
+	} = useDuelJoinPopup({
 			onClose,
 		});
 
@@ -18,6 +26,10 @@ export const DuelJoinPopupFeature = ({ onClose }: DuelJoinPopupFeatureProps) => 
 			onJoinMatch={handleJoinMatch}
 			onCreateMatch={handleCreateMatch}
 			onClose={onClose}
+			isLoading={isLoading}
+			error={error}
+			resetError={resetError}
+            // handleErrorDismiss={handleErrorDismiss}
 		/>
 	);
 };
