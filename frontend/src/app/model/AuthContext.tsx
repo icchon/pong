@@ -1,5 +1,5 @@
-import type { AuthContextType, Session } from "./types";
-import { createContext, useState, useEffect } from "react";
+import type { AuthContextType, Session} from "./types";
+import { createContext, useState, useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 
 // アプリ全体で誰がどんな認証状態か一元管理＆セッション管理をする
@@ -14,12 +14,12 @@ export const AuthContext = createContext<AuthContextType>({
 type Props = { children: ReactNode };
 
 export function APIAuthProvider({ children }: Props) {
-	const [session, setSessionState] = useState<Session | null>(null);
+	const [sessionState, setSessionState] = useState<Session | null>(null);
 
 	// コンテキストにセッションをセットする
 	const setSession = (session: Session) => {
 		setSessionState(session);
-		console.log("access token set", session.accessToken);
+		console.log("access token set", sessionState?.accessToken);
 	};
 	// ログアウト
 	const logout = async (): Promise<void> => {
@@ -37,7 +37,7 @@ export function APIAuthProvider({ children }: Props) {
 	};
 	// API呼び出し
 	const authFetch = async (input: RequestInfo, init: RequestInit = {}) => {
-		if (!session) {
+		if (!sessionState) {
 			throw new Error("Not authenticated");
 		}
 		// ATをヘッダーにセット
@@ -51,7 +51,7 @@ export function APIAuthProvider({ children }: Props) {
 				credentials: "include",
 			});
 		// 1回目
-		let res = await makeRequest(session.accessToken);
+		let res = await makeRequest(sessionState.accessToken);
 		// ATが期限切れの場合RTを使って再取得
 		if (res.status === 401) {
 			const refreshRes = await fetch("/api/auth/refresh", {
@@ -65,7 +65,7 @@ export function APIAuthProvider({ children }: Props) {
 			const { accessToken: newToken }: { accessToken: string } = await refreshRes.json();
 
 			// 新しいトークンでセッション状態のみ更新
-			setSessionState({ ...session, accessToken: newToken });
+			setSessionState({ ...sessionState, accessToken: newToken });
 
 			// 再リクエスト
 			res = await makeRequest(newToken);
@@ -88,17 +88,16 @@ export function APIAuthProvider({ children }: Props) {
 		})();
 	}, []);
 
-	return (
-		<AuthContext.Provider
-			value={{
-				isAuthenticated: !!session,
-				user: session?.user ?? null,
-				setSession,
-				logout,
-				authFetch,
-			}}
-		>
-			{children}
-		</AuthContext.Provider>
+	const value = useMemo(
+		() => ({
+			isAuthenticated: !!sessionState,
+			user: sessionState?.user ?? null,
+			setSession,
+			logout,
+			authFetch,
+		}),
+		[sessionState],
 	);
+
+	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

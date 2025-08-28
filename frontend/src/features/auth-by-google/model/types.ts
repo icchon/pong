@@ -1,4 +1,4 @@
-import type { User } from "../../../app";
+import type { User } from "../../../app/model/types";
 
 export interface AuthResult {
 	needsNickname: boolean;
