@@ -23,7 +23,10 @@ export class Tournament {
 	}
 
 	public start(): [number, number | null][] {
-		if (this.status !== "waiting" || this.participant_ids.length < 2) {
+		if (
+			this.status !== "waiting" ||
+			(this.participant_ids.length !== 4 && this.participant_ids.length !== 8)
+		) {
 			return [];
 		}
 		this.status = "in_progress";
