@@ -46,10 +46,10 @@ describe("StartTournamentUseCase", () => {
 			// Arrange (準備)
 			// 1. テスト用のRoomオブジェクトを作成（4人参加）
 			const users = [
-				new User(1, "user1", new Date(), new Date(), "id1"),
-				new User(2, "user2", new Date(), new Date(), "id2"),
-				new User(3, "user3", new Date(), new Date(), "id3"),
-				new User(4, "user4", new Date(), new Date(), "id4"),
+				new User(1, "user1", new Date().toISOString(), new Date().toISOString(), "id1"),
+				new User(2, "user2", new Date().toISOString(), new Date().toISOString(), "id2"),
+				new User(3, "user3", new Date().toISOString(), new Date().toISOString(), "id3"),
+				new User(4, "user4", new Date().toISOString(), new Date().toISOString(), "id4"),
 			];
 			const room = { room_id: 1, participants: users } as Room; // テストに必要な最小限のプロパティを持つRoomオブジェクト
 
@@ -97,7 +97,7 @@ describe("StartTournamentUseCase", () => {
 		it("参加者が少なく試合が作成できない場合、InvalidTournamentParticipantsErrorを返すこと", async () => {
 			// Arrange (準備)
 			// 1. 参加者が1人だけのRoomオブジェクトを作成
-			const users = [new User(1, "user1", new Date(), new Date(), "id1")];
+			const users = [new User(1, "user1", new Date().toISOString(), new Date().toISOString(), "id1")];
 			const room = { room_id: 1, participants: users } as Room;
 
 			// 2. 各モックが返す値を設定
