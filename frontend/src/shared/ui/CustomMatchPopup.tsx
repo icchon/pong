@@ -6,10 +6,18 @@ type CustomMatchPopupProps = {
 	onClose: () => void;
 	onJoin: (matchId: string) => void;
 	onCreate: () => void;
+	isLoading: boolean;
 };
 
-export const CustomMatchPopup = ({ onClose, onJoin, onCreate }: CustomMatchPopupProps) => {
-	const [popupType, setPopupType] = useState<"initial" | "inputPending">("initial");
+export const CustomMatchPopup = ({
+	onClose,
+	onJoin,
+	onCreate,
+	isLoading,
+}: CustomMatchPopupProps) => {
+	const [popupType, setPopupType] = useState<"initial" | "inputPending">(
+		"initial",
+	);
 	const [matchId, setMatchId] = useState("");
 
 	const handleJoinClick = () => {
@@ -26,8 +34,12 @@ export const CustomMatchPopup = ({ onClose, onJoin, onCreate }: CustomMatchPopup
 					message="マッチに参加するか、新しく作成します"
 					onClose={onClose}
 					buttons={[
-						{ label: "マッチ参加", onClick: () => setPopupType("inputPending") },
-						{ label: "マッチ作成", onClick: onCreate }, // Propsで受け取った関数を呼ぶ
+						{
+							label: "マッチ参加",
+							onClick: () => setPopupType("inputPending"),
+							disabled: isLoading,
+						},
+						{ label: "マッチ作成", onClick: onCreate, disabled: isLoading }, // Propsで受け取った関数を呼ぶ
 					]}
 				/>
 			);
@@ -38,12 +50,19 @@ export const CustomMatchPopup = ({ onClose, onJoin, onCreate }: CustomMatchPopup
 					title="カスタムマッチ参加"
 					message="マッチIDを入力してください。"
 					onClose={() => setPopupType("initial")}
-					buttons={[{ label: "参加", onClick: handleJoinClick }]}
+					buttons={[
+						{
+							label: "参加",
+							onClick: handleJoinClick,
+							disabled: isLoading || matchId.trim() === "",
+						},
+					]}
 				>
 					<TextInput
 						value={matchId}
 						onChange={(e) => setMatchId(e.target.value)}
 						placeholder="マッチIDを入力"
+						disabled={isLoading}
 					/>
 				</Popup>
 			);
