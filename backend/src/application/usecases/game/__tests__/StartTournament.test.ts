@@ -97,7 +97,9 @@ describe("StartTournamentUseCase", () => {
 		it("参加者が少なく試合が作成できない場合、InvalidTournamentParticipantsErrorを返すこと", async () => {
 			// Arrange (準備)
 			// 1. 参加者が1人だけのRoomオブジェクトを作成
-			const users = [new User(1, "user1", new Date().toISOString(), new Date().toISOString(), "id1")];
+			const users = [
+				new User(1, "user1", new Date().toISOString(), new Date().toISOString(), "id1"),
+			];
 			const room = { room_id: 1, participants: users } as Room;
 
 			// 2. 各モックが返す値を設定
