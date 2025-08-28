@@ -9,8 +9,9 @@ import { MfaSetup } from "../features/mfa/ui/MfaSetup";
 
 import { AuthContext } from "./model/AuthContext"; //test
 import { useContext, useEffect } from "react";
+import { ReactNode } from "react";
 
-function RequireAuth({ children }: { children: JSX.Element }) {
+function RequireAuth({ children }: { children: ReactNode }) {
 	const { isAuthenticated } = useContext(AuthContext);
 	if (!isAuthenticated) return <Navigate to="/" replace />;
 	return children;
