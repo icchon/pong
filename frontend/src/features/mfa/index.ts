@@ -1,4 +1,4 @@
 export type MfaSetupStartRes = {
-  otpauth: string;
-  qrDataUrl?: string;
+	otpauth: string;
+	qrDataUrl?: string;
 };
