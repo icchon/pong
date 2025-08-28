@@ -10,7 +10,7 @@ type DuelJoinPopupProps = {
 	isLoading: boolean;
 	error: string | null;
 	resetError: () => void;
-    // handleErrorDismiss: () => void;
+	// handleErrorDismiss: () => void;
 };
 
 export const DuelJoinPopup = ({
@@ -22,7 +22,7 @@ export const DuelJoinPopup = ({
 	isLoading,
 	error,
 	resetError,
-    // handleErrorDismiss,
+	// handleErrorDismiss,
 }: DuelJoinPopupProps) => {
 	// エラーがある場合は、種別によらずエラーポップアップを優先的に表示する
 	if (error) {
@@ -62,9 +62,7 @@ export const DuelJoinPopup = ({
 				<Popup
 					title="ランダムマッチ検索中..."
 					message={
-						isLoading
-							? "サーバーと通信中..."
-							: "マッチが見つかるまでお待ちください。"
+						isLoading ? "サーバーと通信中..." : "マッチが見つかるまでお待ちください。"
 					}
 					onClose={onClose}
 					buttons={[{ label: "キャンセル", onClick: onClose, disabled: isLoading }]}

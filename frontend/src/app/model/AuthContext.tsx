@@ -1,5 +1,5 @@
-import type { AuthContextType, Session} from "./types";
-import { createContext, useState, useEffect, useMemo } from "react";
+import type { AuthContextType, Session } from "./types";
+import { createContext, useState, useEffect, useMemo, useCallback } from "react";
 import type { ReactNode } from "react";
 
 // アプリ全体で誰がどんな認証状態か一元管理＆セッション管理をする
@@ -17,12 +17,13 @@ export function APIAuthProvider({ children }: Props) {
 	const [sessionState, setSessionState] = useState<Session | null>(null);
 
 	// コンテキストにセッションをセットする
-	const setSession = (session: Session) => {
+	const setSession = useCallback((session: Session) => {
 		setSessionState(session);
-		console.log("access token set", sessionState?.accessToken);
-	};
+		console.log("access token set", session?.accessToken);
+	}, []);
+
 	// ログアウト
-	const logout = async (): Promise<void> => {
+	const logout = useCallback(async (): Promise<void> => {
 		try {
 			await fetch("/api/auth/logout", {
 				method: "POST",
@@ -34,44 +35,51 @@ export function APIAuthProvider({ children }: Props) {
 			// （BE側で/auth/logoutを呼んでCookieを消す）
 			setSessionState(null);
 		}
-	};
+	}, []);
+
 	// API呼び出し
-	const authFetch = async (input: RequestInfo, init: RequestInit = {}) => {
-		if (!sessionState) {
-			throw new Error("Not authenticated");
-		}
-		// ATをヘッダーにセット
-		const makeRequest = (token: string) =>
-			fetch(input, {
-				...init,
-				headers: {
-					...(init.headers || {}),
-					Authorization: `Bearer ${token}`,
-				},
-				credentials: "include",
-			});
-		// 1回目
-		let res = await makeRequest(sessionState.accessToken);
-		// ATが期限切れの場合RTを使って再取得
-		if (res.status === 401) {
-			const refreshRes = await fetch("/api/auth/refresh", {
-				method: "POST",
-				credentials: "include",
-			});
-			if (!refreshRes.ok) {
-				logout();
-				throw new Error("Session expired");
+	const authFetch = useCallback(
+		async (input: RequestInfo, init: RequestInit = {}) => {
+			if (!sessionState) {
+				throw new Error("Not authenticated");
 			}
-			const { accessToken: newToken }: { accessToken: string } = await refreshRes.json();
+			// ATをヘッダーにセット
+			const makeRequest = (token: string) =>
+				fetch(input, {
+					...init,
+					headers: {
+						...(init.headers || {}),
+						Authorization: `Bearer ${token}`,
+					},
+					credentials: "include",
+				});
+			// 1回目
+			let res = await makeRequest(sessionState.accessToken);
+			// ATが期限切れの場合RTを使って再取得
+			if (res.status === 401) {
+				const refreshRes = await fetch("/api/auth/refresh", {
+					method: "POST",
+					credentials: "include",
+				});
+				if (!refreshRes.ok) {
+					logout();
+					throw new Error("Session expired");
+				}
+				const { accessToken: newToken }: { accessToken: string } = await refreshRes.json();
 
-			// 新しいトークンでセッション状態のみ更新
-			setSessionState({ ...sessionState, accessToken: newToken });
+				// 新しいトークンでセッション状態のみ更新
+				setSessionState((current) =>
+					current ? { ...current, accessToken: newToken } : null
+				);
 
-			// 再リクエスト
-			res = await makeRequest(newToken);
-		}
-		return res;
-	};
+				// 再リクエスト
+				res = await makeRequest(newToken);
+			}
+			return res;
+		},
+		[sessionState, logout]
+	);
+
 	useEffect(() => {
 		(async () => {
 			try {
@@ -96,7 +104,7 @@ export function APIAuthProvider({ children }: Props) {
 			logout,
 			authFetch,
 		}),
-		[sessionState],
+		[sessionState, setSession, logout, authFetch]
 	);
 
 	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

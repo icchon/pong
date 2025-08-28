@@ -1,6 +1,6 @@
-import type { UserData } from "@pong/shared/types/userData"
+import type { UserData } from "@pong/shared/types/userData";
 
-export interface User extends UserData {}
+export type User = UserData;
 
 export type Friend = User;
 

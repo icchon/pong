@@ -15,9 +15,7 @@ export const CustomMatchPopup = ({
 	onCreate,
 	isLoading,
 }: CustomMatchPopupProps) => {
-	const [popupType, setPopupType] = useState<"initial" | "inputPending">(
-		"initial",
-	);
+	const [popupType, setPopupType] = useState<"initial" | "inputPending">("initial");
 	const [matchId, setMatchId] = useState("");
 
 	const handleJoinClick = () => {

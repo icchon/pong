@@ -4,8 +4,7 @@ import { AuthContext } from "../../../app/model/AuthContext";
 
 // APIから返されるゲームセッションの型（仮）
 type GameSession = {
-	gameId: string;
-	[key: string]: any;
+	matchingId: string;
 };
 
 // フックが返す値の型
@@ -26,9 +25,7 @@ type UseTournamentJoinPopupProps = {
 export const useTournamentJoinPopup = ({
 	onClose,
 }: UseTournamentJoinPopupProps): UseTournamentJoinPopupReturn => {
-	const [tournamentPopupType, setTournamentPopupType] = useState<
-		"initial" | "custom"
-	>("initial");
+	const [tournamentPopupType, setTournamentPopupType] = useState<"initial" | "custom">("initial");
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const navigate = useNavigate();
@@ -51,15 +48,14 @@ export const useTournamentJoinPopup = ({
 				navigate("/tournament", { state: { gameSession } });
 				onClose();
 			} catch (e) {
-				const errorMessage =
-					e instanceof Error ? e.message : "An unknown error occurred";
+				const errorMessage = e instanceof Error ? e.message : "An unknown error occurred";
 				console.error("API call failed:", errorMessage);
 				setError(errorMessage);
 			} finally {
 				setIsLoading(false);
 			}
 		},
-		[navigate, onClose],
+		[navigate, onClose, isLoading]
 	);
 
 	// 1. トーナメントに参加する
@@ -71,43 +67,39 @@ export const useTournamentJoinPopup = ({
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
 					credentials: "include",
-					body: JSON.stringify({ user_id: user.user_id }),
+					body: JSON.stringify({ user_id: user!.user_id }),
 				});
 				if (!res.ok) {
 					const errorData = await res.json().catch(() => ({}));
 					throw new Error(
-						errorData.message ||
-							`Failed to join tournament. Status: ${res.status}`,
+						errorData.message || `Failed to join tournament. Status: ${res.status}`
 					);
 				}
 				return res.json();
 			});
 		},
-		[apiCall, user],
+		[apiCall, user]
 	);
 
 	// 2. トーナメントを作成する
 	const handleCreateMatch = useCallback(async () => {
-			if (!user) return;
-			await apiCall(async () => {
-				const res = await fetch("/api/tournament/room/create", {
-					method: "POST",
-					headers: { "Content-Type": "application/json" },
-					credentials: "include",
-					body: JSON.stringify({ user_id: user.user_id }),
-				});
-				if (!res.ok) {
-					const errorData = await res.json().catch(() => ({}));
-					throw new Error(
-						errorData.message ||
-							`Failed to create tournament. Status: ${res.status}`,
-				);
-				}
-				return res.json();
+		if (!user) return;
+		await apiCall(async () => {
+			const res = await fetch("/api/tournament/room/create", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				credentials: "include",
+				body: JSON.stringify({ user_id: user!.user_id }),
 			});
-		},
-		[apiCall, user],
-	);
+			if (!res.ok) {
+				const errorData = await res.json().catch(() => ({}));
+				throw new Error(
+					errorData.message || `Failed to create tournament. Status: ${res.status}`
+				);
+			}
+			return res.json();
+		});
+	}, [apiCall, user]);
 
 	return {
 		tournamentPopupType,

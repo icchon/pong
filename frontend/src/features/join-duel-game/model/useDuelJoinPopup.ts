@@ -4,8 +4,7 @@ import { AuthContext } from "../../../app/model/AuthContext";
 
 // APIから返されるゲームセッションの型（仮）
 type GameSession = {
-	gameId: string;
-	[key: string]: any;
+	matchingId: string;
 };
 
 // フックが返す値の型
@@ -17,19 +16,15 @@ type UseDuelJoinPopupReturn = {
 	isLoading: boolean;
 	error: string | null;
 	resetError: () => void;
-    // handleErrorDismiss: () => void;
+	// handleErrorDismiss: () => void;
 };
 
 type UseDuelJoinPopupProps = {
 	onClose: () => void;
 };
 
-export const useDuelJoinPopup = ({
-	onClose,
-}: UseDuelJoinPopupProps): UseDuelJoinPopupReturn => {
-	const [duelPopupType, setDuelPopupType] = useState<
-		"initial" | "random" | "custom"
-	>("initial");
+export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoinPopupReturn => {
+	const [duelPopupType, setDuelPopupType] = useState<"initial" | "random" | "custom">("initial");
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const navigate = useNavigate();
@@ -37,15 +32,15 @@ export const useDuelJoinPopup = ({
 
 	const resetError = useCallback(() => {
 		setError(null);
-        setDuelPopupType("initial");
+		setDuelPopupType("initial");
 	}, []);
 
 	// API呼び出しの共通ロジック
 	const apiCall = useCallback(
 		async (apiFunction: () => Promise<GameSession>) => {
 			if (isLoading) return;
-            console.log("DuelJoinPopup api called");
-            console.log(user);
+			console.log("DuelJoinPopup api called");
+			console.log(user);
 			setIsLoading(true);
 			setError(null);
 			try {
@@ -54,15 +49,14 @@ export const useDuelJoinPopup = ({
 				navigate("/duel", { state: { gameSession } });
 				onClose();
 			} catch (e) {
-                const errorMessage =
-                e instanceof Error ? e.message : "An unknown error occurred";
+				const errorMessage = e instanceof Error ? e.message : "An unknown error occurred";
 				console.error("API call failed:", errorMessage);
 				setError(errorMessage);
 			} finally {
 				setIsLoading(false);
 			}
 		},
-		[navigate, onClose],
+		[user, navigate, onClose, isLoading]
 	);
 
 	// 1. カスタムマッチに参加する
@@ -79,13 +73,13 @@ export const useDuelJoinPopup = ({
 				if (!res.ok) {
 					const errorData = await res.json().catch(() => ({}));
 					throw new Error(
-						errorData.message || `Failed to join match. Status: ${res.status}`,
+						errorData.message || `Failed to join match. Status: ${res.status}`
 					);
 				}
 				return res.json();
 			});
 		},
-		[apiCall, user],
+		[apiCall, user]
 	);
 
 	// 2. カスタムマッチを作成する
@@ -101,7 +95,7 @@ export const useDuelJoinPopup = ({
 			if (!res.ok) {
 				const errorData = await res.json().catch(() => ({}));
 				throw new Error(
-					errorData.message || `Failed to create match. Status: ${res.status}`,
+					errorData.message || `Failed to create match. Status: ${res.status}`
 				);
 			}
 			return res.json();
@@ -112,7 +106,7 @@ export const useDuelJoinPopup = ({
 	const findRandomMatch = useCallback(async () => {
 		if (!user) return;
 		await apiCall(async () => {
-            console.log(`random api send user_id ${user.user_id}`)
+			console.log(`random api send user_id ${user.user_id}`);
 			const res = await fetch("/api/duel/random/join", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
@@ -122,8 +116,7 @@ export const useDuelJoinPopup = ({
 			if (!res.ok) {
 				const errorData = await res.json().catch(() => ({}));
 				throw new Error(
-					errorData.message ||
-						`Failed to find random match. Status: ${res.status}`,
+					errorData.message || `Failed to find random match. Status: ${res.status}`
 				);
 			}
 			return res.json();
@@ -144,6 +137,6 @@ export const useDuelJoinPopup = ({
 		isLoading,
 		error,
 		resetError,
-        // handleErrorDismiss,
+		// handleErrorDismiss,
 	};
 };

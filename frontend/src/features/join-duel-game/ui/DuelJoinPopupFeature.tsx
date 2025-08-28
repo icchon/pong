@@ -14,10 +14,10 @@ export const DuelJoinPopupFeature = ({ onClose }: DuelJoinPopupFeatureProps) => 
 		isLoading,
 		error,
 		resetError,
-        // handleErrorDismiss,
+		// handleErrorDismiss,
 	} = useDuelJoinPopup({
-			onClose,
-		});
+		onClose,
+	});
 
 	return (
 		<DuelJoinPopup
@@ -29,7 +29,7 @@ export const DuelJoinPopupFeature = ({ onClose }: DuelJoinPopupFeatureProps) => 
 			isLoading={isLoading}
 			error={error}
 			resetError={resetError}
-            // handleErrorDismiss={handleErrorDismiss}
+			// handleErrorDismiss={handleErrorDismiss}
 		/>
 	);
 };

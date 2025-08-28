@@ -1,5 +1,5 @@
 import { plainToInstance } from "class-transformer";
-import { UserData } from '@pong/shared/types/userData';
+import { UserData } from "@pong/shared/types/userData";
 
 /**
  * Userの定義
