@@ -73,4 +73,35 @@ export class MfaController {
 			return rep.code(500).send({ error: "Internal Server error" });
 		}
 	}
+	// 6桁コードを検証して用途限定mfaTokenを返す
+	async handleVerify(
+		req: FastifyRequest<{ Body: { code: string, purpose: string } }>,
+		rep: FastifyReply
+	) {
+		const user = req.user as JwtPayload | undefined;
+		if (!user?.userId) {
+			return rep.code(401).send({ error: "Unauthorized" });
+		}
+
+		const { code, purpose } = req.body;
+		if (!/^\d{6}$/.test(code)) {
+			return rep.code(400).send({ error: "Invalid code"});
+		}
+
+		const rec = await this.mfaRepository.getByUserId(user.userId);
+		if (!rec?.enabled || !rec.secret) {
+			return rep.code(400).send({ error: "MFA not enabled"});
+		}
+
+		const ok = authenticator.verify({ token: code, secret: rec.secret });
+		if (!ok) {
+			return rep.code(400).send({ error: "Invalid code" });
+		}
+
+		const mfaToken = req.server.jwt.sign(
+			{ sub: user.userId, purpose },
+			{ expiresIn: "5m" }
+		);
+		return rep.send({ mfaToken, expiresIn: 300 });
+	}
 }
