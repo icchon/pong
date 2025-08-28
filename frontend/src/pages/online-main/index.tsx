@@ -24,7 +24,7 @@ const OnlineMain = () => {
 
 	// ニックネームが設定されていない場合はポップアップを表示
 	useEffect(() => {
-		if (auth?.isAuthenticated && (!auth.user || auth.user.nickname === "")) {
+		if (auth?.isAuthenticated && (!auth.user || auth.user.name === "")) {
 			setNicknamePopup(true);
 		}
 	}, [auth?.isAuthenticated, auth?.user]);
@@ -33,7 +33,7 @@ const OnlineMain = () => {
 		// TODO: ニックネームをバックエンドに保存する処理
 		console.log("Saving nickname:", nickname);
 		if (auth?.user) {
-			auth.user.nickname = nickname; // 仮でAuthContextのuserオブジェクトを更新
+			auth.user.name = nickname; // 仮でAuthContextのuserオブジェクトを更新
 		}
 		setNicknamePopup(false);
 	};

@@ -1,9 +1,11 @@
 export type User = {
-	id: number;
-	nickname: string;
-	email: string;
-	statsUrl: string;
+    user_id: number,
+    name: string,
+    created_at: Date,
+    updated_at: Date,
+    identifier: string
 };
+
 
 export type Friend = User;
 
