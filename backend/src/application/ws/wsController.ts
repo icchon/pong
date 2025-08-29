@@ -1,7 +1,17 @@
 import { WebSocket, RawData } from "ws";
+// import type { ClientMessage } from "@pong/shared/types/events";
 
-//websocketイベントハンドリングクラス
+interface MessageHandler {
+	handle(socket: WebSocket, data: any, sendMessage: (socket: WebSocket, message: string) => void): Promise<void>;
+}
+
 class WsController {
+	private messageHandlers: Map<string, MessageHandler> = new Map();
+
+	public registerHandler(messageType: string, handler: MessageHandler): void {
+		this.messageHandlers.set(messageType, handler);
+	}
+
 	public onConnection(
 		socket: WebSocket,
 		sendMessage: (socket: WebSocket, message: string) => void
@@ -14,14 +24,49 @@ class WsController {
 			})
 		);
 	}
-	//TODO: 本実装する際はdomain/( game, ws )/ IGameNotifier的なインタフェース作成
-	public onMessage(
+
+	public async onMessage(
 		socket: WebSocket,
 		message: RawData,
 		sendMessage: (socket: WebSocket, message: string) => void
-	): void {
-		const messageString = message.toString();
-		console.log(`Received message: ${messageString}`);
+	): Promise<void> {
+		try {
+			const messageString = message.toString();
+			console.log(`Received message: ${messageString}`);
+
+			const parsedMessage: any = JSON.parse(messageString);
+			const { type, data } = parsedMessage;
+
+			if (!type) {
+				console.error("Message type is missing", parsedMessage);
+				sendMessage(socket, JSON.stringify({
+					type: "error",
+					data: { code: "INVALID_MESSAGE", message: "Message type is required" }
+				}));
+				return;
+			}
+
+			const messageTypePrefix = type.split('.')[0];
+			const handler = this.messageHandlers.get(messageTypePrefix);
+
+			if (!handler) {
+				console.error(`No handler found for message type: ${type}`);
+				sendMessage(socket, JSON.stringify({
+					type: "error",
+					data: { code: "HANDLER_NOT_FOUND", message: `No handler for message type: ${type}` }
+				}));
+				return;
+			}
+
+			await handler.handle(socket, { type, data }, sendMessage);
+
+		} catch (error) {
+			console.error("Failed to process WebSocket message:", error);
+			sendMessage(socket, JSON.stringify({
+				type: "error",
+				data: { code: "MESSAGE_PROCESSING_ERROR", message: "Failed to process message" }
+			}));
+		}
 	}
 
 	public onClose(socket: WebSocket): void {
