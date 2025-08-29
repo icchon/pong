@@ -3,8 +3,9 @@ name: Generate DB Docs
 on:
   pull_request:
     paths: 
-      - backend/db/schema
+      - backend/db/schema/**
       - .github/workflows/gen_tbls_doc.yml
+      - .tbls.yml
 
 permissions:
   contents: write

@@ -92,3 +92,11 @@ make prod
 ## その他Module
 
 - [ELK Module](./elk/README.md)
+
+## DBスキーマドキュメント
+
+- DBスキーマの定義は[こちら](./docs/db_schema)に記載
+- backend/db/schema 
+transcendence.db.sqlファイルを変更して現在の定義と差分があれば作成したPRにドキュメント差分追加のコミットが自動でpushされます
+- その後にPRの変更があればremoteのPRの変更をローカルにpullしてから追加の変更を行なってください
+
