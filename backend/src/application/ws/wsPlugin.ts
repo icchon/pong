@@ -4,7 +4,12 @@ import { wsController } from "./wsController";
 import { wsService } from "./wsService";
 import { RawData } from "ws";
 
+export function createWebSocketRoutes(fastify: FastifyInstance) {
+	return wsPlugin;
+}
+
 async function wsPlugin(fastify: FastifyInstance) {
+
 	fastify.get("/api/ws", { websocket: true }, (connection: any, req) => {
 		try {
 			console.log("WebSocket connection established");
