@@ -21,7 +21,7 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({ setRenderState
 		const players = Array.from({ length: 8 }, (_, i) => {
 			// 最初のプレイヤーはログインユーザーのニックネーム、それ以外は空欄
 			const dummyUsers = ["いっちょん", "ゆった", "きたごうです", "oshuhei", "シュッ"];
-			const nickname = i === 0 ? auth?.user?.nickname : dummyUsers[i - 1] || "";
+			const nickname = i === 0 ? auth?.user?.name : dummyUsers[i - 1] || "";
 
 			return (
 				<div className="player-item bg-gray-200 m-2" key={i}>

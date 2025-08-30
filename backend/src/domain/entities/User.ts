@@ -1,4 +1,5 @@
 import { plainToInstance } from "class-transformer";
+import { UserData } from "@pong/shared/types/userData";
 
 /**
  * Userの定義
@@ -11,12 +12,12 @@ import { plainToInstance } from "class-transformer";
  * @throws エラーが発生した場合はErrorをスローします。
  */
 
-export class User {
+export class User implements UserData {
 	constructor(
 		public readonly user_id: number,
 		public readonly name: string,
-		public readonly created_at: Date,
-		public updated_at: Date,
+		public readonly created_at: string,
+		public updated_at: string,
 		public readonly identifier: string
 	) {}
 
