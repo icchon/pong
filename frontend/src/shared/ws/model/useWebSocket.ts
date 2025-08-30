@@ -197,7 +197,8 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 				disconnect();
 			}
 		};
-	}, [disconnect, state.conn]);
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
 	return {
 		isConnected: state.isConnected,
@@ -217,7 +218,7 @@ export const useWebSocketMessage = <T = unknown>(
 	const { state } = useWebSocketStore();
 
 	useEffect(() => {
-		const handler: MessageHandler = (data: T) => callback(data);
+		const handler: MessageHandler = (payload: unknown) => callback(payload as T);
 		registerHandler(messageType, handler, state.handlers);
 
 		return () => {
