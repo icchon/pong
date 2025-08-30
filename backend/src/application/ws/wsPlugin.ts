@@ -9,7 +9,6 @@ export function createWebSocketRoutes(fastify: FastifyInstance) {
 }
 
 async function wsPlugin(fastify: FastifyInstance) {
-
 	fastify.get("/api/ws", { websocket: true }, (connection: any, req) => {
 		try {
 			console.log("WebSocket connection established");

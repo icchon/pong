@@ -2,7 +2,11 @@ import { WebSocket, RawData } from "ws";
 // import type { ClientMessage } from "@pong/shared/types/events";
 
 interface MessageHandler {
-	handle(socket: WebSocket, data: any, sendMessage: (socket: WebSocket, message: string) => void): Promise<void>;
+	handle(
+		socket: WebSocket,
+		data: any,
+		sendMessage: (socket: WebSocket, message: string) => void
+	): Promise<void>;
 }
 
 class WsController {
@@ -39,33 +43,47 @@ class WsController {
 
 			if (!type) {
 				console.error("Message type is missing", parsedMessage);
-				sendMessage(socket, JSON.stringify({
-					type: "error",
-					data: { code: "INVALID_MESSAGE", message: "Message type is required" }
-				}));
+				sendMessage(
+					socket,
+					JSON.stringify({
+						type: "error",
+						data: { code: "INVALID_MESSAGE", message: "Message type is required" },
+					})
+				);
 				return;
 			}
 
-			const messageTypePrefix = type.split('.')[0];
+			const messageTypePrefix = type.split(".")[0];
 			const handler = this.messageHandlers.get(messageTypePrefix);
 
 			if (!handler) {
 				console.error(`No handler found for message type: ${type}`);
-				sendMessage(socket, JSON.stringify({
-					type: "error",
-					data: { code: "HANDLER_NOT_FOUND", message: `No handler for message type: ${type}` }
-				}));
+				sendMessage(
+					socket,
+					JSON.stringify({
+						type: "error",
+						data: {
+							code: "HANDLER_NOT_FOUND",
+							message: `No handler for message type: ${type}`,
+						},
+					})
+				);
 				return;
 			}
 
 			await handler.handle(socket, { type, data }, sendMessage);
-
 		} catch (error) {
 			console.error("Failed to process WebSocket message:", error);
-			sendMessage(socket, JSON.stringify({
-				type: "error",
-				data: { code: "MESSAGE_PROCESSING_ERROR", message: "Failed to process message" }
-			}));
+			sendMessage(
+				socket,
+				JSON.stringify({
+					type: "error",
+					data: {
+						code: "MESSAGE_PROCESSING_ERROR",
+						message: "Failed to process message",
+					},
+				})
+			);
 		}
 	}
 

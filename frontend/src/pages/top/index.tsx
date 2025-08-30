@@ -34,11 +34,11 @@ const Home = () => {
 				<p className="text-white text-sm mb-4 max-w-md text-center">{wsMessage}</p>
 			)}
 			<div className="mb-2 flex items-center gap-2">
-				<span className={`text-sm ${isConnected ? 'text-green-400' : 'text-red-400'}`}>
-					WebSocket: {isConnected ? 'Connected' : 'Disconnected'}
+				<span className={`text-sm ${isConnected ? "text-green-400" : "text-red-400"}`}>
+					WebSocket: {isConnected ? "Connected" : "Disconnected"}
 				</span>
 				{!isConnected && (
-					<button 
+					<button
 						onClick={() => connect()}
 						className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded"
 					>

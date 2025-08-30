@@ -8,9 +8,5 @@ export { WebSocketProvider } from "./model/provider";
 export { useWebSocketStore, WebSocketContext } from "./model/store";
 
 // Export types
-export type { 
-    WebSocketState, 
-    MessageHandler, 
-    WebSocketHookOptions 
-} from "./model/types";
+export type { WebSocketState, MessageHandler, WebSocketHookOptions } from "./model/types";
 export { emptyWebSocketState } from "./model/types";
