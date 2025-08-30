@@ -313,6 +313,19 @@ services:
       - transcendence_dev_network
     restart: unless-stopped
 
+  nginx_exporter:
+    image: nginx/nginx-prometheus-exporter:1.4.2
+    container_name: nginx_exporter
+    ports:
+      - "9113:9113"
+    command:
+      - -nginx.scrape-uri=http://nginx:8080/stub_status
+    depends_on:
+      - nginx      
+    networks:
+      - transcendence_dev_network
+    restart: unless-stopped
+
 volumes:
   elasticsearch_data:
     driver: local
