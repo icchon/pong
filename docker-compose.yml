@@ -280,12 +280,29 @@ services:
       - ./elk/kibana/config/kibana.yml:/usr/share/kibana/config/kibana.yml:ro
     restart: unless-stopped
 
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    networks:
+      - transcendence_dev_network
+    restart: unless-stopped
+
 volumes:
   elasticsearch_data:
     driver: local
   filebeat_data:
   api_logs:
 
+  prometheus_data:
+    driver: local
   devops_certs:
     name: devops_certs
 
