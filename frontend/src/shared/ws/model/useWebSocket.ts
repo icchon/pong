@@ -210,7 +210,10 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 };
 
 // 特定メッセージタイプのハンドラーを登録するフック
-export const useWebSocketMessage = <T = unknown>(messageType: string, callback: (data: T) => void) => {
+export const useWebSocketMessage = <T = unknown>(
+	messageType: string,
+	callback: (data: T) => void
+) => {
 	const { state } = useWebSocketStore();
 
 	useEffect(() => {
