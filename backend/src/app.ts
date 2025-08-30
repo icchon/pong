@@ -17,6 +17,8 @@ import { RoomService } from "./application/services/game/RoomService";
 import { ConnectionManager } from "./application/services/game/ConnectionManager";
 import { GameStartService } from "./application/services/game/GameStartService";
 import { MfaSetupService } from "./application/services/auth/MfaSetupService";
+import { WsService } from "./application/ws/wsService";
+import { createWebSocketPlugin } from "./application/ws/wsPlugin";
 
 // presentation
 import { UserController } from "./presentation/controllers/UserController";
@@ -47,6 +49,7 @@ async function main() {
 
 	// ユーザ、ルーム管理
 	const connectionManager = new ConnectionManager();
+	const wsService = new WsService();
 
 	// ユースケースとサービスのインスタンス化
 	const authService = new AuthService(userRepository, sessionRepository, {
@@ -75,8 +78,7 @@ async function main() {
 	createMfaRoutes(server, mfaController);
 
 	// WebSocketルート登録
-	const { createWebSocketRoutes } = require("./application/ws/wsPlugin");
-	const wsPlugin = createWebSocketRoutes(server);
+	const wsPlugin = createWebSocketPlugin(wsService);
 	server.register(wsPlugin);
 	// サーバー起動
 	try {

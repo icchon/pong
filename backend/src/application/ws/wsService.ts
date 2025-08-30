@@ -1,7 +1,7 @@
 import { WebSocket } from "ws";
 
 //Websocketに接続したクライアントを管理するクラス
-class WsService {
+export class WsService {
 	private clients: Set<WebSocket> = new Set();
 
 	public addClient(client: WebSocket): void {
@@ -29,4 +29,3 @@ class WsService {
 	}
 }
 
-export const wsService = new WsService();
