@@ -4,7 +4,7 @@ import { AuthContext } from "../../../app/model/AuthContext";
 
 // APIから返されるゲームセッションの型（仮）
 type GameSession = {
-	matchingId: string;
+	roomId: string;
 };
 
 // フックが返す値の型
@@ -28,7 +28,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const navigate = useNavigate();
-	const { user } = useContext(AuthContext);
+	const { user, authFetch } = useContext(AuthContext);
 
 	const resetError = useCallback(() => {
 		setError(null);
@@ -45,7 +45,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 			setError(null);
 			try {
 				const gameSession = await apiFunction();
-				console.log("API call successful, navigating to duel:", gameSession);
+				console.log("[useDuelJoinPopup] API call successful, gameSession:", gameSession);
 				navigate("/duel", { state: { gameSession } });
 				onClose();
 			} catch (e) {
@@ -64,10 +64,9 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 		async (matchId: string) => {
 			if (!user) return;
 			await apiCall(async () => {
-				const res = await fetch(`/api/duel/room/${matchId}/join`, {
+				const res = await authFetch(`/api/duel/room/${matchId}/join`, {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
-					credentials: "include",
 					body: JSON.stringify({ user_id: user.user_id }),
 				});
 				if (!res.ok) {
@@ -79,17 +78,16 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 				return res.json();
 			});
 		},
-		[apiCall, user]
+		[apiCall, user, authFetch]
 	);
 
 	// 2. カスタムマッチを作成する
 	const handleCreateMatch = useCallback(async () => {
 		if (!user) return;
 		await apiCall(async () => {
-			const res = await fetch("/api/duel/room/create", {
+			const res = await authFetch("/api/duel/room/create", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				credentials: "include",
 				body: JSON.stringify({ user_id: user.user_id }),
 			});
 			if (!res.ok) {
@@ -100,17 +98,16 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 			}
 			return res.json();
 		});
-	}, [apiCall, user]);
+	}, [apiCall, user, authFetch]);
 
 	// 3. ランダムマッチに参加（検索）する
 	const findRandomMatch = useCallback(async () => {
 		if (!user) return;
 		await apiCall(async () => {
 			console.log(`random api send user_id ${user.user_id}`);
-			const res = await fetch("/api/duel/random/join", {
+			const res = await authFetch("/api/duel/random/join", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				credentials: "include",
 				body: JSON.stringify({ user_id: user.user_id }),
 			});
 			if (!res.ok) {
@@ -121,7 +118,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 			}
 			return res.json();
 		});
-	}, [apiCall, user]);
+	}, [apiCall, user, authFetch]);
 
 	useEffect(() => {
 		if (duelPopupType === "random") {

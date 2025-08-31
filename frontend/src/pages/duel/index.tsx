@@ -1,12 +1,32 @@
 import { useState, useEffect, useContext } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { AuthContext } from "../../app/index";
 import { DuelLobby, DuelRender } from "../../features/duel-game/index";
+import { useWebSocket, useWebSocketMessage } from "../../shared/ws";
+import type { GameRenderData, GameStartData, GameEndData } from "@pong/shared/types/game";
 
 const Duel = () => {
 	const navigate = useNavigate();
+	const location = useLocation();
 	const auth = useContext(AuthContext);
 	const [renderingState, setRenderState] = useState<"lobby" | "playing">("lobby");
+	const [gameData, setGameData] = useState<GameRenderData | null>(null);
+
+	const roomId = location.state?.gameSession?.roomId;
+
+	const { connect, disconnect, send } = useWebSocket(
+		`wss://${window.location.host}/api/ws?roomId=${roomId}`,
+		{
+			autoConnect: true,
+		}
+	);
+
+	useEffect(() => {
+		connect();
+		return () => {
+			disconnect();
+		};
+	}, [connect, disconnect]);
 
 	// 認証されていない場合はホームにリダイレクト
 	useEffect(() => {
@@ -15,13 +35,32 @@ const Duel = () => {
 		}
 	}, [auth?.isAuthenticated, navigate]);
 
+	// Listen for game start message
+	useWebSocketMessage<GameStartData>("game.start", (data) => {
+		console.log("[Duel Page] Game started:", data);
+		setRenderState("playing");
+	});
+
+	// Listen for game render updates
+	useWebSocketMessage<GameRenderData>("game.render", (data) => {
+		// console.log("[Duel Page] Game render update:", data);
+		setGameData(data);
+	});
+
+	// Listen for game end message
+	useWebSocketMessage<GameEndData>("game.end", (data) => {
+		console.log("[Duel Page] Game ended:", data);
+		
+		setRenderState("lobby"); // Or a specific 'game over' state
+	});
+
 	// wsで受け取ったtypeに応じてレンダリング状態を更新
 	const duelRendering = () => {
 		switch (renderingState) {
 			case "lobby":
 				return <DuelLobby setRenderState={setRenderState} />;
 			case "playing":
-				return <DuelRender />;
+				return <DuelRender gameData={gameData} send={send} />;
 			default:
 				return null;
 		}
