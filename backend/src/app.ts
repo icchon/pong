@@ -19,6 +19,9 @@ import { GameStartService } from "./application/services/game/GameStartService";
 import { MfaSetupService } from "./application/services/auth/MfaSetupService";
 import { WsService } from "./application/ws/wsService";
 import { createWebSocketPlugin } from "./application/ws/wsPlugin";
+import { GameManager } from "./application/services/game/GameManager";
+import { GameHandler } from "./application/ws/GameHandler";
+import { WsController } from "./application/ws/wsController";
 
 // presentation
 import { UserController } from "./presentation/controllers/UserController";
@@ -50,13 +53,15 @@ async function main() {
 	// ユーザ、ルーム管理
 	const connectionManager = new ConnectionManager();
 	const wsService = new WsService();
+	const gameManager = new GameManager(connectionManager, userRepository, wsService);
+	const wsController = new WsController();
 
 	// ユースケースとサービスのインスタンス化
 	const authService = new AuthService(userRepository, sessionRepository, {
 		google: new GoogleAuthProvider(),
 	});
-	const roomService = new RoomService(uow, roomRepository, connectionManager);
-	const gameStartService = new GameStartService(uow, roomRepository, matchRepository);
+	const roomService = new RoomService(uow, roomRepository);
+	const gameStartService = new GameStartService(uow, roomRepository, matchRepository, gameManager);
 	const mfaSetupService = new MfaSetupService(mfaRepository);
 
 	// コントローラーとルート登録
@@ -71,14 +76,17 @@ async function main() {
 	);
 	const mfaController = new MfaController(mfaSetupService);
 
+	// WebSocketハンドラ登録
+	const gameHandler = new GameHandler(gameManager, connectionManager);
+	wsController.registerHandler("game", gameHandler);
+
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});
 	createUserRoutes(server, userController, authController);
 	createMatchRoutes(server, matchController, tournamentController);
 	createMfaRoutes(server, mfaController);
 
-	// WebSocketルート登録
-	const wsPlugin = createWebSocketPlugin(wsService);
+	const wsPlugin = createWebSocketPlugin(wsService, connectionManager, wsController);
 	server.register(wsPlugin);
 	// サーバー起動
 	try {

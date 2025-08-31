@@ -10,12 +10,15 @@ import {
 	RoomInvalidStateError,
 	RoomNotReadyError,
 } from "../../../domain/errors/room.errors";
+import { GameManager } from "./GameManager";
+import { GameSetting } from "../../../domain/game/GameSetting";
 
 export class GameStartService {
 	constructor(
 		private readonly uow: IUnitOfWork,
 		private readonly roomRepository: IRoomRepository,
-		private readonly matchRepository: IMatchRepository
+		private readonly matchRepository: IMatchRepository,
+		private readonly gameManager: GameManager,
 	) {}
 
 	public async createMatchFromRoom(
@@ -58,6 +61,11 @@ export class GameStartService {
 			await this.roomRepository.update(room);
 
 			this.uow.commit();
+
+			// ゲームループを開始する
+			// TODO: gameSettingをDBから取得する
+			const gameSetting = new GameSetting();
+			this.gameManager.startNewGame(match, gameSetting);
 
 			return ok(match);
 		} catch (error: any) {

@@ -1,7 +1,6 @@
 import { Room } from "../../../domain/entities/Room";
 import { User } from "../../../domain/entities/User";
 import { IRoomRepository } from "../../../domain/repositories/IRoomRepository";
-import { ConnectionManager } from "./ConnectionManager";
 import { JoinRoom } from "../../usecases/user/JoinRoom";
 import { IUnitOfWork } from "../../IUnitOfWork";
 import { ok, err, Result } from "neverthrow";
@@ -18,7 +17,6 @@ export class RoomService {
 	constructor(
 		private uow: IUnitOfWork,
 		private roomRepository: IRoomRepository,
-		private connectionManager: ConnectionManager
 	) {
 		this.joinRoom = new JoinRoom(this.roomRepository);
 	}
@@ -27,19 +25,11 @@ export class RoomService {
 		user: User
 	): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
 		console.log(`Attempting to join or create a random duel match for user: ${user.name}`);
-		if (this.connectionManager.find(user.user_id)) {
-			console.log(`${user.name} is already connected to a room.`);
-			return err(new UserAlreadyInRoomError());
-		}
 
 		try {
 			const room: Room | null = await this.roomRepository.findDuelRandomRoom();
 			if (room) {
 				this.joinRoom.execute(room.room_id, user);
-				/**
-				 * 既存の部屋に参加するためのWebSocket接続を確立する
-				 */
-				this.connectionManager.add(user.user_id, null); // null -> ws?
 				return ok(room);
 			}
 
@@ -49,10 +39,6 @@ export class RoomService {
 			console.log(`${user.name}: created new random duel room: ${newRoom.room_id}`);
 
 			this.joinRoom.execute(newRoom.room_id, user);
-			/**
-			 * 新しい部屋に参加するためのWebSocket接続を確立する
-			 */
-			this.connectionManager.add(user.user_id, null); // null -> ws?
 
 			this.uow.commit();
 			return ok(newRoom);
@@ -67,10 +53,6 @@ export class RoomService {
 		user: User
 	): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
 		console.log(`Creating custom duel room for user: ${user.name}`);
-		if (this.connectionManager.find(user.user_id)) {
-			console.log(`${user.name} is already connected to a room.`);
-			return err(new UserAlreadyInRoomError());
-		}
 
 		try {
 			this.uow.begin();
@@ -81,10 +63,6 @@ export class RoomService {
 			this.joinRoom.execute(newRoom.room_id, user);
 
 			this.uow.commit();
-			/**
-			 * 新しい部屋に参加するためのWebSocket接続を確立する
-			 */
-			this.connectionManager.add(user.user_id, null); // null -> ws?
 
 			return ok(newRoom);
 		} catch (error) {
@@ -105,11 +83,6 @@ export class RoomService {
 		>
 	> {
 		try {
-			if (this.connectionManager.find(user.user_id)) {
-				console.log(`${user.name} is already connected to a room.`);
-				return err(new UserAlreadyInRoomError());
-			}
-
 			const room: Room | null = await this.roomRepository.findByMatchingId(
 				matchingId,
 				gameType
@@ -127,10 +100,6 @@ export class RoomService {
 			}
 
 			this.joinRoom.execute(room.room_id, user);
-			/**
-			 * 新しいトーナメントルームに参加するためのWebSocket接続を確立する
-			 */
-			this.connectionManager.add(user.user_id, null); // null -> ws?
 
 			return ok(room);
 		} catch (error) {
@@ -143,10 +112,6 @@ export class RoomService {
 		user: User
 	): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
 		console.log(`Creating tournament room for user: ${user.name}`);
-		if (this.connectionManager.find(user.user_id)) {
-			console.log(`${user.name} is already connected to a room.`);
-			return err(new UserAlreadyInRoomError());
-		}
 
 		try {
 			this.uow.begin();
@@ -155,10 +120,6 @@ export class RoomService {
 			console.log(`${user.name}: created new tournament room: ${newRoom.room_id}`);
 
 			this.joinRoom.execute(newRoom.room_id, user);
-			/**
-			 * 新しいトーナメントルームに参加するためのWebSocket接続を確立する
-			 */
-			this.connectionManager.add(user.user_id, null); // null -> ws?
 
 			this.uow.commit();
 			return ok(newRoom);

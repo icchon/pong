@@ -36,13 +36,13 @@ export class WsController {
 	): Promise<void> {
 		try {
 			const messageString = message.toString();
-			console.log(`Received message: ${messageString}`);
+			console.log(`[wsController] Received raw message: ${messageString}`);
 
 			const parsedMessage: any = JSON.parse(messageString);
 			const { type, data } = parsedMessage;
 
 			if (!type) {
-				console.error("Message type is missing", parsedMessage);
+				console.error("[wsController] Message type is missing", parsedMessage);
 				sendMessage(
 					socket,
 					JSON.stringify({
@@ -53,11 +53,12 @@ export class WsController {
 				return;
 			}
 
+			console.log(`[wsController] Dispatching message type: ${type}`);
 			const messageTypePrefix = type.split(".")[0];
 			const handler = this.messageHandlers.get(messageTypePrefix);
 
 			if (!handler) {
-				console.error(`No handler found for message type: ${type}`);
+				console.error(`[wsController] No handler found for message type: ${type}`);
 				sendMessage(
 					socket,
 					JSON.stringify({
@@ -73,7 +74,7 @@ export class WsController {
 
 			await handler.handle(socket, { type, data }, sendMessage);
 		} catch (error) {
-			console.error("Failed to process WebSocket message:", error);
+			console.error("[wsController] Failed to process WebSocket message:", error);
 			sendMessage(
 				socket,
 				JSON.stringify({
@@ -88,10 +89,10 @@ export class WsController {
 	}
 
 	public onClose(socket: WebSocket): void {
-		console.log("Client disconnected");
+		console.log("[wsController] Client disconnected");
 	}
 
 	public onError(socket: WebSocket, error: Error): void {
-		console.error("WebSocket error:", error);
+		console.error("[wsController] WebSocket error:", error);
 	}
 }
