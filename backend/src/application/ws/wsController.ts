@@ -9,7 +9,7 @@ interface MessageHandler {
 	): Promise<void>;
 }
 
-class WsController {
+export class WsController {
 	private messageHandlers: Map<string, MessageHandler> = new Map();
 
 	public registerHandler(messageType: string, handler: MessageHandler): void {
@@ -95,5 +95,3 @@ class WsController {
 		console.error("WebSocket error:", error);
 	}
 }
-
-export const wsController = new WsController();
