@@ -39,7 +39,7 @@ const Home = () => {
 				</span>
 				{!isConnected && (
 					<button
-						onClick={() => connect()}
+						onClick={() => connect('wss://localhost:8080/api/ws/test')}
 						className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded"
 					>
 						Connect
