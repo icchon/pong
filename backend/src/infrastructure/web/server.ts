@@ -34,7 +34,6 @@ export function createServer(registerRoutes: RegisterRoutesCallback): FastifyIns
 	});
 	//Websocket登録
 	server.register(websocket);
-	server.register(wsPlugin);
 
 	// cookie(httpOnly)
 	server.register(fastifyCookie, {
