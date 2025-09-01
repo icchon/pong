@@ -21,7 +21,10 @@ export class StatsService {
 			gameType
 		);
 
-		const newStats: UserGameStats[] = this.calculateRating({ winner: usersStats[0], loser: usersStats[1] }, gameType);
+		const newStats: UserGameStats[] = this.calculateRating(
+			{ winner: usersStats[0], loser: usersStats[1] },
+			gameType
+		);
 
 		await this.updateUserGameStats(newStats);
 
