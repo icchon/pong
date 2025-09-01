@@ -21,7 +21,7 @@ export class StatsService {
 			gameType
 		);
 
-		const newStats = this.calculateRating(usersStats[0], usersStats[1], gameType);
+		const newStats: UserGameStats[] = this.calculateRating({ winner: usersStats[0], loser: usersStats[1] }, gameType);
 
 		await this.updateUserGameStats(newStats);
 
@@ -44,8 +44,7 @@ export class StatsService {
 	// tournamentで1位になった回数等を保存したい場合は別の処理を追加する必要がある
 	// gameTypeは使用していないがもし将来的にゲーム毎にレート計算を変える場合に備えて引数として受け取る
 	private calculateRating(
-		winner: UserGameStats,
-		loser: UserGameStats,
+		{ winner, loser }: { winner: UserGameStats; loser: UserGameStats },
 		gameType: string
 	): UserGameStats[] {
 		// TODO: Eloレーティングなどの計算ロジックを実装
