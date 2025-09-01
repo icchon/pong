@@ -47,7 +47,8 @@ CREATE TABLE IF NOT EXISTS "user_mfa" (
 );
 
 CREATE TABLE IF NOT EXISTS "user_game_stats" (
-    "user_id" INTEGER PRIMARY KEY,
+    "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+    "user_id" INTEGER NOT NULL,
     "game_type" VARCHAR(50) NOT NULL,
     "current_rating" INTEGER DEFAULT 0 NOT NULL,
     "highest_rating" INTEGER DEFAULT 0 NOT NULL,
