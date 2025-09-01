@@ -24,4 +24,11 @@ export interface IRatingHistoryRepository {
 		limit: number,
 		offset: number
 	): Promise<RatingHistory[] | null>;
+	/**
+	 * 特定のユーザのスコア履歴を取得する
+	 * @param userId
+	 * @param gameType
+	 * @returns スコア履歴
+	 */
+	findRatingByUserId(userId: number, gameType: string): Promise<number[] | null>;
 }

@@ -81,4 +81,27 @@ export class SqliteRatingHistoryRepository implements IRatingHistoryRepository {
 
 		return histories.length > 0 ? histories : null;
 	}
+
+	public async findRatingByUserId(userId: number, gameType: string): Promise<number[] | null> {
+		// ユーザーの全てのレーティングを取得
+		const rows = this.db
+			.prepare(
+				`
+            SELECT
+                rating
+            FROM
+                rating_history
+            WHERE
+                user_id = ?
+                AND game_type = ?
+        `
+			)
+			.all(userId, gameType);
+
+		if (!rows || rows.length === 0) {
+			return null;
+		}
+
+		return rows.map((row: any) => row.rating);
+	}
 }
