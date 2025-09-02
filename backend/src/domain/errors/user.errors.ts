@@ -21,3 +21,19 @@ export class UserAlreadyInRoomError extends Error {
 		this.name = "UserAlreadyInRoomError";
 	}
 }
+
+// 指定されたゲームタイプが存在しない
+export class GameTypeNotFoundError extends Error {
+	constructor() {
+		super("Game type is not found.\nAvailable game types are: 'duel', 'tournament'");
+		this.name = "GameTypeNotFoundError";
+	}
+}
+
+// ページネーションのパラメータが不正
+export class InvalidPaginationError extends Error {
+	constructor() {
+		super("Invalid pagination parameters.");
+		this.name = "InvalidPaginationError";
+	}
+}

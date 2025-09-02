@@ -30,5 +30,5 @@ export interface IRatingHistoryRepository {
 	 * @param gameType
 	 * @returns スコア履歴
 	 */
-	findRatingByUserId(userId: number, gameType: string): Promise<number[] | null>;
+	findRatingByUserId(userId: number, gameType: string): Promise<{ rating: number, date: string }[] | null>;
 }

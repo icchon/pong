@@ -1,6 +1,8 @@
 import { FastifyRequest, FastifyReply } from "fastify";
 import { FindOrCreateUser } from "../../application/usecases/user/FindOrCreateUser";
 import { FindOrCreateUserDTO } from "../../application/usecases/user/dto/FindOrCreateUserFromOAuth.dto";
+import { GetUserStats } from "../../application/usecases/user/GetUserStats";
+import { GetUserMatchHistory } from "../../application/usecases/user/GetUserMatchHitory";
 import { AppCredentialDTO } from "../../application/services/dto/AuthServiceOutPut.dto";
 import { IAuthService } from "../../application/services/IAuthService";
 import { ControllerErrorHandler } from "./ControllerErrorHandler";
@@ -12,7 +14,9 @@ export class UserController {
 
 	constructor(
 		private authService: IAuthService,
-		private findOrCreateUser: FindOrCreateUser
+		private findOrCreateUser: FindOrCreateUser,
+        private getUserStats: GetUserStats,
+        private getUserMatchHistory: GetUserMatchHistory
 	) {
 		this.errorHandler = new ControllerErrorHandler();
 	}
@@ -59,26 +63,36 @@ export class UserController {
 		}
 	}
 
-    public async getUserStats(req: FastifyRequest, rep: FastifyReply) {
-            const userId = Number(req.params.userId);
+    public async handleGetUserStats(req: FastifyRequest, rep: FastifyReply) {
+            const userId = Number(req.params.user_id);
+            const gameType = String(req.params.game_type);
+
             const validationResult = this.validateUserId(userId, rep);
             if (validationResult.isErr()) {
                 return this.errorHandler.handle(validationResult.error, rep);
             }
 
-            const statsResult = await this.userService.getUserStats(userId);
+            const statsResult = await this.getUserStats.getUserStats(userId, gameType);
 
-            return rep.status(200).send(statsResult);
+            if (statsResult.isErr()) {
+                return this.errorHandler.handle(statsResult.error, rep);
+            }
+
+            return rep.status(200).send(statsResult.value);
     }
 
-    public async getUserMatchHistory(req: FastifyRequest, rep: FastifyReply) {
-            const userId = Number(req.params.userId);
+    public async handleGetUserMatchHistory(req: FastifyRequest, rep: FastifyReply) {
+            const userId = Number(req.params.user_id);
+            const gameType = String(req.params.game_type);
+            const page = Number(req.query.page);
+            const limit = Number(req.query.limit);
+
             const validationResult = this.validateUserId(userId, rep);
             if (validationResult.isErr()) {
                 return this.errorHandler.handle(validationResult.error, rep);
             }
 
-            const matchHistory = await this.userService.getUserMatchHistory(userId);
+            const matchHistory = await this.getUserMatchHistory.getUserMatchHistory(userId, gameType, page, limit);
 
             return rep.status(200).send(matchHistory);
     }

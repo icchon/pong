@@ -71,7 +71,7 @@ export class SqliteUserGameStatsRepository implements IUserGameStatsRepository {
 			userGameStats.currentRating,
 			userGameStats.highestRating,
 			userGameStats.totalWins,
-			userGameStats.totalLoses,
+			userGameStats.totalLosses,
 			userGameStats.lastPlayedAt,
 			userGameStats.updatedAt,
 			userGameStats.userId,

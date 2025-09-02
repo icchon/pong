@@ -7,7 +7,7 @@ export class UserGameStats {
 		private _currentRating: number,
 		private _highestRating: number,
 		private _totalWins: number,
-		private _totalLoses: number,
+		private _totalLosses: number,
 		private _lastPlayedAt: Date,
 		private _updatedAt: Date
 	) {}
@@ -26,7 +26,7 @@ export class UserGameStats {
 
 	public updateLosses(newRating: number): void {
 		this.updateRating(newRating);
-		this._totalLoses++;
+		this._totalLosses++;
 		this._lastPlayedAt = new Date();
 		this._updatedAt = new Date();
 	}
@@ -54,8 +54,8 @@ export class UserGameStats {
 		return this._totalWins;
 	}
 
-	public get totalLoses(): number {
-		return this._totalLoses;
+	public get totalLosses(): number {
+		return this._totalLosses;
 	}
 
 	public get lastPlayedAt(): Date {

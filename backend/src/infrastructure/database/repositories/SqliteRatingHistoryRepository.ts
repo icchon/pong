@@ -82,13 +82,14 @@ export class SqliteRatingHistoryRepository implements IRatingHistoryRepository {
 		return histories.length > 0 ? histories : null;
 	}
 
-	public async findRatingByUserId(userId: number, gameType: string): Promise<number[] | null> {
+	public async findRatingByUserId(userId: number, gameType: string): Promise<{ rating: number, date: string }[] | null> {
 		// ユーザーの全てのレーティングを取得
 		const rows = this.db
 			.prepare(
 				`
             SELECT
-                rating
+                rating,
+                created_at
             FROM
                 rating_history
             WHERE
@@ -102,6 +103,9 @@ export class SqliteRatingHistoryRepository implements IRatingHistoryRepository {
 			return null;
 		}
 
-		return rows.map((row: any) => row.rating);
+		return rows.map((row: any) => ({
+			rating: row.rating,
+			date: row.created_at
+		}));
 	}
 }
