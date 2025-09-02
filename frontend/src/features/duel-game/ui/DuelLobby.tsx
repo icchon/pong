@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React from "react";
 import { GameConfig } from "../../../shared/ui/GameConfig";
 import { AuthContext } from "../../../app/index";
 import { Title } from "../../../shared/ui/Title";
-import { useWebSocket } from "../../../shared/ws/model/useWebSocket";
+import { useDuelLobby } from "../model/useDuelLobby";
 
 interface DuelLobbyProps {
 	setRenderState: (state: "lobby" | "playing") => void; // 親コンポーネントの状態を更新する関数
@@ -10,48 +10,16 @@ interface DuelLobbyProps {
 
 export const DuelLobby: React.FC<DuelLobbyProps> = ({ setRenderState }) => {
 	const auth = React.useContext(AuthContext);
-	const [players, setPlayers] = useState<Array<{ id: string; name: string }>>([]);
 	
-	// room.statusメッセージを受信
-	const handleRoomStatus = useCallback((data: any) => {
-		if (data.players) {
-			setPlayers(data.players);
-		}
-	}, []);
+	// WebSocketロジックをカスタムフックに委譲
+	const { opponent } = useDuelLobby();
 	
-	// WebSocket接続状態を取得（接続確認のため保持）
-	useWebSocket();
-
-	useEffect(() => {
-		// Check for buffered room.status message on mount
-		const buffer = (window as any).roomStatusBuffer;
-		if (buffer?.latest) {
-			handleRoomStatus(buffer.latest);
-			// Clear buffer after processing
-			buffer.latest = null;
-		}
-		
-		// Listen for real-time room.status messages
-		const handleBufferedMessage = (event: CustomEvent) => {
-			handleRoomStatus(event.detail);
-		};
-		
-		window.addEventListener('room.status.buffered', handleBufferedMessage as EventListener);
-		
-		return () => {
-			window.removeEventListener('room.status.buffered', handleBufferedMessage as EventListener);
-		};
-	}, [handleRoomStatus]);
-
 	const handleStartGameClick = () => {
 		// wsでゲーム開始の通知
 		console.log("ゲーム開始ボタンがクリックされました");
 		// 例: 親コンポーネントのレンダリング状態を更新
 		setRenderState("playing"); // ここで適切な状態を渡してください
 	};
-
-	// 対戦相手を取得（自分以外のプレイヤー）
-	const opponent = players.find(player => player.id !== auth?.user?.user_id?.toString());
 
 	return (
 		<>
