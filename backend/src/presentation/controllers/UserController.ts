@@ -3,12 +3,19 @@ import { FindOrCreateUser } from "../../application/usecases/user/FindOrCreateUs
 import { FindOrCreateUserDTO } from "../../application/usecases/user/dto/FindOrCreateUserFromOAuth.dto";
 import { AppCredentialDTO } from "../../application/services/dto/AuthServiceOutPut.dto";
 import { IAuthService } from "../../application/services/IAuthService";
+import { ControllerErrorHandler } from "./ControllerErrorHandler";
+import { UserIdRequiredError } from "../../domain/errors";
+import { Result, ok } from "neverthrow";
 
 export class UserController {
+    private readonly errorHandler: ControllerErrorHandler;
+
 	constructor(
 		private authService: IAuthService,
 		private findOrCreateUser: FindOrCreateUser
-	) {}
+	) {
+		this.errorHandler = new ControllerErrorHandler();
+	}
 
 	async handleFindOrCreateUser(
 		req: FastifyRequest<{ Body: { token: string } }>,
@@ -51,4 +58,35 @@ export class UserController {
 			return rep.status(500).send({ error: "Internal Server Error" });
 		}
 	}
+
+    public async getUserStats(req: FastifyRequest, rep: FastifyReply) {
+            const userId = Number(req.params.userId);
+            const validationResult = this.validateUserId(userId, rep);
+            if (validationResult.isErr()) {
+                return this.errorHandler.handle(validationResult.error, rep);
+            }
+
+            const statsResult = await this.userService.getUserStats(userId);
+
+            return rep.status(200).send(statsResult);
+    }
+
+    public async getUserMatchHistory(req: FastifyRequest, rep: FastifyReply) {
+            const userId = Number(req.params.userId);
+            const validationResult = this.validateUserId(userId, rep);
+            if (validationResult.isErr()) {
+                return this.errorHandler.handle(validationResult.error, rep);
+            }
+
+            const matchHistory = await this.userService.getUserMatchHistory(userId);
+
+            return rep.status(200).send(matchHistory);
+    }
+
+    private validateUserId(userId: number | undefined, rep: FastifyReply): Result<void, Error> {
+        if (!userId) {
+            return this.errorHandler.handle(new UserIdRequiredError(), rep);
+        }
+        return ok(undefined);
+    }
 }
