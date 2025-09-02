@@ -21,7 +21,6 @@ function App() {
 	
 	// Global room.status handler that buffers messages
 	useWebSocketMessage("room.status", (data: any) => {
-		console.log("App: room.status received (buffering):", data);
 		roomStatusBuffer.latest = data;
 		
 		// Dispatch custom event for components to listen

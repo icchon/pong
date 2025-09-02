@@ -14,7 +14,6 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({ setRenderState }) => {
 	
 	// room.statusメッセージを受信
 	const handleRoomStatus = useCallback((data: any) => {
-		console.log("DuelLobby: room.status received:", data);
 		if (data.players) {
 			setPlayers(data.players);
 		}
@@ -27,7 +26,6 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({ setRenderState }) => {
 		// Check for buffered room.status message on mount
 		const buffer = (window as any).roomStatusBuffer;
 		if (buffer?.latest) {
-			console.log("DuelLobby: Processing buffered room.status:", buffer.latest);
 			handleRoomStatus(buffer.latest);
 			// Clear buffer after processing
 			buffer.latest = null;
@@ -35,7 +33,6 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({ setRenderState }) => {
 		
 		// Listen for real-time room.status messages
 		const handleBufferedMessage = (event: CustomEvent) => {
-			console.log("DuelLobby: Real-time room.status received:", event.detail);
 			handleRoomStatus(event.detail);
 		};
 		
