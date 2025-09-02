@@ -14,9 +14,9 @@ import { SqliteUnitOfWork } from "./infrastructure/database/SqliteUnitOfWork";
 import { FindOrCreateUser } from "./application/usecases/user/FindOrCreateUser";
 import { AuthService } from "./application/services/AuthService";
 import { RoomService } from "./application/services/game/RoomService";
-import { ConnectionManager } from "./application/services/game/ConnectionManager";
 import { GameStartService } from "./application/services/game/GameStartService";
 import { MfaSetupService } from "./application/services/auth/MfaSetupService";
+import { RoomHandler } from "./application/ws/handlers/RoomHandler";
 
 // presentation
 import { UserController } from "./presentation/controllers/UserController";
@@ -45,14 +45,12 @@ async function main() {
 	const mfaRepository = new SqliteMfaRepository(db);
 	const uow = new SqliteUnitOfWork(db);
 
-	// ユーザ、ルーム管理
-	const connectionManager = new ConnectionManager();
 
 	// ユースケースとサービスのインスタンス化
 	const authService = new AuthService(userRepository, sessionRepository, {
 		google: new GoogleAuthProvider(),
 	});
-	const roomService = new RoomService(uow, roomRepository, connectionManager);
+	const roomService = new RoomService(uow, roomRepository);
 	const gameStartService = new GameStartService(uow, roomRepository, matchRepository);
 	const mfaSetupService = new MfaSetupService(mfaRepository);
 
@@ -74,8 +72,14 @@ async function main() {
 	createMatchRoutes(server, matchController, tournamentController);
 	createMfaRoutes(server, mfaController);
 
+	// WebSocket handlers
+	const roomHandler = new RoomHandler();
+	
 	// WebSocketルート登録
 	const { createWebSocketRoutes } = require("./application/ws/wsPlugin");
+	const { wsController } = require("./application/ws/wsController");
+	wsController.registerHandler("room", roomHandler);
+	
 	const wsPlugin = createWebSocketRoutes(server);
 	server.register(wsPlugin);
 	// サーバー起動

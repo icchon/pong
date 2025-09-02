@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { GameConfig } from "../../../shared/ui/GameConfig";
 import { AuthContext } from "../../../app/index";
 import { Title } from "../../../shared/ui/Title";
+import { useWebSocketMessage } from "../../../shared/ws/model/useWebSocket";
 
 interface DuelLobbyProps {
 	setRenderState: (state: "lobby" | "playing") => void; // 親コンポーネントの状態を更新する関数
@@ -9,12 +10,25 @@ interface DuelLobbyProps {
 
 export const DuelLobby: React.FC<DuelLobbyProps> = ({ setRenderState }) => {
 	const auth = React.useContext(AuthContext);
+	const [players, setPlayers] = useState<Array<{ id: string; name: string }>>([]);
+
+	// room.statusメッセージを受信
+	useWebSocketMessage("room.status", (data: any) => {
+		console.log("room.status received:", data);
+		if (data.players) {
+			setPlayers(data.players);
+		}
+	});
+
 	const handleStartGameClick = () => {
 		// wsでゲーム開始の通知
 		console.log("ゲーム開始ボタンがクリックされました");
 		// 例: 親コンポーネントのレンダリング状態を更新
 		setRenderState("playing"); // ここで適切な状態を渡してください
 	};
+
+	// 対戦相手を取得（自分以外のプレイヤー）
+	const opponent = players.find(player => player.id !== auth?.user?.user_id?.toString());
 
 	return (
 		<>
@@ -25,7 +39,7 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({ setRenderState }) => {
 					<div className="text-center text-2xl">
 						<p className="mb-2">{auth?.user?.name}</p>
 						<p className="text-4xl font-extrabold">VS</p>
-						<p className="mt-2">{"sample"}</p>
+						<p className="mt-2">{opponent?.name || "待機中..."}</p>
 					</div>
 				</div>
 
