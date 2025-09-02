@@ -6,6 +6,8 @@ import { SqliteRoomRepository } from "./infrastructure/database/repositories/Sql
 import { SqliteSessionRepository } from "./infrastructure/database/repositories/SqliteSessionRepository";
 import { SqliteMfaRepository } from "./infrastructure/database/repositories/SqliteMfaRepository";
 import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvider";
+import { SqliteUserGameStatsRepository } from "./infrastructure/database/repositories/SqliteUserGameStatsRepository";
+import { SqliteRatingHistoryRepository } from "./infrastructure/database/repositories/SqliteRatingHistoryRepository";
 
 // infrastructure
 import { SqliteUnitOfWork } from "./infrastructure/database/SqliteUnitOfWork";
@@ -17,6 +19,8 @@ import { RoomService } from "./application/services/game/RoomService";
 import { ConnectionManager } from "./application/services/game/ConnectionManager";
 import { GameStartService } from "./application/services/game/GameStartService";
 import { MfaSetupService } from "./application/services/auth/MfaSetupService";
+import { UserStats } from "./application/usecases/user/GetUserStats";
+import { UserMatchHistory } from "./application/usecases/user/GetUserMatchHitory";
 
 // presentation
 import { UserController } from "./presentation/controllers/UserController";
@@ -43,6 +47,8 @@ async function main() {
 	const matchRepository = new SqliteMatchRepository(db);
 	const sessionRepository = new SqliteSessionRepository(db);
 	const mfaRepository = new SqliteMfaRepository(db);
+	const userGameStatsRepository = new SqliteUserGameStatsRepository(db);
+	const ratingHistoryRepository = new SqliteRatingHistoryRepository(db);
 	const uow = new SqliteUnitOfWork(db);
 
 	// ユーザ、ルーム管理
@@ -55,10 +61,21 @@ async function main() {
 	const roomService = new RoomService(uow, roomRepository, connectionManager);
 	const gameStartService = new GameStartService(uow, roomRepository, matchRepository);
 	const mfaSetupService = new MfaSetupService(mfaRepository);
+	const userStats = new UserStats(
+		userGameStatsRepository,
+		ratingHistoryRepository,
+		userRepository
+	);
+	const userMatchHistory = new UserMatchHistory(matchRepository, userRepository);
 
 	// コントローラーとルート登録
 	const findOrCreateUser = new FindOrCreateUser(userRepository);
-	const userController = new UserController(authService, findOrCreateUser);
+	const userController = new UserController(
+		authService,
+		findOrCreateUser,
+		userStats,
+		userMatchHistory
+	);
 	const authController = new AuthController(sessionRepository);
 	const matchController = new MatchController(roomService, gameStartService, userRepository);
 	const tournamentController = new TournamentController(

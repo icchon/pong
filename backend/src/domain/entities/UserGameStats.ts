@@ -1,15 +1,16 @@
-import { plainToInstance } from "class-transformer";
+import { plainToInstance, Type } from "class-transformer";
 
 export class UserGameStats {
 	constructor(
-		public readonly userId: number,
-		public readonly gameType: string,
-		private _currentRating: number,
-		private _highestRating: number,
-		private _totalWins: number,
-		private _totalLosses: number,
-		private _lastPlayedAt: Date,
-		private _updatedAt: Date
+		private stats_id: number,
+		private user_id: number,
+		private game_type: string,
+		private current_rating: number,
+		private highest_rating: number,
+		private total_wins: number,
+		private total_losses: number,
+		private last_played_at: string,
+		private updated_at: string
 	) {}
 
 	public static toInstance<T>(userGameStats: T): UserGameStats | null {
@@ -19,50 +20,62 @@ export class UserGameStats {
 
 	public updateWins(newRating: number): void {
 		this.updateRating(newRating);
-		this._totalWins++;
-		this._lastPlayedAt = new Date();
-		this._updatedAt = new Date();
+		this.total_wins++;
+		this.last_played_at = new Date().toISOString();
+		this.updated_at = new Date().toISOString();
 	}
 
 	public updateLosses(newRating: number): void {
 		this.updateRating(newRating);
-		this._totalLosses++;
-		this._lastPlayedAt = new Date();
-		this._updatedAt = new Date();
+		this.total_losses++;
+		this.last_played_at = new Date().toISOString();
+		this.updated_at = new Date().toISOString();
 	}
 
 	private updateRating(newRating: number): void {
-		this._currentRating = newRating;
-		if (this._currentRating < 0) {
-			this._currentRating = 0;
+		this.current_rating = newRating;
+		if (this.current_rating < 0) {
+			this.current_rating = 0;
 		}
 
-		if (this._currentRating > this._highestRating) {
-			this._highestRating = this._currentRating;
+		if (this.current_rating > this.highest_rating) {
+			this.highest_rating = this.current_rating;
 		}
+	}
+
+	public get statsId(): number {
+		return this.stats_id;
+	}
+
+	public get userId(): number {
+		return this.user_id;
+	}
+
+	public get gameType(): string {
+		return this.game_type;
 	}
 
 	public get currentRating(): number {
-		return this._currentRating;
+		return this.current_rating;
 	}
 
 	public get highestRating(): number {
-		return this._highestRating;
+		return this.highest_rating;
 	}
 
 	public get totalWins(): number {
-		return this._totalWins;
+		return this.total_wins;
 	}
 
 	public get totalLosses(): number {
-		return this._totalLosses;
+		return this.total_losses;
 	}
 
-	public get lastPlayedAt(): Date {
-		return this._lastPlayedAt;
+	public get lastPlayedAt(): string {
+		return this.last_played_at;
 	}
 
-	public get updatedAt(): Date {
-		return this._updatedAt;
+	public get updatedAt(): string {
+		return this.updated_at;
 	}
 }
