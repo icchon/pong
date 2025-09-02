@@ -1,11 +1,11 @@
 // レート推移グラフの各データポイント
-interface IRatingDataPoint {
+export interface IRatingDataPoint {
   date: string;
   rating: number;
 }
 
 // stats エンドポイントのレスポンス全体
-interface IUserStatsResponse {
+export interface IUserStatsResponse {
   currentRating: number;
   highestRating: number;
   totalWins: number;
