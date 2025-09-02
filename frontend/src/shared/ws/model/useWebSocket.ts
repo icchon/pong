@@ -127,7 +127,6 @@ const closeConnection = (
 		isConnected: false,
 		conn: null,
 		connectionStatus: "disconnected",
-		handlers: new Map(),
 	});
 };
 
