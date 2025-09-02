@@ -67,7 +67,14 @@ const registerMessageHandler = (conn: WebSocket, handlers: Map<string, MessageHa
 				return;
 			}
 
+			// Handle built-in message types
+			if (type === "welcome") {
+				console.log("WebSocket welcome message received");
+				return;
+			}
+
 			const handler = handlers.get(type);
+			console.log(`Looking for handler for ${type}, found: ${!!handler}, total handlers: ${handlers.size}, registered types: [${Array.from(handlers.keys()).join(', ')}]`);
 			if (!handler) {
 				console.error(`Unhandled message type: ${type}`);
 				return;
@@ -220,9 +227,12 @@ export const useWebSocketMessage = <T = unknown>(
 	useEffect(() => {
 		const handler: MessageHandler = (payload: unknown) => callback(payload as T);
 		registerHandler(messageType, handler, state.handlers);
+		
+		console.log(`Handler registered for ${messageType}, total handlers: ${state.handlers.size}`);
 
 		return () => {
 			state.handlers.delete(messageType);
+			console.log(`Handler removed for ${messageType}, total handlers: ${state.handlers.size}`);
 		};
 	}, [messageType, callback, state.handlers]);
 };

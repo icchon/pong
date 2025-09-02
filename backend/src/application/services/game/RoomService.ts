@@ -86,12 +86,16 @@ export class RoomService {
 			const newRoom = await this.roomRepository.create("duel", 2, true);
 			console.log(`${user.name}: created new custom duel room: ${newRoom.room_id}`);
 
-			this.joinRoom.execute(newRoom.room_id, user);
+			await this.joinRoom.execute(newRoom.room_id, user);
 
 			this.uow.commit();
 
-			// Broadcast room.status to all clients
-			RoomHandler.broadcastRoomStatus(newRoom);
+			// Get updated room with participants
+			const updatedRoom = await this.roomRepository.findByRoomId(newRoom.room_id);
+			if (updatedRoom) {
+				// Broadcast room.status to all clients
+				RoomHandler.broadcastRoomStatus(updatedRoom);
+			}
 
 			return ok(newRoom);
 		} catch (error) {

@@ -8,11 +8,32 @@ import Tournament from "../pages/tournament/index";
 
 import { AuthContext } from "./model/AuthContext"; //test
 import { useContext, useEffect } from "react";
+import { useWebSocket, useWebSocketMessage } from "../shared/ws/model/useWebSocket";
+
+// グローバルなroom.statusメッセージバッファ
+const roomStatusBuffer = { latest: null as any };
 
 function App() {
 	const { authFetch } = useContext(AuthContext);
+	
+	// Global WebSocket connection
+	const { connect } = useWebSocket();
+	
+	// Global room.status handler that buffers messages
+	useWebSocketMessage("room.status", (data: any) => {
+		console.log("App: room.status received (buffering):", data);
+		roomStatusBuffer.latest = data;
+		
+		// Dispatch custom event for components to listen
+		window.dispatchEvent(new CustomEvent('room.status.buffered', { detail: data }));
+	});
 
 	useEffect(() => {
+		// Establish WebSocket connection early
+		connect();
+		
+		// Make the buffer accessible globally
+		(window as any).roomStatusBuffer = roomStatusBuffer;
 		(async () => {
 			try {
 				const res = await authFetch("/api/auth/me");
@@ -22,7 +43,7 @@ function App() {
 				console.error("認証チェック失敗:", error);
 			}
 		})();
-	}, [authFetch]); //↑テストです
+	}, [authFetch]);
 
 	return (
 		<>
