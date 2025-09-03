@@ -42,7 +42,8 @@ function App() {
 		connect();
 
 		// Make the buffer accessible globally
-		(window as typeof window & { roomStatusBuffer: typeof roomStatusBuffer }).roomStatusBuffer = roomStatusBuffer;
+		(window as typeof window & { roomStatusBuffer: typeof roomStatusBuffer }).roomStatusBuffer =
+			roomStatusBuffer;
 		(async () => {
 			try {
 				const res = await authFetch("/api/auth/me");
@@ -52,7 +53,7 @@ function App() {
 				console.error("認証チェック失敗:", error);
 			}
 		})();
-	// eslint-disable-next-line react-hooks/exhaustive-deps
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [authFetch]);
 
 	return (
