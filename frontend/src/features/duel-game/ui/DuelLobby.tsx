@@ -10,10 +10,10 @@ interface DuelLobbyProps {
 
 export const DuelLobby: React.FC<DuelLobbyProps> = ({ setRenderState }) => {
 	const auth = React.useContext(AuthContext);
-	
+
 	// WebSocketロジックをカスタムフックに委譲
 	const { opponent } = useDuelLobby();
-	
+
 	const handleStartGameClick = () => {
 		// wsでゲーム開始の通知
 		console.log("ゲーム開始ボタンがクリックされました");

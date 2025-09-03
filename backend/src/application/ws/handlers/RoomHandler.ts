@@ -47,7 +47,7 @@ export class RoomHandler implements MessageHandler {
 	): Promise<void> {
 		try {
 			console.log("Handling room.join message:", data);
-			
+
 			// Acknowledge the join request
 			sendMessage(
 				socket,
@@ -74,15 +74,15 @@ export class RoomHandler implements MessageHandler {
 	// room.statusを全クライアントにブロードキャストする静的メソッド
 	public static broadcastRoomStatus(room: Room): void {
 		const roomStatusData: RoomStatusData = {
-			players: room.participants.map(participant => ({
+			players: room.participants.map((participant) => ({
 				id: participant.user_id.toString(),
-				name: participant.name
-			}))
+				name: participant.name,
+			})),
 		};
 
 		const message = {
 			type: "room.status",
-			data: roomStatusData
+			data: roomStatusData,
 		};
 
 		console.log(`Broadcasting room.status for room ${room.room_id}:`, roomStatusData);

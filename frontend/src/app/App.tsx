@@ -11,28 +11,38 @@ import { useContext, useEffect } from "react";
 import { useWebSocket, useWebSocketMessage } from "../shared/ws/model/useWebSocket";
 
 // グローバルなroom.statusメッセージバッファ
-const roomStatusBuffer = { latest: null as any };
+type RoomStatusData = {
+	players?: Player[];
+	[key: string]: unknown;
+};
+
+type Player = {
+	id: string;
+	name: string;
+};
+
+const roomStatusBuffer = { latest: null as RoomStatusData | null };
 
 function App() {
 	const { authFetch } = useContext(AuthContext);
-	
+
 	// Global WebSocket connection
 	const { connect } = useWebSocket();
-	
+
 	// Global room.status handler that buffers messages
-	useWebSocketMessage("room.status", (data: any) => {
+	useWebSocketMessage("room.status", (data: RoomStatusData) => {
 		roomStatusBuffer.latest = data;
-		
+
 		// Dispatch custom event for components to listen
-		window.dispatchEvent(new CustomEvent('room.status.buffered', { detail: data }));
+		window.dispatchEvent(new CustomEvent("room.status.buffered", { detail: data }));
 	});
 
 	useEffect(() => {
 		// Establish WebSocket connection early
 		connect();
-		
+
 		// Make the buffer accessible globally
-		(window as any).roomStatusBuffer = roomStatusBuffer;
+		(window as typeof window & { roomStatusBuffer: typeof roomStatusBuffer }).roomStatusBuffer = roomStatusBuffer;
 		(async () => {
 			try {
 				const res = await authFetch("/api/auth/me");
@@ -42,6 +52,7 @@ function App() {
 				console.error("認証チェック失敗:", error);
 			}
 		})();
+	// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [authFetch]);
 
 	return (

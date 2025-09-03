@@ -12,7 +12,7 @@ async function wsPlugin(fastify: FastifyInstance) {
 	fastify.get("/api/ws", { websocket: true }, async (connection: any, req) => {
 		try {
 			console.log("WebSocket connection established");
-			
+
 			// JWT認証
 			let userId: number | undefined;
 			try {

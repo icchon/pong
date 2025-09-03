@@ -45,7 +45,6 @@ async function main() {
 	const mfaRepository = new SqliteMfaRepository(db);
 	const uow = new SqliteUnitOfWork(db);
 
-
 	// ユースケースとサービスのインスタンス化
 	const authService = new AuthService(userRepository, sessionRepository, {
 		google: new GoogleAuthProvider(),
@@ -74,12 +73,12 @@ async function main() {
 
 	// WebSocket handlers
 	const roomHandler = new RoomHandler();
-	
+
 	// WebSocketルート登録
 	const { createWebSocketRoutes } = require("./application/ws/wsPlugin");
 	const { wsController } = require("./application/ws/wsController");
 	wsController.registerHandler("room", roomHandler);
-	
+
 	const wsPlugin = createWebSocketRoutes(server);
 	server.register(wsPlugin);
 	// サーバー起動

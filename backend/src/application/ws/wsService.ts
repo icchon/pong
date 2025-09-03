@@ -16,7 +16,7 @@ class WsService {
 
 	public removeClient(client: WebSocket): void {
 		this.clients.delete(client);
-		
+
 		// Remove from user connections map
 		for (const [userId, ws] of this.userConnections.entries()) {
 			if (ws === client) {

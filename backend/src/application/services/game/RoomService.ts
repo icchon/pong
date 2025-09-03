@@ -36,14 +36,14 @@ export class RoomService {
 			const room: Room | null = await this.roomRepository.findDuelRandomRoom();
 			if (room) {
 				await this.joinRoom.execute(room.room_id, user);
-				
+
 				// Get updated room with participants
 				const updatedRoom = await this.roomRepository.findByRoomId(room.room_id);
 				if (updatedRoom) {
 					// Broadcast room.status to all clients
 					RoomHandler.broadcastRoomStatus(updatedRoom);
 				}
-				
+
 				return ok(room);
 			}
 
@@ -55,14 +55,14 @@ export class RoomService {
 			await this.joinRoom.execute(newRoom.room_id, user);
 
 			this.uow.commit();
-			
+
 			// Get updated room with participants
 			const updatedRoom = await this.roomRepository.findByRoomId(newRoom.room_id);
 			if (updatedRoom) {
 				// Broadcast room.status to all clients
 				RoomHandler.broadcastRoomStatus(updatedRoom);
 			}
-			
+
 			return ok(newRoom);
 		} catch (error) {
 			this.uow.rollback();
@@ -167,10 +167,10 @@ export class RoomService {
 			this.joinRoom.execute(newRoom.room_id, user);
 
 			this.uow.commit();
-			
+
 			// Broadcast room.status to all clients
 			RoomHandler.broadcastRoomStatus(newRoom);
-			
+
 			return ok(newRoom);
 		} catch (error) {
 			console.error("Failed to create tournament room:", error);
