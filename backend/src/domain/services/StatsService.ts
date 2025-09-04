@@ -16,60 +16,55 @@ export class StatsService {
 		const loserId: number = match.participant_ids.find((id) => id !== winnerId) as number;
 		const gameType: string = room.game_type;
 
-		const usersStats: UserGameStats[] = await this.findUserGameStats(
+		const {winnerStats, loserStats} = await this.findUserGameStats(
 			{ winnerId, loserId },
 			gameType
 		);
 
-		const newStats: UserGameStats[] = this.calculateRating(
-			{ winner: usersStats[0], loser: usersStats[1] },
+		const { newWinnerRating, newLoserRating } = this.calculateEloRating(
+			{ winnerStats, loserStats },
 			gameType
 		);
 
-		await this.updateUserGameStats(newStats);
+        // entitieを更新
+        winnerStats.updateWins(newWinnerRating);
+        loserStats.updateLosses(newLoserRating);
 
-		await this.recordRatingHistory(newStats, match.match_id);
+        // user_game_statsを更新
+        await this.userGameStatsRepository.update(winnerStats);
+		await this.userGameStatsRepository.update(loserStats);
+
+        // rating_historyを記録
+		await this.ratingHistoryRepository.create(winnerStats, match.match_id);
+		await this.ratingHistoryRepository.create(loserStats, match.match_id);
 	}
 
 	private async findUserGameStats(
 		{ winnerId, loserId }: { winnerId: number; loserId: number },
 		gameType: string
-	): Promise<[UserGameStats, UserGameStats]> {
+	): Promise<{winnerStats: UserGameStats, loserStats: UserGameStats}> {
 		const [winnerStats, loserStats] = await Promise.all([
 			this.userGameStatsRepository.findOrCreate(winnerId, gameType),
 			this.userGameStatsRepository.findOrCreate(loserId, gameType),
 		]);
 
-		return [winnerStats, loserStats];
+		return {winnerStats, loserStats};
 	}
 
-	// 現状duel, tournamentもプレイしたMatchの身でレート、勝利数を変更している
-	// tournamentで1位になった回数等を保存したい場合は別の処理を追加する必要がある
-	// gameTypeは使用していないがもし将来的にゲーム毎にレート計算を変える場合に備えて引数として受け取る
-	private calculateRating(
-		{ winner, loser }: { winner: UserGameStats; loser: UserGameStats },
+	private calculateEloRating(
+		{ winnerStats, loserStats }: { winnerStats: UserGameStats; loserStats: UserGameStats },
 		gameType: string
-	): UserGameStats[] {
+	): { newWinnerRating: number; newLoserRating: number } {
 		// TODO: Eloレーティングなどの計算ロジックを実装
 
-		const newWinnerRatio = winner.currentRating + 10;
-		const newLoserRatio = loser.currentRating - 10;
+        const K = 64;
 
-		winner.updateWins(newWinnerRatio);
-		loser.updateLosses(newLoserRatio);
-		return [winner, loser];
-	}
+        const expectedScoreWinner = 1 / (1 + Math.pow(10, (loserStats.currentRating - winnerStats.currentRating) / 400));
+        const expectedScoreLoser = 1 / (1 + Math.pow(10, (winnerStats.currentRating - loserStats.currentRating) / 400));
 
-	private async updateUserGameStats(newUserGameStats: UserGameStats[]): Promise<void> {
-		await this.userGameStatsRepository.update(newUserGameStats[0]);
-		await this.userGameStatsRepository.update(newUserGameStats[1]);
-	}
+        const newWinnerRating = winnerStats.currentRating + K * (1 - expectedScoreWinner);
+        const newLoserRating = loserStats.currentRating + K * (0 - expectedScoreLoser);
 
-	private async recordRatingHistory(
-		userGameStats: UserGameStats[],
-		matchId: number
-	): Promise<void> {
-		await this.ratingHistoryRepository.create(userGameStats[0], matchId);
-		await this.ratingHistoryRepository.create(userGameStats[1], matchId);
+        return { newWinnerRating, newLoserRating };
 	}
 }
