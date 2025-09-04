@@ -14,27 +14,26 @@ export class StatsService {
 	public async updateUsersStats(match: Match, room: Room): Promise<void> {
 		const winnerId: number = match.winner_id as number;
 		const loserId: number = match.participant_ids.find((id) => id !== winnerId) as number;
-		const gameType: string = room.game_type;
 
-		const {winnerStats, loserStats} = await this.findUserGameStats(
+		const { winnerStats, loserStats } = await this.findUserGameStats(
 			{ winnerId, loserId },
-			gameType
+			room.game_type
 		);
 
-		const { newWinnerRating, newLoserRating } = this.calculateEloRating(
-			{ winnerStats, loserStats },
-			gameType
-		);
+		const { newWinnerRating, newLoserRating } = this.calculateEloRating({
+			winnerStats,
+			loserStats,
+		});
 
-        // entitieを更新
-        winnerStats.updateWins(newWinnerRating);
-        loserStats.updateLosses(newLoserRating);
+		// entitieを更新
+		winnerStats.updateWins(newWinnerRating);
+		loserStats.updateLosses(newLoserRating);
 
-        // user_game_statsを更新
-        await this.userGameStatsRepository.update(winnerStats);
+		// user_game_statsを更新
+		await this.userGameStatsRepository.update(winnerStats);
 		await this.userGameStatsRepository.update(loserStats);
 
-        // rating_historyを記録
+		// rating_historyを記録
 		await this.ratingHistoryRepository.create(winnerStats, match.match_id);
 		await this.ratingHistoryRepository.create(loserStats, match.match_id);
 	}
@@ -42,29 +41,32 @@ export class StatsService {
 	private async findUserGameStats(
 		{ winnerId, loserId }: { winnerId: number; loserId: number },
 		gameType: string
-	): Promise<{winnerStats: UserGameStats, loserStats: UserGameStats}> {
+	): Promise<{ winnerStats: UserGameStats; loserStats: UserGameStats }> {
 		const [winnerStats, loserStats] = await Promise.all([
 			this.userGameStatsRepository.findOrCreate(winnerId, gameType),
 			this.userGameStatsRepository.findOrCreate(loserId, gameType),
 		]);
 
-		return {winnerStats, loserStats};
+		return { winnerStats, loserStats };
 	}
 
-	private calculateEloRating(
-		{ winnerStats, loserStats }: { winnerStats: UserGameStats; loserStats: UserGameStats },
-		gameType: string
-	): { newWinnerRating: number; newLoserRating: number } {
-		// TODO: Eloレーティングなどの計算ロジックを実装
+	private calculateEloRating({
+		winnerStats,
+		loserStats,
+	}: {
+		winnerStats: UserGameStats;
+		loserStats: UserGameStats;
+	}): { newWinnerRating: number; newLoserRating: number } {
+		const K = 64;
 
-        const K = 64;
+		const expectedScoreWinner =
+			1 / (1 + Math.pow(10, (loserStats.currentRating - winnerStats.currentRating) / 400));
+		const expectedScoreLoser =
+			1 / (1 + Math.pow(10, (winnerStats.currentRating - loserStats.currentRating) / 400));
 
-        const expectedScoreWinner = 1 / (1 + Math.pow(10, (loserStats.currentRating - winnerStats.currentRating) / 400));
-        const expectedScoreLoser = 1 / (1 + Math.pow(10, (winnerStats.currentRating - loserStats.currentRating) / 400));
+		const newWinnerRating = winnerStats.currentRating + K * (1 - expectedScoreWinner);
+		const newLoserRating = loserStats.currentRating + K * (0 - expectedScoreLoser);
 
-        const newWinnerRating = winnerStats.currentRating + K * (1 - expectedScoreWinner);
-        const newLoserRating = loserStats.currentRating + K * (0 - expectedScoreLoser);
-
-        return { newWinnerRating, newLoserRating };
+		return { newWinnerRating, newLoserRating };
 	}
 }
