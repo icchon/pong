@@ -1,15 +1,11 @@
 import { useState, useEffect, useCallback, useContext } from "react";
 import { useWebSocket } from "../../../shared/ws/model/useWebSocket";
 import { AuthContext } from "../../../app/index";
+import type { RoomStatusData } from "../../../../../shared/types/room";
 
 type Player = {
 	id: string;
 	name: string;
-};
-
-type RoomStatusData = {
-	players?: Player[];
-	[key: string]: unknown;
 };
 
 type WindowWithBuffer = Window & {

@@ -8,20 +8,8 @@ import Tournament from "../pages/tournament/index";
 
 import { AuthContext } from "./model/AuthContext"; //test
 import { useContext, useEffect } from "react";
-import { useWebSocket, useWebSocketMessage } from "../shared/ws/model/useWebSocket";
-
-// グローバルなroom.statusメッセージバッファ
-type RoomStatusData = {
-	players?: Player[];
-	[key: string]: unknown;
-};
-
-type Player = {
-	id: string;
-	name: string;
-};
-
-const roomStatusBuffer = { latest: null as RoomStatusData | null };
+import { useWebSocket } from "../shared/ws/model/useWebSocket";
+import { useRoomStatus } from "../shared/ws/model/useRoomStatus";
 
 function App() {
 	const { authFetch } = useContext(AuthContext);
@@ -29,21 +17,12 @@ function App() {
 	// Global WebSocket connection
 	const { connect } = useWebSocket();
 
-	// Global room.status handler that buffers messages
-	useWebSocketMessage("room.status", (data: RoomStatusData) => {
-		roomStatusBuffer.latest = data;
-
-		// Dispatch custom event for components to listen
-		window.dispatchEvent(new CustomEvent("room.status.buffered", { detail: data }));
-	});
+	// Global room.status handler
+	useRoomStatus();
 
 	useEffect(() => {
 		// Establish WebSocket connection early
 		connect();
-
-		// Make the buffer accessible globally
-		(window as typeof window & { roomStatusBuffer: typeof roomStatusBuffer }).roomStatusBuffer =
-			roomStatusBuffer;
 		(async () => {
 			try {
 				const res = await authFetch("/api/auth/me");
