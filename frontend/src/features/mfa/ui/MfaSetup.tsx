@@ -1,6 +1,19 @@
 import { useMfaSetup } from "../model/useMfaSetup";
+import { useContext, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { AuthContext } from "../../../app";
 
 export function MfaSetup() {
+	// 認証されていない場合はホームにリダイレクト
+	const auth = useContext(AuthContext);
+	const navigate = useNavigate();
+	useEffect(() => {
+		if (!auth?.isAuthenticated) {
+			navigate("/");
+		}
+	}, [auth?.isAuthenticated, navigate]);
+
+	
 	const { qr, otpauth, code, enabled, loading, msg, setCode, start, verify } = useMfaSetup();
 
 	return (

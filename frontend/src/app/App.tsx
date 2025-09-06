@@ -10,12 +10,6 @@ import { MfaSetup } from "../features/mfa/ui/MfaSetup";
 import { AuthContext } from "./model/AuthContext"; //test
 import { useContext, useEffect } from "react";
 
-function RequireAuth() {
-	const { isAuthenticated } = useContext(AuthContext);
-	if (!isAuthenticated) return <Navigate to="/" replace />;
-	return <Outlet />;
-}
-
 function App() {
 	const { authFetch, isAuthenticated } = useContext(AuthContext);
 
@@ -41,9 +35,8 @@ function App() {
 						<Route path="/home" element={<OnlineMain />} />
 						<Route path="/duel" element={<Duel />} />
 						<Route path="/tournament" element={<Tournament />} />
-						<Route element={<RequireAuth />}>
-							<Route path="/settings/security" element={<MfaSetup />} />
-						</Route>
+						<Route path="/settings/security" element={<MfaSetup />} />
+						
 					</Route>
 				</Routes>
 			</main>
