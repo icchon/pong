@@ -1,0 +1,98 @@
+# REF: https://prometheus.io/docs/alerting/latest/configuration/
+# REF: https://github.com/prometheus/alertmanager/blob/main/doc/examples/simple.yml#L1
+global:
+  resolve_timeout: 5m
+
+# The root route on which each incoming alert enters.
+route:
+  # The labels by which incoming alerts are grouped together. For example,
+  # multiple alerts coming in for cluster=A and alertname=LatencyHigh would
+  # be batched into a single group.
+  #
+  # To aggregate by all possible labels use '...' as the sole label name.
+  # This effectively disables aggregation entirely, passing through all
+  # alerts as-is. This is unlikely to be what you want, unless you have
+  # a very low alert volume or your upstream notification system performs
+  # its own grouping. Example: group_by: [...]
+  group_by: ['alertname', 'instance', 'severity']
+
+  # When a new group of alerts is created by an incoming alert, wait at
+  # least 'group_wait' to send the initial notification.
+  # This way ensures that you get multiple alerts for the same group that start
+  # firing shortly after another are batched together on the first
+  # notification.
+  # 新しいアラートグループが作成された時の待機時間
+  # 30秒待ってから最初の通知を送信
+  # 短時間で複数のアラートが発生した場合、まとめて通知
+  group_wait: 30s
+
+  # When the first notification was sent, wait 'group_interval' to send a batch
+  # of new alerts that started firing for that group.
+  # 同じグループの新しいアラートの通知間隔
+  # 5分間隔で新しいアラートをバッチ送信
+  group_interval: 5m
+
+  # If an alert has successfully been sent, wait 'repeat_interval' to
+  # resend them.
+  # 同じアラートの再通知間隔
+  # 4時間間隔で同じアラートを再送信
+  repeat_interval: 4h
+
+  # A default receiver
+  receiver: 'discord_webhook'
+
+  # All the above attributes are inherited by all child routes and can
+  # overwritten on each.
+
+  # The child route trees.
+  # 重要度別の通知間隔:
+  routes:
+    - matchers:
+        - severity = critical
+      receiver: 'discord_webhook'
+      repeat_interval: 1h
+    - matchers:
+        - severity = warning
+      receiver: 'discord_webhook'
+      repeat_interval: 2h
+    - matchers:
+        - severity = info
+      receiver: 'discord_webhook'
+      repeat_interval: 4h
+
+receivers:
+  - name: 'discord_webhook'
+    # https://prometheus.io/docs/alerting/latest/configuration/#discord_config
+    discord_configs:
+      - webhook_url_file: /etc/alertmanager/discord_webhook_url
+        # Whether to notify about resolved alerts.
+        send_resolved: true
+        # Message title template.
+        title: '{{ .CommonLabels.alertname }}'
+        # Message body template.
+        message: |
+          **{{ .CommonLabels.severity | title }} Alert**: {{ .CommonAnnotations.summary }}
+
+          {{ .CommonAnnotations.description }}
+
+          **Details:**
+          - **Alert:** {{ .CommonLabels.alertname }}
+          - **Severity:** {{ .CommonLabels.severity }}
+          - **Instance:** {{ .CommonLabels.instance }}
+          - **Status:** {{ .Status }}
+        content: 'Alert: {{ .CommonLabels.alertname }} - {{ .CommonAnnotations.summary }}'
+
+templates:
+  - '/etc/alertmanager/template/*.tmpl'
+
+# Inhibition rules allow to mute a set of alerts given that another alert is
+# firing.
+# We use this to mute any warning-level notifications if the same alert is
+# already critical.
+inhibit_rules:
+  # Criticalアラートが発生している時、同じalertnameとinstanceのWarningアラートを抑制
+  - source_matchers:
+      - severity = critical
+    target_matchers:
+      - severity = warning
+    equal: ['alertname', 'instance']

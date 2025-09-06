@@ -287,6 +287,7 @@ services:
       - "9090:9090"
     volumes:
       - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/rules:/etc/prometheus/rules:ro
       - prometheus_data:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
@@ -326,6 +327,23 @@ services:
       - transcendence_dev_network
     restart: unless-stopped
 
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    container_name: alertmanager
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./monitoring/alertmanager/discord_webhook_url:/etc/alertmanager/discord_webhook_url:ro
+      - alertmanager_data:/alertmanager
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--enable-feature=utf8-strict-mode'
+      - '--storage.path=/alertmanager'
+    networks:
+      - transcendence_dev_network
+    restart: unless-stopped
+
   grafana:
     image: grafana/grafana:12.1.0
     container_name: grafana
@@ -356,6 +374,8 @@ volumes:
     name: devops_certs
 
   grafana_data:
+    driver: local
+  alertmanager_data:
     driver: local
 
 networks:

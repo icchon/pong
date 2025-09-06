@@ -142,3 +142,5 @@ backend/db/data/*.db
 **/certs/
 
 GEMINI.md
+
+monitoring/alertmanager/discord_webhook_url

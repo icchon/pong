@@ -1,0 +1,56 @@
+{{ define "discord.title" }}
+{{ if .CommonAnnotations.summary }}{{ .CommonAnnotations.summary }}{{ else }}{{ .CommonLabels.alertname }}{{ end }}
+{{ end }}
+
+{{ define "discord.message" }}
+{{ if .CommonAnnotations.description }}{{ .CommonAnnotations.description }}{{ else }}{{ .CommonAnnotations.summary }}{{ end }}
+
+**Alert Details:**
+- **Alert Name:** {{ .CommonLabels.alertname }}
+- **Severity:** {{ .CommonLabels.severity }}
+- **Instance:** {{ .CommonLabels.instance }}
+- **Status:** {{ .Status }}
+
+{{ if .CommonAnnotations.description }}
+**Description:** {{ .CommonAnnotations.description }}
+{{ end }}
+
+{{ if .CommonAnnotations.summary }}
+**Summary:** {{ .CommonAnnotations.summary }}
+{{ end }}
+{{ end }}
+
+{{ define "discord.embed" }}
+{
+  "embeds": [
+    {
+      "title": "{{ template "discord.title" . }}",
+      "description": "{{ template "discord.message" . }}",
+      "color": {{ if eq .CommonLabels.severity "critical" }}15158332{{ else if eq .CommonLabels.severity "warning" }}16776960{{ else }}3066993{{ end }},
+      "fields": [
+        {
+          "name": "Alert Name",
+          "value": "{{ .CommonLabels.alertname }}",
+          "inline": true
+        },
+        {
+          "name": "Severity",
+          "value": "{{ .CommonLabels.severity }}",
+          "inline": true
+        },
+        {
+          "name": "Instance",
+          "value": "{{ .CommonLabels.instance }}",
+          "inline": true
+        }
+      ],
+      "timestamp": "{{ .StartsAt }}",
+      "footer": {
+        "text": "Prometheus Alertmanager"
+      }
+    }
+  ]
+}
+{{ end }}
+
+
