@@ -1,0 +1,15 @@
+# https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/
+groups:
+- name: test_alerts
+  # labels:
+  #   team: myteam
+  rules:
+  - alert: TestDiscordWebhook
+    expr: vector(1)
+    for: 0s
+    # keep_firing_for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Discord Webhook Test - ALWAYS FIRING"
+      description: "Testing Discord webhook integration via Alertmanager - This alert is always firing"
