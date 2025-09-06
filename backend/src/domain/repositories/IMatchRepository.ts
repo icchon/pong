@@ -9,7 +9,7 @@ export interface IMatchRepository {
 	 * @throws エラーが発生した場合はErrorをスローします。
 	 */
 	// create(match: Match): Promise<Match>;
-	create(roomId: number, participantIds: number[]): Promise<Match>;
+	create(roomId: number, participantIds: [number, number | null]): Promise<Match>;
 	/**
 	 * Matchエンティティを受け取り、データベースのマッチ情報を更新します。
 	 * statusが"finished"の場合、finished_atプロパティも更新されます。

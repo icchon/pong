@@ -77,6 +77,11 @@ async function main() {
 	createUserRoutes(server, userController, authController);
 	createMatchRoutes(server, matchController, tournamentController);
 	createMfaRoutes(server, mfaController);
+
+	// WebSocketルート登録
+	const { createWebSocketRoutes } = require("./application/ws/wsPlugin");
+	const wsPlugin = createWebSocketRoutes(server);
+	server.register(wsPlugin);
 	// サーバー起動
 	try {
 		await server.listen({ port: 3100, host: "0.0.0.0" });

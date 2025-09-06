@@ -1,9 +1,6 @@
-export type User = {
-	id: number;
-	nickname: string;
-	email: string;
-	statsUrl: string;
-};
+import type { UserData } from "@pong/shared/types/userData";
+
+export type User = UserData;
 
 export type Friend = User;
 

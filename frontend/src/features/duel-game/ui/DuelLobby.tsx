@@ -23,7 +23,7 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({ setRenderState }) => {
 				{/* 左側: 対戦カード */}
 				<div className="flex-1 flex flex-col items-center justify-center p-4 rounded-lg shadow-lg m-2">
 					<div className="text-center text-2xl">
-						<p className="mb-2">{auth?.user?.nickname}</p>
+						<p className="mb-2">{auth?.user?.name}</p>
 						<p className="text-4xl font-extrabold">VS</p>
 						<p className="mt-2">{"sample"}</p>
 					</div>
