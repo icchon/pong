@@ -10,13 +10,15 @@ import {
 	RoomInvalidStateError,
 	RoomFullError,
 } from "../../../domain/errors";
+import { RoomHandler } from "../../ws/handlers/RoomHandler";
+import { wsService } from "../../ws/wsService";
 
 export class RoomService {
 	private joinRoom: JoinRoom;
 
 	constructor(
 		private uow: IUnitOfWork,
-		private roomRepository: IRoomRepository,
+		private roomRepository: IRoomRepository
 	) {
 		this.joinRoom = new JoinRoom(this.roomRepository);
 	}
@@ -25,11 +27,23 @@ export class RoomService {
 		user: User
 	): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
 		console.log(`Attempting to join or create a random duel match for user: ${user.name}`);
+		if (wsService.isUserConnected(user.user_id)) {
+			console.log(`${user.name} is already connected to a room.`);
+			return err(new UserAlreadyInRoomError());
+		}
 
 		try {
 			const room: Room | null = await this.roomRepository.findDuelRandomRoom();
 			if (room) {
-				this.joinRoom.execute(room.room_id, user);
+				await this.joinRoom.execute(room.room_id, user);
+
+				// Get updated room with participants
+				const updatedRoom = await this.roomRepository.findByRoomId(room.room_id);
+				if (updatedRoom) {
+					// Broadcast room.status to all clients
+					RoomHandler.broadcastRoomStatus(updatedRoom);
+				}
+
 				return ok(room);
 			}
 
@@ -38,9 +52,17 @@ export class RoomService {
 			const newRoom = await this.roomRepository.create("duel", 2, true);
 			console.log(`${user.name}: created new random duel room: ${newRoom.room_id}`);
 
-			this.joinRoom.execute(newRoom.room_id, user);
+			await this.joinRoom.execute(newRoom.room_id, user);
 
 			this.uow.commit();
+
+			// Get updated room with participants
+			const updatedRoom = await this.roomRepository.findByRoomId(newRoom.room_id);
+			if (updatedRoom) {
+				// Broadcast room.status to all clients
+				RoomHandler.broadcastRoomStatus(updatedRoom);
+			}
+
 			return ok(newRoom);
 		} catch (error) {
 			this.uow.rollback();
@@ -53,6 +75,10 @@ export class RoomService {
 		user: User
 	): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
 		console.log(`Creating custom duel room for user: ${user.name}`);
+		if (wsService.isUserConnected(user.user_id)) {
+			console.log(`${user.name} is already connected to a room.`);
+			return err(new UserAlreadyInRoomError());
+		}
 
 		try {
 			this.uow.begin();
@@ -60,9 +86,16 @@ export class RoomService {
 			const newRoom = await this.roomRepository.create("duel", 2, true);
 			console.log(`${user.name}: created new custom duel room: ${newRoom.room_id}`);
 
-			this.joinRoom.execute(newRoom.room_id, user);
+			await this.joinRoom.execute(newRoom.room_id, user);
 
 			this.uow.commit();
+
+			// Get updated room with participants
+			const updatedRoom = await this.roomRepository.findByRoomId(newRoom.room_id);
+			if (updatedRoom) {
+				// Broadcast room.status to all clients
+				RoomHandler.broadcastRoomStatus(updatedRoom);
+			}
 
 			return ok(newRoom);
 		} catch (error) {
@@ -83,6 +116,11 @@ export class RoomService {
 		>
 	> {
 		try {
+			if (wsService.isUserConnected(user.user_id)) {
+				console.log(`${user.name} is already connected to a room.`);
+				return err(new UserAlreadyInRoomError());
+			}
+
 			const room: Room | null = await this.roomRepository.findByMatchingId(
 				matchingId,
 				gameType
@@ -101,6 +139,9 @@ export class RoomService {
 
 			this.joinRoom.execute(room.room_id, user);
 
+			// Broadcast room.status to all clients
+			RoomHandler.broadcastRoomStatus(room);
+
 			return ok(room);
 		} catch (error) {
 			console.error(`Critical error on updating room:`, error);
@@ -112,6 +153,10 @@ export class RoomService {
 		user: User
 	): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
 		console.log(`Creating tournament room for user: ${user.name}`);
+		if (wsService.isUserConnected(user.user_id)) {
+			console.log(`${user.name} is already connected to a room.`);
+			return err(new UserAlreadyInRoomError());
+		}
 
 		try {
 			this.uow.begin();
@@ -122,6 +167,10 @@ export class RoomService {
 			this.joinRoom.execute(newRoom.room_id, user);
 
 			this.uow.commit();
+
+			// Broadcast room.status to all clients
+			RoomHandler.broadcastRoomStatus(newRoom);
+
 			return ok(newRoom);
 		} catch (error) {
 			console.error("Failed to create tournament room:", error);

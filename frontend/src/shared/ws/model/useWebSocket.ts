@@ -67,6 +67,12 @@ const registerMessageHandler = (conn: WebSocket, handlers: Map<string, MessageHa
 				return;
 			}
 
+			// Handle built-in message types
+			if (type === "welcome") {
+				console.log("WebSocket welcome message received");
+				return;
+			}
+
 			const handler = handlers.get(type);
 			if (!handler) {
 				console.error(`Unhandled message type: ${type}`);
@@ -120,7 +126,6 @@ const closeConnection = (
 		isConnected: false,
 		conn: null,
 		connectionStatus: "disconnected",
-		handlers: new Map(),
 	});
 };
 

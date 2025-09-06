@@ -3,40 +3,40 @@ import fp from "fastify-plugin";
 import { WsController } from "./wsController";
 import { WsService } from "./wsService";
 import { RawData } from "ws";
-import { ConnectionManager } from "../services/game/ConnectionManager";
 
-export function createWebSocketPlugin(
-	wsService: WsService,
-	connectionManager: ConnectionManager,
-	wsController: WsController
-) {
-	async function wsPlugin(fastify: FastifyInstance) {
-		fastify.get(
-			"/api/ws",
-			{ websocket: true, onRequest: [fastify.authenticate] },
-			(connection: any, req: FastifyRequest) => {
-				const socket = connection;
-				const { userId } = req.user as { userId: number };
-				const { roomId } = req.query as { roomId: string };
-				console.log("/api/ws nikimasita");
-				try {
-					if (!socket) {
-						console.error("[wsPlugin] Socket is null or undefined");
-						return;
-					}
+export function createWebSocketRoutes(fastify: FastifyInstance) {
+	return wsPlugin;
+}
 
-					if (!userId || !roomId) {
-						console.error("[wsPlugin] userId or roomId is missing");
-						// TODO: send error message to client
-						return;
-					}
+async function wsPlugin(fastify: FastifyInstance) {
+	fastify.get("/api/ws", { websocket: true }, async (connection: any, req) => {
+		try {
+			console.log("WebSocket connection established");
 
-					console.log(`[wsPlugin] WebSocket connection established for userId: ${userId}, roomId: ${roomId}`);
+			// JWT認証
+			let userId: number | undefined;
+			try {
+				// WebSocket接続時のJWT検証
+				await (req as any).jwtVerify();
+				const user = (req as any).user;
+				userId = user?.user_id;
+				console.log("WebSocket authenticated user:", userId, "name:", user?.name);
+			} catch (error) {
+				console.log("WebSocket connection without valid authentication:", error);
+				console.log("Headers:", req.headers);
+				console.log("Cookies:", (req as any).cookies);
+			}
 
-					connectionManager.add(userId, parseInt(roomId), socket);
+			//fastifyが提供するconnectionオブジェクトを使用し、ソケットを作成
+			const socket = connection;
 
-					wsService.addClient(socket);
-					wsController.onConnection(socket, wsService.sendMessage);
+			if (!socket) {
+				console.error("Socket is null or undefined");
+				return;
+			}
+
+			wsService.addClient(socket, userId);
+			wsController.onConnection(socket, wsService.sendMessage);
 
 					socket.on("message", (message: RawData) => {
 						console.log(`[wsPlugin] Received message from userId: ${userId}`);

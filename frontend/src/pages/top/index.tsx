@@ -4,21 +4,11 @@ import { Title } from "../../shared/ui/Title";
 import { Button } from "../../shared/ui/Button";
 import { AuthByGoogle } from "../../features/auth-by-google";
 import { AuthContext } from "../../app/index";
-import { useWebSocket, useWebSocketMessage } from "../../shared/ws";
 
 const Home = () => {
 	const navigate = useNavigate();
 	const [isLoginPopupOpen, setIsLoginPopupOpen] = useState(false);
 	const auth = useContext(AuthContext);
-	const [wsMessage, setWsMessage] = useState("");
-
-	const { isConnected, connect } = useWebSocket();
-
-	// Listen for welcome messages
-	useWebSocketMessage<{ message: string }>("welcome", (data) => {
-		console.log("Welcome message received:", data);
-		setWsMessage(data.message);
-	});
 
 	const handleOnlineMatchClick = () => {
 		if (auth?.isAuthenticated) {
@@ -30,6 +20,7 @@ const Home = () => {
 
 	return (
 		<div className="flex flex-col justify-center items-center h-screen">
+<<<<<<< HEAD
 			{wsMessage && (
 				<p className="text-white text-sm mb-4 max-w-md text-center">{wsMessage}</p>
 			)}
@@ -46,6 +37,8 @@ const Home = () => {
 					</button>
 				)}
 			</div>
+=======
+>>>>>>> 91-DuelWSconnection
 			<Title text="超越Pong" variant="primary" />
 			<div className="flex flex-col space-y-4 mt-8">
 				<Button text="ローカル対戦" onClick={() => alert("ローカル対戦未対応です")} />
