@@ -13,7 +13,6 @@ export function MfaSetup() {
 		}
 	}, [auth?.isAuthenticated, navigate]);
 
-	
 	const { qr, otpauth, code, enabled, loading, msg, setCode, start, verify } = useMfaSetup();
 
 	return (
