@@ -1,0 +1,62 @@
+groups:
+  - name: system_alerts
+    rules:
+      # High System CPU Usage
+      - alert: HighSystemCPUUsage
+        expr: 100 - (avg by (instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High system CPU usage detected"
+          description: "System CPU usage is above 80% for more than 2 minutes. Current value: {{ $value }}%"
+
+      # High System Memory Usage
+      - alert: HighSystemMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High system memory usage detected"
+          description: "System memory usage is above 85% for more than 2 minutes. Current value: {{ $value }}%"
+
+      # High Disk Usage
+      - alert: HighDiskUsage
+        expr: (1 - (node_filesystem_avail_bytes / node_filesystem_size_bytes)) * 100 > 90
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High disk usage detected"
+          description: "Disk usage is above 90% for more than 2 minutes. Current value: {{ $value }}%"
+
+      # Node Exporter Down
+      - alert: NodeExporterDown
+        expr: up{job="node_exporter"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Node Exporter is down"
+          description: "Node Exporter has been down for more than 30 seconds"
+
+      # High Network Error Rate
+      - alert: HighNetworkErrorRate
+        expr: rate(node_network_receive_errs_total[5m]) > 10
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High network error rate detected"
+          description: "Network error rate is above 10 errors per second for more than 2 minutes. Current value: {{ $value }}"
+
+      # High Load Average
+      - alert: HighLoadAverage
+        expr: node_load1 > 5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High load average detected"
+          description: "Load average is above 5 for more than 2 minutes. Current value: {{ $value }}"

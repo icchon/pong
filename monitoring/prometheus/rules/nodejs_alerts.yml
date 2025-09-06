@@ -1,0 +1,72 @@
+groups:
+  - name: nodejs_alerts
+    rules:
+      # High CPU Usage
+      - alert: HighCPUUsage
+        expr: irate(process_cpu_user_seconds_total[5m]) * 100 > 80
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage detected"
+          description: "CPU usage is above 80% for more than 2 minutes. Current value: {{ $value }}%"
+
+      # High Memory Usage
+      - alert: HighMemoryUsage
+        expr: (process_resident_memory_bytes / 1024 / 1024) > 512
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage detected"
+          description: "Memory usage is above 512MB for more than 2 minutes. Current value: {{ $value }}MB"
+
+      # High Event Loop Lag
+      - alert: HighEventLoopLag
+        expr: nodejs_eventloop_lag_seconds > 0.1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High event loop lag detected"
+          description: "Event loop lag is above 100ms for more than 1 minute. Current value: {{ $value }}s"
+
+      # High HTTP Error Rate
+      - alert: HighHTTPErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m]) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High HTTP error rate detected"
+          description: "HTTP error rate is above 5% for more than 2 minutes. Current value: {{ $value | humanizePercentage }}"
+
+      # High HTTP Response Time
+      - alert: HighHTTPResponseTime
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High HTTP response time detected"
+          description: "95th percentile HTTP response time is above 1 second for more than 2 minutes. Current value: {{ $value }}s"
+
+      # Process Down
+      - alert: NodeJSProcessDown
+        expr: up{job="api"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Node.js process is down"
+          description: "Node.js process has been down for more than 30 seconds"
+
+      # High Active Connections
+      - alert: HighActiveConnections
+        expr: nodejs_active_requests_total > 100
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High number of active connections"
+          description: "Number of active connections is above 100 for more than 2 minutes. Current value: {{ $value }}"
