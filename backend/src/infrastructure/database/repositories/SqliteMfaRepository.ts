@@ -43,8 +43,8 @@ export class SqliteMfaRepository implements IMfaRepository {
 		this.db
 			.prepare(
 				`
-                INSERT INTO user_mfa(user_id, secret, enabled, fail_count)
-                VALUES (?, ?, 0, 0)
+                INSERT INTO user_mfa(user_id, mfa_type, secret, enabled, fail_count)
+                VALUES (?, 'totp', ?, 0, 0)
                 ON CONFLICT(user_id) DO UPDATE SET secret=excluded.secret, enabled=0, fail_count = 0
                 `
 			)

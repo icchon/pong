@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS "user_sessions" (
 
 CREATE TABLE IF NOT EXISTS "user_mfa" (
     "mfa_id" INTEGER PRIMARY KEY AUTOINCREMENT,
-    "user_id" INTEGER NOT NULL,
+    "user_id" INTEGER NOT NULL UNIQUE,
     "mfa_type" VARCHAR(50) NOT NULL,
     "secret" TEXT NOT NULL,
     "enabled" INTEGER NOT NULL DEFAULT 0,
