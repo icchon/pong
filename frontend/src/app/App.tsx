@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, Outlet } from "react-router-dom";
 import "./App.css";
 import Home from "../pages/top/index";
 import OnlineMain from "../pages/online-main/index";
@@ -9,18 +9,18 @@ import { MfaSetup } from "../features/mfa/ui/MfaSetup";
 
 import { AuthContext } from "./model/AuthContext"; //test
 import { useContext, useEffect } from "react";
-import type { ReactNode } from "react";
 
-function RequireAuth({ children }: { children: ReactNode }) {
+function RequireAuth() {
 	const { isAuthenticated } = useContext(AuthContext);
 	if (!isAuthenticated) return <Navigate to="/" replace />;
-	return <>{children}</>;
+	return <Outlet/>;
 }
 
 function App() {
-	const { authFetch } = useContext(AuthContext);
+	const { authFetch, isAuthenticated } = useContext(AuthContext);
 
 	useEffect(() => {
+		if (!isAuthenticated) return;
 		(async () => {
 			try {
 				const res = await authFetch("/api/auth/me");
@@ -41,14 +41,7 @@ function App() {
 						<Route path="/home" element={<OnlineMain />} />
 						<Route path="/duel" element={<Duel />} />
 						<Route path="/tournament" element={<Tournament />} />
-						<Route
-							path="/settings/security"
-							element={
-								<RequireAuth>
-									<MfaSetup />
-								</RequireAuth>
-							}
-						/>
+						<Route path="/settings/security" element={<MfaSetup />} />
 					</Route>
 				</Routes>
 			</main>

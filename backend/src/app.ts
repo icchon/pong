@@ -58,7 +58,7 @@ async function main() {
 	const gameStartService = new GameStartService(uow, roomRepository, matchRepository);
 	const mfaSetupService = new MfaSetupService(mfaRepository);
 	const startMfaSetup = new StartMfaSetup(mfaRepository, "Pong");
-	const verifyMfaSetup = new VerifyMfaSetup(mfaRepository);
+	const verifyMfaSetup = new VerifyMfaSetup(mfaRepository, uow);
 
 	// コントローラーとルート登録
 	const findOrCreateUser = new FindOrCreateUser(userRepository);

@@ -1,5 +1,6 @@
 import { IMfaRepository } from "../../../domain/repositories/IMfaRepository";
 import { authenticator } from "otplib";
+import { IUnitOfWork } from "../../IUnitOfWork";
 
 export type VerifyMfaSetupInput = {
     userId: number;
@@ -14,7 +15,8 @@ export type VerifyMfaSetupResult =
 export class VerifyMfaSetup {
     constructor(
         private readonly mfaRepository: IMfaRepository,
-        private readonly defaultWindow: [number, number] = [1, 1]
+        private readonly uow: IUnitOfWork,
+        private readonly defaultWindow: [number, number] = [1, 1],
     ) {}
 
     async execute(input: VerifyMfaSetupInput): Promise<VerifyMfaSetupResult> {
@@ -41,9 +43,15 @@ export class VerifyMfaSetup {
             return { ok: false, reason: "InvalidCode", fails };
         }
 
-        await this.mfaRepository.enable(userId);
-        await this.mfaRepository.resetFailCount(userId);
-
+        this.uow.begin();
+        try {
+            await this.mfaRepository.enable(userId);
+            await this.mfaRepository.resetFailCount(userId);
+            this.uow.commit();
+        } catch(error) {
+            this.uow.rollback();
+            throw error;
+        }
         return { ok: true };
     }
 }
