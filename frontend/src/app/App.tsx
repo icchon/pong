@@ -13,7 +13,7 @@ import { useContext, useEffect } from "react";
 function RequireAuth() {
 	const { isAuthenticated } = useContext(AuthContext);
 	if (!isAuthenticated) return <Navigate to="/" replace />;
-	return <Outlet/>;
+	return <Outlet />;
 }
 
 function App() {
@@ -41,7 +41,9 @@ function App() {
 						<Route path="/home" element={<OnlineMain />} />
 						<Route path="/duel" element={<Duel />} />
 						<Route path="/tournament" element={<Tournament />} />
-						<Route path="/settings/security" element={<MfaSetup />} />
+						<Route element={<RequireAuth />}>
+							<Route path="/settings/security" element={<MfaSetup />} />
+						</Route>
 					</Route>
 				</Routes>
 			</main>

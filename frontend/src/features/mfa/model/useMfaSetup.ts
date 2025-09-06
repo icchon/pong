@@ -14,44 +14,44 @@ export function useMfaSetup() {
 	const [loading, setLoading] = useState(false);
 	const [msg, setMsg] = useState<string>("");
 
-    const start = useCallback(async () => {
-        setMsg("");
-        setLoading(true);
-        try {
-            const data: SetupStartResponse = await startMfaSetup(authFetch);
-            setQr(data.qrDataUrl);
-            setOtpauth(data.otpauth);
-            setMsg("AuthenticatorにQRを登録してください");
-        } catch(error) {
-            setMsg(`開始に失敗しました: ${toMsg(error)}`);
-        } finally {
-            setLoading(false);
-        }
-    }, [authFetch]);
+	const start = useCallback(async () => {
+		setMsg("");
+		setLoading(true);
+		try {
+			const data: SetupStartResponse = await startMfaSetup(authFetch);
+			setQr(data.qrDataUrl);
+			setOtpauth(data.otpauth);
+			setMsg("AuthenticatorにQRを登録してください");
+		} catch (error) {
+			setMsg(`開始に失敗しました: ${toMsg(error)}`);
+		} finally {
+			setLoading(false);
+		}
+	}, [authFetch]);
 
-    const verify = useCallback(async () => {
-        setMsg("");
-        setLoading(true);
-        try {
-            await verifyMfaCode(authFetch, code);
-            setEnabled(true);
-            setMsg("2FAが有効になりました");
-        } catch (error) {
-            setMsg(`検証に失敗しました: ${toMsg(error)}`)
-        } finally {
-            setLoading(false);
-        }
-    }, [authFetch,code]);
+	const verify = useCallback(async () => {
+		setMsg("");
+		setLoading(true);
+		try {
+			await verifyMfaCode(authFetch, code);
+			setEnabled(true);
+			setMsg("2FAが有効になりました");
+		} catch (error) {
+			setMsg(`検証に失敗しました: ${toMsg(error)}`);
+		} finally {
+			setLoading(false);
+		}
+	}, [authFetch, code]);
 
-    return {
-        qr,
-        otpauth,
-        code,
-        enabled,
-        loading,
-        msg,
-        setCode:(verify: string) =>setCode(verify.replace(/\D/g, "").slice(0,6)),
-        start,
-        verify,
-    };
+	return {
+		qr,
+		otpauth,
+		code,
+		enabled,
+		loading,
+		msg,
+		setCode: (verify: string) => setCode(verify.replace(/\D/g, "").slice(0, 6)),
+		start,
+		verify,
+	};
 }

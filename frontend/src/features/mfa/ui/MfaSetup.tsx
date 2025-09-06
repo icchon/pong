@@ -24,7 +24,9 @@ export function MfaSetup() {
 					</div>
 					<img src={qr} alt="TOTP QR" className="border rounded" />
 					<details>
-						<summary className="cursor-pointer text-sm text-gray-600">otpauth URL(デバッグ用)</summary>
+						<summary className="cursor-pointer text-sm text-gray-600">
+							otpauth URL(デバッグ用)
+						</summary>
 						<div className="text-xs break-all">{otpauth}</div>
 					</details>
 				</div>
@@ -54,13 +56,13 @@ export function MfaSetup() {
 			)}
 
 			{/* 結果・メッセージ */}
-      		{!!msg && <div className="text-sm">{msg}</div>}
-      		{enabled && (
+			{!!msg && <div className="text-sm">{msg}</div>}
+			{enabled && (
 				<div className="text-green-700 text-sm">
-				✅ 2FAが有効になりました。以降、ニックネーム変更操作で6桁コードが必要になります。
+					✅
+					2FAが有効になりました。以降、ニックネーム変更操作で6桁コードが必要になります。
 				</div>
-      		)}
-	</div>
+			)}
+		</div>
 	);
 }
-

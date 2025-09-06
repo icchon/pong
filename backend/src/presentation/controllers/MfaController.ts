@@ -15,7 +15,7 @@ export class MfaController {
 		try {
 			const user = req.user as JwtUser | undefined;
 			if (!user?.userId) {
-				return rep.code(401).send({ error: "Unauthorized"});
+				return rep.code(401).send({ error: "Unauthorized" });
 			}
 			const label = user.identifier ?? String(user.userId);
 			const out = await this.startMfaSetup.execute({ userId: user.userId, label });
@@ -38,17 +38,21 @@ export class MfaController {
 
 			if (!result.ok) {
 				switch (result.reason) {
-					case "InvalidFormat": return rep.code(400).send({ error: "Invalid code format"});
-					case "NotInitialized": return rep.code(400).send({ error: "MFA not initialized" });
-					case "InvalidCode": return rep.code(400).send({ error: "Invalid code" });
-					case "TooManyAttempts": return rep.code(400).send({ error: "Too many attempts" });
-					}
+					case "InvalidFormat":
+						return rep.code(400).send({ error: "Invalid code format" });
+					case "NotInitialized":
+						return rep.code(400).send({ error: "MFA not initialized" });
+					case "InvalidCode":
+						return rep.code(400).send({ error: "Invalid code" });
+					case "TooManyAttempts":
+						return rep.code(400).send({ error: "Too many attempts" });
 				}
-				return rep.send({ enabled: true});
-			} catch (error) {
-				req.log.error(error);
-				return rep.code(500).send({ error: "Internal Server error" });
 			}
+			return rep.send({ enabled: true });
+		} catch (error) {
+			req.log.error(error);
+			return rep.code(500).send({ error: "Internal Server error" });
+		}
 	}
 }
 

@@ -4,14 +4,14 @@ export type SetupStartResponse = {
 };
 
 export type VerifyResult = {
-    enabled: boolean
+	enabled: boolean;
 };
 
 export class MfaError extends Error {
-    status?: number;
-    constructor(message: string, status?: number) {
-        super(message);
-        this.name = "MfaError";
-        this.status = status;
-    }
+	status?: number;
+	constructor(message: string, status?: number) {
+		super(message);
+		this.name = "MfaError";
+		this.status = status;
+	}
 }
