@@ -2,7 +2,9 @@ import { FastifyRequest, FastifyReply } from "fastify";
 import { ISessionRepository } from "../../domain/repositories/ISessionRepository";
 
 export class AuthController {
-	constructor(private sessionRepository: ISessionRepository) {}
+	constructor(
+		private sessionRepository: ISessionRepository
+	) {}
 	// APIリクエスト後の認証回りの確認のためのテスト実装
 	// GET /api/auth/me JWTペイロードからuserIdを返すだけ
 	async getMe(req: FastifyRequest, rep: FastifyReply) {
@@ -20,7 +22,7 @@ export class AuthController {
 			}
 
 			const session = await this.sessionRepository.findByRefreshToken(refreshToken);
-			if (!session) {
+			if (!session || !session.user_id) {
 				return rep.code(401).send({ error: "Invalid session" });
 			}
 			// 有効期限切れチェック
@@ -43,15 +45,18 @@ export class AuthController {
 	// セッション削除＋クッキー消去
 	async handleLogout(req: FastifyRequest, rep: FastifyReply) {
 		try {
-			const sessionId = req.cookies.sessionId;
-			if (sessionId) {
-				// DBからセッションを削除
-				await this.sessionRepository.deleteSessionById(sessionId);
+			const refreshToken = req.cookies.refreshToken;
+			if (refreshToken) {
+				const session = await this.sessionRepository.findByRefreshToken(refreshToken);
+				if (session) {
+					// DBからセッションを削除
+					await this.sessionRepository.deleteSessionById(session.id);
+				}
 			}
 			rep.setCookie("refreshToken", "", {
 				httpOnly: true,
 				secure: true,
-				sameSite: "strict",
+				sameSite: "lax",
 				path: "/",
 				maxAge: 0,
 			})

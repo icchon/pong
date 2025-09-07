@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext } from "react";
+import { useState, useEffect, useContext, useMemo, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { AuthContext } from "../../app/index";
 import { DuelLobby, DuelRender } from "../../features/duel-game/index";
@@ -13,20 +13,35 @@ const Duel = () => {
 	const [gameData, setGameData] = useState<GameRenderData | null>(null);
 
 	const roomId = location.state?.gameSession?.roomId;
+	const passedAccessToken = location.state?.accessToken;
+	const accessToken = passedAccessToken || auth.accessToken;
 
-	const { connect, disconnect, send } = useWebSocket(
-		`wss://${window.location.host}/api/ws?roomId=${roomId}`,
-		{
-			autoConnect: true,
-		}
-	);
+	const wsUrl = useMemo(() => {
+		if (!roomId || !accessToken) return undefined;
+		const url = new URL(`wss://${window.location.host}/api/ws`);
+		url.searchParams.set("roomId", roomId);
+		url.searchParams.set("token", accessToken);
+		return url.toString();
+	}, [roomId, accessToken]);
+
+	const { connect, disconnect, send } = useWebSocket(wsUrl, {
+		autoConnect: false,
+	});
+
+	// useRef to hold the latest connect and disconnect functions
+	const connectRef = useRef(connect);
+	connectRef.current = connect;
+	const disconnectRef = useRef(disconnect);
+	disconnectRef.current = disconnect;
 
 	useEffect(() => {
-		connect();
+		if (wsUrl) {
+			connectRef.current();
+		}
 		return () => {
-			disconnect();
+			disconnectRef.current();
 		};
-	}, [connect, disconnect]);
+	}, [wsUrl]);
 
 	// 認証されていない場合はホームにリダイレクト
 	useEffect(() => {

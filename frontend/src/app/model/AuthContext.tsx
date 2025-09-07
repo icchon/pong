@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 export const AuthContext = createContext<AuthContextType>({
 	isAuthenticated: false,
 	user: null,
+	accessToken: null,
 	logout: async () => {},
 	setSession: () => {},
 	authFetch: async () => new Response(null, { status: 401 }),
@@ -100,6 +101,7 @@ export function APIAuthProvider({ children }: Props) {
 		() => ({
 			isAuthenticated: !!sessionState,
 			user: sessionState?.user ?? null,
+			accessToken: sessionState?.accessToken ?? null,
 			setSession,
 			logout,
 			authFetch,

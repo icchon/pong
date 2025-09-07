@@ -8,32 +8,27 @@ import Tournament from "../pages/tournament/index";
 
 import { AuthContext } from "./model/AuthContext"; //test
 import { useContext, useEffect } from "react";
-import { useWebSocket } from "../shared/ws/model/useWebSocket";
 import { useRoomStatus } from "../shared/ws/model/useRoomStatus";
 
 function App() {
-	const { authFetch } = useContext(AuthContext);
-
-	// Global WebSocket connection
-	const { connect } = useWebSocket();
+	const { authFetch, isAuthenticated } = useContext(AuthContext);
 
 	// Global room.status handler
 	useRoomStatus();
 
 	useEffect(() => {
-		// Establish WebSocket connection early
-		connect();
-		(async () => {
-			try {
-				const res = await authFetch("/api/auth/me");
-				const { userId } = await res.json();
-				console.log("認証チェック userId:", userId);
-			} catch (error) {
-				console.error("認証チェック失敗:", error);
-			}
-		})();
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [authFetch]);
+		if (isAuthenticated) {
+			(async () => {
+				try {
+					const res = await authFetch("/api/auth/me");
+					const { userId } = await res.json();
+					console.log("認証チェック userId:", userId);
+				} catch (error) {
+					console.error("認証チェック失敗:", error);
+				}
+			})();
+		}
+	}, [isAuthenticated, authFetch]);
 
 	return (
 		<>

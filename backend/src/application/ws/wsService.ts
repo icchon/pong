@@ -7,6 +7,11 @@ export class WsService {
 	private userConnections: Map<User["user_id"], WebSocket> = new Map();
 
 	public addClient(client: WebSocket, userId?: User["user_id"]): void {
+		if (userId && this.userConnections.has(userId)) {
+			console.log(`Closing existing connection for user ${userId}.`);
+			const oldSocket = this.userConnections.get(userId);
+			oldSocket?.close(4001, "Newer connection established");
+		}
 		this.clients.add(client);
 		if (userId) {
 			this.userConnections.set(userId, client);

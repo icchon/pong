@@ -37,7 +37,7 @@ export class UserController {
 			rep.setCookie("refreshToken", authOutput.refreshToken, {
 				httpOnly: true,
 				secure: true,
-				sameSite: "strict",
+				sameSite: "lax",
 				path: "/",
 				maxAge: 7 * 24 * 60 * 60,
 			});

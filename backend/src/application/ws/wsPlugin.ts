@@ -33,12 +33,36 @@ export function createWebSocketRoutes(fastify: FastifyInstance) {
 					// WebSocket接続時のJWT検証
 					await (req as any).jwtVerify();
 					const user = (req as any).user;
-					if (user?.user_id) {
-						socket.userId = user.user_id;
-						console.log("WebSocket authenticated user:", socket.userId, "name:", user?.name, "roomId:", socket.roomId);
+					if (user?.userId) {
+						socket.userId = user.userId;
+						console.log(
+							"WebSocket authenticated user:",
+							socket.userId,
+							"name:",
+							user?.name,
+							"roomId:",
+							socket.roomId
+						);
 					}
 				} catch (error) {
-					console.log("WebSocket connection without valid authentication:", error);
+					const token = (req.query as { token?: string }).token;
+					if (token) {
+						try {
+							const decoded = fastify.jwt.verify(token) as { userId: number };
+							(req as any).user = decoded;
+							socket.userId = decoded.userId;
+							console.log(
+								"WebSocket authenticated user from query:",
+								socket.userId,
+								"roomId:",
+								socket.roomId
+							);
+						} catch (queryError) {
+							console.log("WebSocket connection with invalid token in query:", queryError);
+						}
+					} else {
+						console.log("WebSocket connection without valid authentication:", error);
+					}
 				}
 
 				wsService.addClient(socket, socket.userId);
