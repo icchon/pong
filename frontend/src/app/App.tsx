@@ -5,6 +5,7 @@ import OnlineMain from "../pages/online-main/index";
 import Duel from "../pages/duel/index";
 import { Layout } from "../widgets/layout";
 import Tournament from "../pages/tournament/index";
+import { MfaSetup } from "../features/mfa/ui/MfaSetup";
 
 import { AuthContext } from "./model/AuthContext"; //test
 import { useContext, useEffect } from "react";
@@ -12,7 +13,7 @@ import { useWebSocket } from "../shared/ws/model/useWebSocket";
 import { useRoomStatus } from "../shared/ws/model/useRoomStatus";
 
 function App() {
-	const { authFetch } = useContext(AuthContext);
+	const { authFetch, isAuthenticated } = useContext(AuthContext);
 
 	// Global WebSocket connection
 	const { connect } = useWebSocket();
@@ -21,7 +22,8 @@ function App() {
 	useRoomStatus();
 
 	useEffect(() => {
-		// Establish WebSocket connection early
+		if (!isAuthenticated) return;
+
 		connect();
 		(async () => {
 			try {
@@ -44,6 +46,7 @@ function App() {
 						<Route path="/home" element={<OnlineMain />} />
 						<Route path="/duel" element={<Duel />} />
 						<Route path="/tournament" element={<Tournament />} />
+						<Route path="/settings/security" element={<MfaSetup />} />
 					</Route>
 				</Routes>
 			</main>
