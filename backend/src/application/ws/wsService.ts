@@ -1,17 +1,39 @@
 import { WebSocket } from "ws";
+import { User } from "../../domain/entities/User";
 
 //Websocketに接続したクライアントを管理するクラス
 class WsService {
 	private clients: Set<WebSocket> = new Set();
+	private userConnections: Map<User["user_id"], WebSocket> = new Map();
 
-	public addClient(client: WebSocket): void {
+	public addClient(client: WebSocket, userId?: User["user_id"]): void {
 		this.clients.add(client);
+		if (userId) {
+			this.userConnections.set(userId, client);
+		}
 		console.log("Client added. Total clients:", this.clients.size);
 	}
 
 	public removeClient(client: WebSocket): void {
 		this.clients.delete(client);
+
+		// Remove from user connections map
+		for (const [userId, ws] of this.userConnections.entries()) {
+			if (ws === client) {
+				this.userConnections.delete(userId);
+				break;
+			}
+		}
 		console.log("Client removed. Total clients:", this.clients.size);
+	}
+
+	public findUserConnection(userId: User["user_id"]): WebSocket | null {
+		return this.userConnections.get(userId) || null;
+	}
+
+	public isUserConnected(userId: User["user_id"]): boolean {
+		const client = this.userConnections.get(userId);
+		return client ? client.readyState === WebSocket.OPEN : false;
 	}
 
 	public broadcast(message: string, excludeClient?: WebSocket): void {
@@ -26,6 +48,15 @@ class WsService {
 		if (client.readyState === WebSocket.OPEN) {
 			client.send(message);
 		}
+	}
+
+	public sendMessageToUser(userId: User["user_id"], message: string): boolean {
+		const client = this.userConnections.get(userId);
+		if (client && client.readyState === WebSocket.OPEN) {
+			client.send(message);
+			return true;
+		}
+		return false;
 	}
 }
 
