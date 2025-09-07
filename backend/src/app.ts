@@ -16,11 +16,13 @@ import { SqliteUnitOfWork } from "./infrastructure/database/SqliteUnitOfWork";
 import { FindOrCreateUser } from "./application/usecases/user/FindOrCreateUser";
 import { AuthService } from "./application/services/AuthService";
 import { RoomService } from "./application/services/game/RoomService";
-import { ConnectionManager } from "./application/services/game/ConnectionManager";
 import { GameStartService } from "./application/services/game/GameStartService";
 import { MfaSetupService } from "./application/services/auth/MfaSetupService";
 import { UserStats } from "./application/usecases/user/GetUserStats";
 import { UserMatchHistory } from "./application/usecases/user/GetUserMatchHitory";
+import { RoomHandler } from "./application/ws/handlers/RoomHandler";
+import { StartMfaSetup } from "./application/usecases/auth/StartMfaSetup";
+import { VerifyMfaSetup } from "./application/usecases/auth/VerifyMfaSetup";
 
 // presentation
 import { UserController } from "./presentation/controllers/UserController";
@@ -51,14 +53,11 @@ async function main() {
 	const ratingHistoryRepository = new SqliteRatingHistoryRepository(db);
 	const uow = new SqliteUnitOfWork(db);
 
-	// ユーザ、ルーム管理
-	const connectionManager = new ConnectionManager();
-
 	// ユースケースとサービスのインスタンス化
 	const authService = new AuthService(userRepository, sessionRepository, {
 		google: new GoogleAuthProvider(),
 	});
-	const roomService = new RoomService(uow, roomRepository, connectionManager);
+	const roomService = new RoomService(uow, roomRepository);
 	const gameStartService = new GameStartService(uow, roomRepository, matchRepository);
 	const mfaSetupService = new MfaSetupService(mfaRepository);
 	const userStats = new UserStats(
@@ -67,6 +66,8 @@ async function main() {
 		userRepository
 	);
 	const userMatchHistory = new UserMatchHistory(matchRepository, userRepository);
+	const startMfaSetup = new StartMfaSetup(mfaRepository, "Pong");
+	const verifyMfaSetup = new VerifyMfaSetup(mfaRepository, uow);
 
 	// コントローラーとルート登録
 	const findOrCreateUser = new FindOrCreateUser(userRepository);
@@ -83,7 +84,7 @@ async function main() {
 		gameStartService,
 		userRepository
 	);
-	const mfaController = new MfaController(mfaSetupService);
+	const mfaController = new MfaController(startMfaSetup, verifyMfaSetup);
 
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});
@@ -91,8 +92,14 @@ async function main() {
 	createMatchRoutes(server, matchController, tournamentController);
 	createMfaRoutes(server, mfaController);
 
+	// WebSocket handlers
+	const roomHandler = new RoomHandler();
+
 	// WebSocketルート登録
 	const { createWebSocketRoutes } = require("./application/ws/wsPlugin");
+	const { wsController } = require("./application/ws/wsController");
+	wsController.registerHandler("room", roomHandler);
+
 	const wsPlugin = createWebSocketRoutes(server);
 	server.register(wsPlugin);
 	// サーバー起動
