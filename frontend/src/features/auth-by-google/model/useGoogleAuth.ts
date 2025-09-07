@@ -13,12 +13,11 @@ export function useGoogleAuth() {
 			credentials: "include",
 			body: JSON.stringify({ token }),
 		});
-		if (!res.ok) throw new Error("HTTP ${res.status}");
+		if (!res.ok) throw new Error(`HTTP ${res.status}`);
 		const data: AuthResult = await res.json();
-		console.log("response data", data);
+		console.log("Data received from /api/auth/google:", data);
+
 		// AuthContextにもセット
-		// nickname,user_id,auth_token
-		// auth?.setUser(...);
 		setSession({
 			accessToken: data.accessToken,
 			user: data.user,

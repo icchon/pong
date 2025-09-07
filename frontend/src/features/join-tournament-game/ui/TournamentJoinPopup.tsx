@@ -1,15 +1,41 @@
 import { CustomMatchPopup } from "../../../shared/ui/CustomMatchPopup";
+import { Popup } from "../../../shared/ui/Popup";
 
 type TournamentJoinPopupProps = {
-	onJoinMatch: () => void;
-	onCreateMatch: () => void;
+	onJoinMatch: (matchId: string) => Promise<void>;
+	onCreateMatch: () => Promise<void>;
 	onClose: () => void;
+	isLoading: boolean;
+	error: string | null;
+	resetError: () => void;
 };
 
 export const TournamentJoinPopup = ({
 	onJoinMatch,
 	onCreateMatch,
 	onClose,
+	isLoading,
+	error,
+	resetError,
 }: TournamentJoinPopupProps) => {
-	return <CustomMatchPopup onClose={onClose} onJoin={onJoinMatch} onCreate={onCreateMatch} />;
+	// エラーがある場合は、エラーポップアップを優先的に表示する
+	if (error) {
+		return (
+			<Popup
+				title="エラー"
+				message={error}
+				onClose={resetError} // エラーをリセットして閉じる
+				buttons={[{ label: "閉じる", onClick: resetError }]}
+			/>
+		);
+	}
+
+	return (
+		<CustomMatchPopup
+			onClose={onClose}
+			onJoin={onJoinMatch}
+			onCreate={onCreateMatch}
+			isLoading={isLoading}
+		/>
+	);
 };

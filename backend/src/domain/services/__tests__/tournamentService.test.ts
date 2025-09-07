@@ -565,8 +565,8 @@ describe("TournamentService", () => {
 				const winner: User = {
 					user_id: winnerId,
 					name: "test-user",
-					created_at: new Date(),
-					updated_at: new Date(),
+					created_at: new Date().toISOString(),
+					updated_at: new Date().toISOString(),
 					identifier: "test-identifier",
 				};
 

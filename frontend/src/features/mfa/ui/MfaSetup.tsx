@@ -1,75 +1,33 @@
-import { useState, useContext } from "react";
+import { useMfaSetup } from "../model/useMfaSetup";
+import { useContext, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../../app";
 
-type SetupStartResponse = {
-	otpauth: string;
-	qrDataUrl: string;
-};
-
-const toMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
 export function MfaSetup() {
-	const { authFetch } = useContext(AuthContext);
-	const [qr, setQr] = useState<string>("");
-	const [otpauth, setOtpauth] = useState<string>(""); //デバック表示
-	const [code, setCode] = useState("");
-	const [enabled, setEnabled] = useState(false);
-	const [loading, setLoading] = useState(false);
-	const [msg, setMsg] = useState<string>("");
-
-	const start = async () => {
-		setMsg("");
-		setLoading(true);
-		try {
-			const res = await authFetch("/api/mfa/setup/start", { method: "POST" });
-			if (!res.ok) {
-				throw new Error(`HTTP ${res.status}`);
-			}
-			const data: SetupStartResponse = await res.json();
-			setQr(data.qrDataUrl);
-			setOtpauth(data.otpauth);
-			setMsg("AuthenticatorにQRを登録してください");
-		} catch (error: unknown) {
-			setMsg(`開始に失敗しました: ${toMessage(error)}`);
-		} finally {
-			setLoading(false);
+	// 認証されていない場合はホームにリダイレクト
+	const auth = useContext(AuthContext);
+	const navigate = useNavigate();
+	useEffect(() => {
+		if (!auth?.isAuthenticated) {
+			navigate("/");
 		}
-	};
+	}, [auth?.isAuthenticated, navigate]);
 
-	const verify = async () => {
-		setMsg("");
-		setLoading(true);
-		try {
-			const res = await authFetch("/api/mfa/setup/verify", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ code }),
-			});
-			if (!res.ok) {
-				const body = await res.json().catch(() => ({}));
-				console.log("[MFA verify] server error body:", body);
-				throw new Error(body?.error || `HTTP ${res.status}`);
-			}
-			setEnabled(true);
-			setMsg("2FAが有効になりました");
-		} catch (error: unknown) {
-			setMsg(`検証に失敗しました: ${toMessage(error)}`);
-		} finally {
-			setLoading(false);
-		}
-	};
+	const { qr, otpauth, code, enabled, loading, msg, setCode, start, verify } = useMfaSetup();
 
 	return (
 		<div className="max-w-md space-y-4">
 			<h2 className="text-xl font-bold">二要素認証(TOTP)設定</h2>
+
 			{/* ステップ1: セットアップ開始 */}
 			<button
 				className="px-4 py-2 rounded bg-blue-600 text-white disabled:opacity-50"
 				onClick={start}
 				disabled={loading}
 			>
-				{loading ? "通信中..." : "2FA を有効化 (セットアップ開始)"}
+				{loading ? "通信中..." : "2FAを有効化(セットアップ開始)"}
 			</button>
+
 			{/* QR と手動入力情報 */}
 			{qr && (
 				<div className="space-y-2 border rounded p-3">
@@ -95,7 +53,7 @@ export function MfaSetup() {
 						pattern="[0-9]*"
 						maxLength={6}
 						value={code}
-						onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+						onChange={(error) => setCode(error.target.value)}
 						className="border rounded p-2 w-full"
 						placeholder="123456"
 					/>

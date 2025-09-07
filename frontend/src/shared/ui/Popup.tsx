@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 type PopupButton = {
 	label: string;
 	onClick: () => void;
+	disabled?: boolean;
 };
 
 type PopupProps = {
@@ -29,8 +30,9 @@ export function Popup({ title, message, onClose, buttons, children }: PopupProps
 					{buttons.map((btn, index) => (
 						<button
 							key={index}
-							className="bg-gray-300 px-4 py-2 w-full hover:bg-gray-400"
+							className="bg-gray-300 px-4 py-2 w-full hover:bg-gray-400 disabled:bg-gray-400 disabled:cursor-not-allowed"
 							onClick={btn.onClick}
+							disabled={btn.disabled}
 						>
 							{btn.label}
 						</button>
