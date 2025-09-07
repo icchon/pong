@@ -1,11 +1,12 @@
 import { FastifyRequest, FastifyReply } from "fastify";
 import { ISessionRepository } from "../../domain/repositories/ISessionRepository";
+import { IUserRepository } from "../../domain/repositories/IUserRepository";
 
 export class AuthController {
 	constructor(
-		private sessionRepository: ISessionRepository
+		private sessionRepository: ISessionRepository,
+		private userRepository: IUserRepository
 	) {}
-	// APIリクエスト後の認証回りの確認のためのテスト実装
 	// GET /api/auth/me JWTペイロードからuserIdを返すだけ
 	async getMe(req: FastifyRequest, rep: FastifyReply) {
 		const { userId } = req.user as { userId: number };
@@ -25,6 +26,7 @@ export class AuthController {
 			if (!session || !session.user_id) {
 				return rep.code(401).send({ error: "Invalid session" });
 			}
+
 			// 有効期限切れチェック
 			const now = new Date();
 			if (session.expiresAt <= now) {
@@ -32,11 +34,16 @@ export class AuthController {
 				return rep.code(401).send({ error: "Refresh token expired" });
 			}
 
+			const user = await this.userRepository.findById(session.user_id);
+			if (!user) {
+				return rep.code(401).send({ error: "User not found" });
+			}
+
 			const accessToken = req.server.jwt.sign(
 				{ userId: session.user_id },
 				{ expiresIn: "60m" }
 			);
-			return rep.send({ accessToken });
+			return rep.send({ accessToken, user });
 		} catch (error) {
 			rep.code(500).send({ error: "Refresh faild " });
 		}

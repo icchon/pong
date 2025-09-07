@@ -64,7 +64,7 @@ async function main() {
 	// コントローラーとルート登録
 	const findOrCreateUser = new FindOrCreateUser(userRepository);
 	const userController = new UserController(authService, findOrCreateUser);
-	const authController = new AuthController(sessionRepository);
+		const authController = new AuthController(sessionRepository, userRepository);
 	const matchController = new MatchController(roomService, gameStartService, userRepository);
 	const tournamentController = new TournamentController(
 		roomService,

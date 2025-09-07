@@ -1,4 +1,4 @@
-import type { AuthContextType, Session } from "./types";
+import type { AuthContextType, Session, User } from "./types";
 import { createContext, useState, useEffect, useMemo, useCallback } from "react";
 import type { ReactNode } from "react";
 
@@ -11,6 +11,7 @@ export const AuthContext = createContext<AuthContextType>({
 	setSession: () => {},
 	authFetch: async () => new Response(null, { status: 401 }),
 });
+
 
 type Props = { children: ReactNode };
 
@@ -44,6 +45,9 @@ export function APIAuthProvider({ children }: Props) {
 			if (!sessionState) {
 				throw new Error("Not authenticated");
 			}
+			const controller = new AbortController();
+			const timeoutId = setTimeout(() => controller.abort(), 10000);
+
 			// ATをヘッダーにセット
 			const makeRequest = (token: string) =>
 				fetch(input, {
@@ -53,24 +57,33 @@ export function APIAuthProvider({ children }: Props) {
 						Authorization: `Bearer ${token}`,
 					},
 					credentials: "include",
+					signal: controller.signal,
 				});
 			// 1回目
 			let res = await makeRequest(sessionState.accessToken);
+			clearTimeout(timeoutId);
+
 			// ATが期限切れの場合RTを使って再取得
 			if (res.status === 401) {
+				const refreshController = new AbortController();
+				const refreshTimeoutId = setTimeout(() => refreshController.abort(), 10000);
 				const refreshRes = await fetch("/api/auth/refresh", {
 					method: "POST",
 					credentials: "include",
+					signal: refreshController.signal,
 				});
+				clearTimeout(refreshTimeoutId);
+
 				if (!refreshRes.ok) {
+					console.error("Refresh token failed or expired. Logging out.");
 					logout();
 					throw new Error("Session expired");
 				}
-				const { accessToken: newToken }: { accessToken: string } = await refreshRes.json();
+				const { accessToken: newToken, user: newUser }: { accessToken: string; user: User } = await refreshRes.json();
 
 				// 新しいトークンでセッション状態のみ更新
 				setSessionState((current) =>
-					current ? { ...current, accessToken: newToken } : null
+					current ? { ...current, accessToken: newToken, user: newUser } : null
 				);
 
 				// 再リクエスト
@@ -83,15 +96,25 @@ export function APIAuthProvider({ children }: Props) {
 
 	useEffect(() => {
 		(async () => {
+			const controller = new AbortController();
+			const timeoutId = setTimeout(() => controller.abort(), 10000);
 			try {
 				const res = await fetch("/api/auth/refresh", {
 					method: "POST",
 					credentials: "include",
+					signal: controller.signal,
 				});
+				clearTimeout(timeoutId);
 				if (!res.ok) return;
 				const data: Session = await res.json();
 				setSessionState(data);
-			} catch {
+			} catch (e) {
+				clearTimeout(timeoutId);
+				if (e instanceof DOMException && e.name === 'AbortError') {
+					console.warn("Initial refresh request timed out.");
+				} else {
+					console.error("Error during initial refresh:", e);
+				}
 				// 一旦ステイ
 			}
 		})();
@@ -108,6 +131,10 @@ export function APIAuthProvider({ children }: Props) {
 		}),
 		[sessionState, setSession, logout, authFetch]
 	);
+
+    useEffect(() => {
+        console.log("AuthContext value updated. isAuthenticated:", value.isAuthenticated, "user:", value.user);
+    }, [value]);
 
 	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

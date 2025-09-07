@@ -28,7 +28,9 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const navigate = useNavigate();
-	const { user, authFetch, accessToken } = useContext(AuthContext);
+	const { user, authFetch, accessToken, isAuthenticated } = useContext(AuthContext);
+
+    console.log("useDuelJoinPopup rendered. isLoading:", isLoading, "duelPopupType:", duelPopupType, "isAuthenticated:", isAuthenticated, "user:", user);
 
 	const resetError = useCallback(() => {
 		setError(null);
@@ -38,9 +40,11 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 	// API呼び出しの共通ロジック
 	const apiCall = useCallback(
 		async (apiFunction: () => Promise<GameSession>) => {
-			if (isLoading) return;
-			console.log("DuelJoinPopup api called");
-			console.log(user);
+			if (isLoading) {
+                console.log("apiCall guarded: isLoading is true. Returning.");
+                return;
+            }
+			console.log("apiCall proceeding. Setting isLoading to true.");
 			setIsLoading(true);
 			setError(null);
 			try {
@@ -53,21 +57,24 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 				console.error("API call failed:", errorMessage);
 				setError(errorMessage);
 			} finally {
+				console.log("apiCall finally block. Setting isLoading to false.");
 				setIsLoading(false);
 			}
 		},
-		[user, navigate, onClose, isLoading, authFetch, accessToken]
+		[user, navigate, onClose, isLoading, authFetch, accessToken, isAuthenticated]
 	);
 
 	// 1. カスタムマッチに参加する
 	const handleJoinMatch = useCallback(
 		async (matchId: string) => {
-			if (!user) return;
+			if (!isAuthenticated) {
+				throw new Error("User not authenticated. Please log in.");
+			}
 			await apiCall(async () => {
 				const res = await authFetch(`/api/duel/room/${matchId}/join`, {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ user_id: user.user_id }),
+					body: JSON.stringify({ user_id: user!.user_id }),
 				});
 				if (!res.ok) {
 					const errorData = await res.json().catch(() => ({}));
@@ -78,17 +85,19 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 				return res.json();
 			});
 		},
-		[apiCall, user, authFetch]
+		[apiCall, user, authFetch, isAuthenticated]
 	);
 
 	// 2. カスタムマッチを作成する
 	const handleCreateMatch = useCallback(async () => {
-		if (!user) return;
+		if (!isAuthenticated) {
+				throw new Error("User not authenticated. Please log in.");
+			}
 			await apiCall(async () => {
 				const res = await authFetch("/api/duel/room/create", {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ user_id: user.user_id }),
+					body: JSON.stringify({ user_id: user!.user_id }),
 				});
 				if (!res.ok) {
 					const errorData = await res.json().catch(() => ({}));
@@ -99,18 +108,20 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 				return res.json();
 			});
 		},
-		[apiCall, user, authFetch]
+		[apiCall, user, authFetch, isAuthenticated]
 	);
 
 	// 3. ランダムマッチに参加（検索）する
 	const findRandomMatch = useCallback(async () => {
-		if (!user) return;
+		if (!isAuthenticated) {
+				throw new Error("User not authenticated. Please log in.");
+			}
 			await apiCall(async () => {
-				console.log(`random api send user_id ${user.user_id}`);
+				console.log(`random api send user_id ${user!.user_id}`);
 				const res = await authFetch("/api/duel/random/join", {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ user_id: user.user_id }),
+					body: JSON.stringify({ user_id: user!.user_id }),
 				});
 				if (!res.ok) {
 					const errorData = await res.json().catch(() => ({}));
@@ -121,7 +132,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 				return res.json();
 			});
 		},
-		[apiCall, user, authFetch]
+		[apiCall, user, authFetch, isAuthenticated]
 	);
 
 	useEffect(() => {
