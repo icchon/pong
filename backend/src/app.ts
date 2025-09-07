@@ -17,6 +17,8 @@ import { RoomService } from "./application/services/game/RoomService";
 import { ConnectionManager } from "./application/services/game/ConnectionManager";
 import { GameStartService } from "./application/services/game/GameStartService";
 import { MfaSetupService } from "./application/services/auth/MfaSetupService";
+import { StartMfaSetup } from "./application/usecases/auth/StartMfaSetup";
+import { VerifyMfaSetup } from "./application/usecases/auth/VerifyMfaSetup";
 
 // presentation
 import { UserController } from "./presentation/controllers/UserController";
@@ -55,6 +57,8 @@ async function main() {
 	const roomService = new RoomService(uow, roomRepository, connectionManager);
 	const gameStartService = new GameStartService(uow, roomRepository, matchRepository);
 	const mfaSetupService = new MfaSetupService(mfaRepository);
+	const startMfaSetup = new StartMfaSetup(mfaRepository, "Pong");
+	const verifyMfaSetup = new VerifyMfaSetup(mfaRepository, uow);
 
 	// コントローラーとルート登録
 	const findOrCreateUser = new FindOrCreateUser(userRepository);
@@ -66,7 +70,7 @@ async function main() {
 		gameStartService,
 		userRepository
 	);
-	const mfaController = new MfaController(mfaSetupService);
+	const mfaController = new MfaController(startMfaSetup, verifyMfaSetup);
 
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});
