@@ -1,5 +1,4 @@
 import { WebSocket } from "ws";
-import { wsService } from "../wsService";
 import { Room } from "../../../domain/entities/Room";
 import type { RoomStatusData } from "@pong/shared/types/room";
 
@@ -69,23 +68,5 @@ export class RoomHandler implements MessageHandler {
 				})
 			);
 		}
-	}
-
-	// room.statusを全クライアントにブロードキャストする静的メソッド
-	public static broadcastRoomStatus(room: Room): void {
-		const roomStatusData: RoomStatusData = {
-			players: room.participants.map((participant) => ({
-				id: participant.user_id.toString(),
-				name: participant.name,
-			})),
-		};
-
-		const message = {
-			type: "room.status",
-			data: roomStatusData,
-		};
-
-		console.log(`Broadcasting room.status for room ${room.room_id}:`, roomStatusData);
-		wsService.broadcast(JSON.stringify(message));
 	}
 }

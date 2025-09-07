@@ -10,24 +10,42 @@ import {
 	RoomInvalidStateError,
 	RoomFullError,
 } from "../../../domain/errors";
-import { RoomHandler } from "../../ws/handlers/RoomHandler";
-import { wsService } from "../../ws/wsService";
+import { WsService } from "../../ws/wsService";
+import type { RoomStatusData } from "@pong/shared/types/room";
 
 export class RoomService {
 	private joinRoom: JoinRoom;
 
 	constructor(
 		private uow: IUnitOfWork,
-		private roomRepository: IRoomRepository
+		private roomRepository: IRoomRepository,
+		private wsService: WsService
 	) {
 		this.joinRoom = new JoinRoom(this.roomRepository);
+	}
+
+	public broadcastRoomStatus(room: Room): void {
+		const roomStatusData: RoomStatusData = {
+			players: room.participants.map((participant) => ({
+				id: participant.user_id.toString(),
+				name: participant.name,
+			})),
+		};
+
+		const message = {
+			type: "room.status",
+			data: roomStatusData,
+		};
+
+		console.log(`Broadcasting room.status for room ${room.room_id}:`, roomStatusData);
+		this.wsService.broadcast(JSON.stringify(message));
 	}
 
 	public async joinOrCreateDuelRandomMatch(
 		user: User
 	): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
 		console.log(`Attempting to join or create a random duel match for user: ${user.name}`);
-		if (wsService.isUserConnected(user.user_id)) {
+		if (this.wsService.isUserConnected(user.user_id)) {
 			console.log(`${user.name} is already connected to a room.`);
 			return err(new UserAlreadyInRoomError());
 		}
@@ -41,7 +59,7 @@ export class RoomService {
 				const updatedRoom = await this.roomRepository.findByRoomId(room.room_id);
 				if (updatedRoom) {
 					// Broadcast room.status to all clients
-					RoomHandler.broadcastRoomStatus(updatedRoom);
+					this.broadcastRoomStatus(updatedRoom);
 				}
 
 				return ok(room);
@@ -60,7 +78,7 @@ export class RoomService {
 			const updatedRoom = await this.roomRepository.findByRoomId(newRoom.room_id);
 			if (updatedRoom) {
 				// Broadcast room.status to all clients
-				RoomHandler.broadcastRoomStatus(updatedRoom);
+				this.broadcastRoomStatus(updatedRoom);
 			}
 
 			return ok(newRoom);
@@ -75,7 +93,7 @@ export class RoomService {
 		user: User
 	): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
 		console.log(`Creating custom duel room for user: ${user.name}`);
-		if (wsService.isUserConnected(user.user_id)) {
+		if (this.wsService.isUserConnected(user.user_id)) {
 			console.log(`${user.name} is already connected to a room.`);
 			return err(new UserAlreadyInRoomError());
 		}
@@ -94,7 +112,7 @@ export class RoomService {
 			const updatedRoom = await this.roomRepository.findByRoomId(newRoom.room_id);
 			if (updatedRoom) {
 				// Broadcast room.status to all clients
-				RoomHandler.broadcastRoomStatus(updatedRoom);
+				this.broadcastRoomStatus(updatedRoom);
 			}
 
 			return ok(newRoom);
@@ -116,7 +134,7 @@ export class RoomService {
 		>
 	> {
 		try {
-			if (wsService.isUserConnected(user.user_id)) {
+			if (this.wsService.isUserConnected(user.user_id)) {
 				console.log(`${user.name} is already connected to a room.`);
 				return err(new UserAlreadyInRoomError());
 			}
@@ -140,7 +158,7 @@ export class RoomService {
 			this.joinRoom.execute(room.room_id, user);
 
 			// Broadcast room.status to all clients
-			RoomHandler.broadcastRoomStatus(room);
+			this.broadcastRoomStatus(room);
 
 			return ok(room);
 		} catch (error) {
@@ -153,7 +171,7 @@ export class RoomService {
 		user: User
 	): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
 		console.log(`Creating tournament room for user: ${user.name}`);
-		if (wsService.isUserConnected(user.user_id)) {
+		if (this.wsService.isUserConnected(user.user_id)) {
 			console.log(`${user.name} is already connected to a room.`);
 			return err(new UserAlreadyInRoomError());
 		}
@@ -169,7 +187,7 @@ export class RoomService {
 			this.uow.commit();
 
 			// Broadcast room.status to all clients
-			RoomHandler.broadcastRoomStatus(newRoom);
+			this.broadcastRoomStatus(newRoom);
 
 			return ok(newRoom);
 		} catch (error) {

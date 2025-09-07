@@ -1,10 +1,14 @@
 import type { JWT } from "@fastify/jwt";
 import "fastify";
+import { WsController } from "../../application/ws/wsController";
+import { WsService } from "../../application/ws/wsService";
 
 declare module "fastify" {
 	interface FastifyInstance {
 		jwt: JWT;
 		authenticate: (request: any, reply: any) => Promise<void>;
+		wsController: WsController;
+		wsService: WsService;
 	}
 }
 

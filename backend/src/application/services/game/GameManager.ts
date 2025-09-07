@@ -1,6 +1,6 @@
 import { Match } from "../../../domain/entities/Match";
 import { GameService, PlayerInput } from "./GameService";
-import { ConnectionManager } from "./ConnectionManager";
+
 import { IUserRepository } from "../../../domain/repositories/IUserRepository";
 import { GameSetting } from "../../../domain/game/GameSetting";
 import { WsService } from "../../ws/wsService";
@@ -10,7 +10,6 @@ export class GameManager {
     private activeGames: Map<number, GameService> = new Map();
 
     constructor(
-        private readonly connectionManager: ConnectionManager,
         private readonly userRepository: IUserRepository,
         private readonly wsService: WsService,
     ) {}
@@ -38,7 +37,6 @@ export class GameManager {
             match,
             validPlayers,
             gameSetting,
-            this.connectionManager,
             this.wsService,
         );
 

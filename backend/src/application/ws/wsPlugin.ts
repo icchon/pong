@@ -1,66 +1,69 @@
 import { FastifyInstance, FastifyRequest } from "fastify";
 import fp from "fastify-plugin";
-import { WsController } from "./wsController";
-import { WsService } from "./wsService";
-import { RawData } from "ws";
+import { RawData, WebSocket } from "ws";
 
-export function createWebSocketRoutes(fastify: FastifyInstance) {
-	return wsPlugin;
+// userIdとroomIdを持つ拡張WebSocketインターフェース
+interface AuthenticatedWebSocket extends WebSocket {
+    userId?: number;
+    roomId?: number;
 }
 
-async function wsPlugin(fastify: FastifyInstance) {
-	fastify.get("/api/ws", { websocket: true }, async (connection: any, req) => {
-		try {
-			console.log("WebSocket connection established");
+export function createWebSocketRoutes(fastify: FastifyInstance) {
+	return fp(async (fastify: FastifyInstance) => {
+		const wsController = fastify.wsController;
+		const wsService = fastify.wsService;
 
-			// JWT認証
-			let userId: number | undefined;
+		fastify.get("/api/ws", { websocket: true }, async (connection: any, req: FastifyRequest) => {
 			try {
-				// WebSocket接続時のJWT検証
-				await (req as any).jwtVerify();
-				const user = (req as any).user;
-				userId = user?.user_id;
-				console.log("WebSocket authenticated user:", userId, "name:", user?.name);
-			} catch (error) {
-				console.log("WebSocket connection without valid authentication:", error);
-				console.log("Headers:", req.headers);
-				console.log("Cookies:", (req as any).cookies);
-			}
+				console.log("WebSocket connection established");
 
-			//fastifyが提供するconnectionオブジェクトを使用し、ソケットを作成
-			const socket = connection;
+				const socket: AuthenticatedWebSocket = connection;
 
-			if (!socket) {
-				console.error("Socket is null or undefined");
-				return;
-			}
-
-			wsService.addClient(socket, userId);
-			wsController.onConnection(socket, wsService.sendMessage);
-
-					socket.on("message", (message: RawData) => {
-						console.log(`[wsPlugin] Received message from userId: ${userId}`);
-						wsController.onMessage(socket, message, wsService.sendMessage);
-					});
-
-					socket.on("close", (code: number, reason: any) => {
-						console.log(`[wsPlugin] WebSocket connection closed for userId: ${userId}, code: ${code}`);
-						wsController.onClose(socket);
-						wsService.removeClient(socket);
-						connectionManager.remove(userId);
-					});
-
-					socket.on("error", (error: Error) => {
-						console.error(`[wsPlugin] WebSocket error for userId: ${userId}:`, error);
-						wsController.onError(socket, error);
-						wsService.removeClient(socket);
-						connectionManager.remove(userId);
-					});
-				} catch (error) {
-					console.error("[wsPlugin] WebSocket handler error:", error);
+				// roomIdをクエリパラメータから取得
+				const roomIdStr = (req.query as { roomId?: string }).roomId;
+				if (roomIdStr) {
+					const roomId = parseInt(roomIdStr, 10);
+					if (!isNaN(roomId)) {
+						socket.roomId = roomId;
+					}
 				}
+
+				// JWT認証
+				try {
+					// WebSocket接続時のJWT検証
+					await (req as any).jwtVerify();
+					const user = (req as any).user;
+					if (user?.user_id) {
+						socket.userId = user.user_id;
+						console.log("WebSocket authenticated user:", socket.userId, "name:", user?.name, "roomId:", socket.roomId);
+					}
+				} catch (error) {
+					console.log("WebSocket connection without valid authentication:", error);
+				}
+
+				wsService.addClient(socket, socket.userId);
+				wsController.onConnection(socket, wsService.sendMessage);
+
+				socket.on("message", (message: RawData) => {
+					console.log(`[wsPlugin] Received message from userId: ${socket.userId}`);
+					wsController.onMessage(socket, message, wsService.sendMessage);
+				});
+
+				socket.on("close", (code: number, reason: any) => {
+					console.log(`[wsPlugin] WebSocket connection closed for userId: ${socket.userId}, code: ${code}`);
+					wsController.onClose(socket);
+					wsService.removeClient(socket);
+				});
+
+				socket.on("error", (error: Error) => {
+					console.error(`[wsPlugin] WebSocket error for userId: ${socket.userId}:`, error);
+					wsController.onError(socket, error);
+					wsService.removeClient(socket);
+				});
+			} catch (error) {
+				console.error("[wsPlugin] WebSocket handler error:", error);
 			}
-		);
+		});
 
 		// Temporary WebSocket test route
 		fastify.get('/api/ws/test', { websocket: true }, (connection, req) => {
@@ -76,6 +79,5 @@ async function wsPlugin(fastify: FastifyInstance) {
 				console.error('[wsPlugin] Test WebSocket error:', error);
 			});
 		});
-	}
-	return fp(wsPlugin);
+	});
 }

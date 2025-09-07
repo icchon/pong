@@ -6,8 +6,6 @@ import { SqliteRoomRepository } from "./infrastructure/database/repositories/Sql
 import { SqliteSessionRepository } from "./infrastructure/database/repositories/SqliteSessionRepository";
 import { SqliteMfaRepository } from "./infrastructure/database/repositories/SqliteMfaRepository";
 import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvider";
-
-// infrastructure
 import { SqliteUnitOfWork } from "./infrastructure/database/SqliteUnitOfWork";
 
 // application
@@ -17,6 +15,11 @@ import { RoomService } from "./application/services/game/RoomService";
 import { GameStartService } from "./application/services/game/GameStartService";
 import { MfaSetupService } from "./application/services/auth/MfaSetupService";
 import { RoomHandler } from "./application/ws/handlers/RoomHandler";
+import { GameHandler } from "./application/ws/GameHandler";
+import { GameManager } from "./application/services/game/GameManager";
+import { WsController } from "./application/ws/wsController";
+import { WsService } from "./application/ws/wsService";
+import { createWebSocketRoutes } from "./application/ws/wsPlugin";
 
 // presentation
 import { UserController } from "./presentation/controllers/UserController";
@@ -26,11 +29,11 @@ import { MfaController } from "./presentation/controllers/MfaController";
 import { createUserRoutes } from "./presentation/routes/UserRoutes";
 import { createMatchRoutes } from "./presentation/routes/MatchRoutes";
 import { createMfaRoutes } from "./presentation/routes/MfaRoutes";
+import { AuthController } from "./presentation/controllers/AuthController";
 
 import logger from "./infrastructure/logging/logging";
-
 import Database from "better-sqlite3";
-import { AuthController } from "./presentation/controllers/AuthController";
+
 const dbpath = process.env.BE_DB_PATH;
 
 async function main() {
@@ -45,12 +48,17 @@ async function main() {
 	const mfaRepository = new SqliteMfaRepository(db);
 	const uow = new SqliteUnitOfWork(db);
 
+	// WebSocket関連のインスタンス生成
+	const wsService = new WsService();
+	const wsController = new WsController();
+
 	// ユースケースとサービスのインスタンス化
 	const authService = new AuthService(userRepository, sessionRepository, {
 		google: new GoogleAuthProvider(),
 	});
-	const roomService = new RoomService(uow, roomRepository);
-	const gameStartService = new GameStartService(uow, roomRepository, matchRepository);
+	const roomService = new RoomService(uow, roomRepository, wsService);
+	const gameManager = new GameManager(userRepository, wsService);
+	const gameStartService = new GameStartService(uow, roomRepository, matchRepository, gameManager);
 	const mfaSetupService = new MfaSetupService(mfaRepository);
 
 	// コントローラーとルート登録
@@ -66,33 +74,32 @@ async function main() {
 	const mfaController = new MfaController(mfaSetupService);
 
 	// WebSocketハンドラ登録
-	const gameHandler = new GameHandler(gameManager, connectionManager);
+	const gameHandler = new GameHandler(gameManager);
+	const roomHandler = new RoomHandler();
 	wsController.registerHandler("game", gameHandler);
+	wsController.registerHandler("room", roomHandler);
 
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});
+
+	// Fastifyインスタンスにwsサービスを登録
+	server.decorate("wsController", wsController);
+	server.decorate("wsService", wsService);
+
 	createUserRoutes(server, userController, authController);
 	createMatchRoutes(server, matchController, tournamentController);
 	createMfaRoutes(server, mfaController);
 
-	// WebSocket handlers
-	const roomHandler = new RoomHandler();
-
 	// WebSocketルート登録
-	const { createWebSocketRoutes } = require("./application/ws/wsPlugin");
-	const { wsController } = require("./application/ws/wsController");
-	wsController.registerHandler("room", roomHandler);
-
 	const wsPlugin = createWebSocketRoutes(server);
 	server.register(wsPlugin);
+
 	// サーバー起動
 	try {
 		await server.listen({ port: 3100, host: "0.0.0.0" });
 
 		authService.initializeJwt(server.jwt);
 
-		// 本来ルート登録だけここ
-		// AuthService生成
 		console.log("server.jwt is", server.jwt);
 		logger.info(
 			"Server is running on http://localhost:8080/api(dev, prod) http://localhost:3100/api(dev)"

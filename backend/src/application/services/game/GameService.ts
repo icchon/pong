@@ -3,7 +3,7 @@ import { Match } from "../../../domain/entities/Match";
 import { GameSetting } from "../../../domain/game/GameSetting";
 import { GameRenderData, Ball, GameEndData, GameStartData } from "@pong/shared/types/game";
 import { ServerMessage } from "@pong/shared/types/events";
-import { ConnectionManager } from "./ConnectionManager";
+
 import { WsService } from "../../ws/wsService";
 
 // プレイヤーからの入力を表現するインターフェース
@@ -43,7 +43,6 @@ export class GameService {
         match: Match,
         players: User[],
         gameSetting: GameSetting,
-        private connManager: ConnectionManager, // WebSocketコネクションを管理
         private wsService: WsService           // WebSocketメッセージを送信
     ) {
         this.match = match;
@@ -259,10 +258,8 @@ export class GameService {
         // console.log(`[GameService] Broadcasting message: ${message.type}`);
         const messageString = JSON.stringify(message);
         for (const player of this.players) {
-            const socket = this.connManager.findByUserId(player.user_id);
-            if (socket) {
-                this.wsService.sendMessage(socket, messageString);
-            } else {
+            const sent = this.wsService.sendMessageToUser(player.user_id, messageString);
+            if (!sent) {
                 console.warn(`[GameService] No socket found for player ${player.user_id}. Cannot send message.`);
             }
         }
