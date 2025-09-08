@@ -1,29 +1,17 @@
 import { IMfaRepository } from "../../../domain/repositories/IMfaRepository";
-import { authenticator } from "otplib";
 import { IUnitOfWork } from "../../IUnitOfWork";
-
-export type VerifyMfaSetupInput = {
-	userId: number;
-	code: string;
-	window?: [number, number];
-};
-
-export type VerifyMfaSetupResult =
-	| { ok: true }
-	| {
-			ok: false;
-			reason: "InvalidFormat" | "NotInitialized" | "InvalidCode" | "TooManyAttempts";
-			fails?: number;
-	  };
+import { ITotpService } from "../../../domain/services/ITotpService";
+import type { VerifyMfaSetupInputDTO, VerifyMfaSetupResultDTO } from "./dto/MfaSetup.dto";
 
 export class VerifyMfaSetup {
 	constructor(
 		private readonly mfaRepository: IMfaRepository,
 		private readonly uow: IUnitOfWork,
+		private readonly totp: ITotpService,
 		private readonly defaultWindow: [number, number] = [1, 1]
 	) {}
 
-	async execute(input: VerifyMfaSetupInput): Promise<VerifyMfaSetupResult> {
+	async execute(input: VerifyMfaSetupInputDTO): Promise<VerifyMfaSetupResultDTO> {
 		const { userId, code, window = this.defaultWindow } = input;
 
 		if (!/^\d{6}$/.test(code)) {
@@ -35,10 +23,10 @@ export class VerifyMfaSetup {
 			return { ok: false, reason: "NotInitialized" };
 		}
 
-		const auth = authenticator.clone();
-		auth.options = { ...authenticator.options, window };
+		const valid = this.totp.verify(code, rec.secret, {
+			window: window ?? this.defaultWindow,
+		});
 
-		const valid = auth.verify({ token: code, secret: rec.secret });
 		if (!valid) {
 			const fails = await this.mfaRepository.incrementFailCount(userId);
 			if (fails >= 5) {
