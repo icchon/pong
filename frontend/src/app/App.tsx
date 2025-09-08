@@ -1,5 +1,6 @@
 import { Routes, Route } from "react-router-dom";
 import "./App.css";
+import "./style.css"
 import Home from "../pages/top/index";
 import OnlineMain from "../pages/online-main/index";
 import Duel from "../pages/duel/index";
@@ -26,7 +27,7 @@ function App() {
 
 	return (
 		<>
-			<main className="p-4">
+			<main className="orbitron-500">
 				<Routes>
 					<Route element={<Layout />}>
 						<Route path="/" element={<Home />} />
