@@ -95,9 +95,7 @@ export class MfaController {
 			if (error instanceof TooManyAttemptsError)
 				return rep.code(429).send({ error: error.message });
 			req.log.error(error);
-			return rep
-				.code(500)
-				.send({ error: "Internal Server Error" });
+			return rep.code(500).send({ error: "Internal Server Error" });
 		}
 	}
 }

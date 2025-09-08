@@ -2,7 +2,11 @@ import type { JWT } from "@fastify/jwt";
 import { ITotpService } from "../../../domain/services/ITotpService";
 import { IMfaRepository } from "../../../domain/repositories/IMfaRepository";
 import { VerifyMfaCommand, VerifyMfaResult } from "./dto/VerifyMfaAndIssueToken.dto";
-import { InvalidMfaCodeError, MfaNotEnabledError, TooManyAttemptsError } from "../../../domain/errors/mfa";
+import {
+	InvalidMfaCodeError,
+	MfaNotEnabledError,
+	TooManyAttemptsError,
+} from "../../../domain/errors/mfa";
 
 export class VerifyMfaAndIssueToken {
 	constructor(
@@ -12,7 +16,6 @@ export class VerifyMfaAndIssueToken {
 	) {}
 	// executeの引数でJWTを渡してみる
 	async execute(cmd: VerifyMfaCommand, jwt: JWT): Promise<VerifyMfaResult> {
-
 		const rec = await this.mfaRepository.getByUserId(cmd.userId);
 		if (!rec?.enabled || !rec.secret) {
 			throw new MfaNotEnabledError();
