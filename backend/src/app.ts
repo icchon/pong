@@ -6,6 +6,7 @@ import { SqliteRoomRepository } from "./infrastructure/database/repositories/Sql
 import { SqliteSessionRepository } from "./infrastructure/database/repositories/SqliteSessionRepository";
 import { SqliteMfaRepository } from "./infrastructure/database/repositories/SqliteMfaRepository";
 import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvider";
+import { OtplibTotpService } from "./infrastructure/security/OtplibTotpService";
 
 // infrastructure
 import { SqliteUnitOfWork } from "./infrastructure/database/SqliteUnitOfWork";
@@ -19,6 +20,7 @@ import { MfaSetupService } from "./application/services/auth/MfaSetupService";
 import { RoomHandler } from "./application/ws/handlers/RoomHandler";
 import { StartMfaSetup } from "./application/usecases/auth/StartMfaSetup";
 import { VerifyMfaSetup } from "./application/usecases/auth/VerifyMfaSetup";
+import { VerifyMfaAndIssueToken } from "./application/usecases/auth/VerifyMfaAndIssueToken";
 
 // presentation
 import { UserController } from "./presentation/controllers/UserController";
@@ -46,6 +48,7 @@ async function main() {
 	const sessionRepository = new SqliteSessionRepository(db);
 	const mfaRepository = new SqliteMfaRepository(db);
 	const uow = new SqliteUnitOfWork(db);
+	const totp = new OtplibTotpService([1, 1]);
 
 	// ユースケースとサービスのインスタンス化
 	const authService = new AuthService(userRepository, sessionRepository, {
@@ -53,9 +56,8 @@ async function main() {
 	});
 	const roomService = new RoomService(uow, roomRepository);
 	const gameStartService = new GameStartService(uow, roomRepository, matchRepository);
-	const mfaSetupService = new MfaSetupService(mfaRepository);
 	const startMfaSetup = new StartMfaSetup(mfaRepository, "Pong");
-	const verifyMfaSetup = new VerifyMfaSetup(mfaRepository, uow);
+	const verifyMfaSetup = new VerifyMfaSetup(mfaRepository, uow, totp);
 
 	// コントローラーとルート登録
 	const findOrCreateUser = new FindOrCreateUser(userRepository);
@@ -67,10 +69,12 @@ async function main() {
 		gameStartService,
 		userRepository
 	);
-	const mfaController = new MfaController(startMfaSetup, verifyMfaSetup);
 
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});
+	const verifyMfaAndIssueToken = new VerifyMfaAndIssueToken(mfaRepository, totp, 300);
+	const mfaController = new MfaController(startMfaSetup, verifyMfaSetup, verifyMfaAndIssueToken);
+
 	createUserRoutes(server, userController, authController);
 	createMatchRoutes(server, matchController, tournamentController);
 	createMfaRoutes(server, mfaController);

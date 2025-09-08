@@ -17,13 +17,8 @@ import fastifyCookie from "@fastify/cookie";
 type RegisterRoutesCallback = (fastify: FastifyInstance) => void;
 
 export function createServer(registerRoutes: RegisterRoutesCallback): FastifyInstance {
-	const server: FastifyInstance = fastify();
+	const server: FastifyInstance = fastify({ logger: true });
 	console.log("Creating Fastify server...");
-	// CORS
-	server.register(require("@fastify/cors"), {
-		origin: "*", // CORS設定
-		method: ["GET", "POST"],
-	});
 	// JWTプラグイン登録
 	server.register(jwt, {
 		secret: "supersecret",
@@ -31,6 +26,11 @@ export function createServer(registerRoutes: RegisterRoutesCallback): FastifyIns
 		sign: {
 			expiresIn: "1d",
 		},
+	});
+	// CORS
+	server.register(require("@fastify/cors"), {
+		origin: "*", // CORS設定
+		method: ["GET", "POST"],
 	});
 	//Websocket登録
 	server.register(websocket);

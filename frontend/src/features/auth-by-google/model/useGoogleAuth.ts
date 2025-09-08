@@ -2,7 +2,7 @@ import { useContext } from "react";
 import { AuthContext } from "../../../app/model/AuthContext";
 import type { AuthResult } from "./types";
 
-// 呼び出し側はトークンを投げると結果が返ってくるだけになる
+// 呼び出し側はGoogle認証トークンを投げるとATが返ってくるだけになる
 export function useGoogleAuth() {
 	const { setSession } = useContext(AuthContext);
 

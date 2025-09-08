@@ -1,17 +1,7 @@
 import { IMfaRepository } from "../../../domain/repositories/IMfaRepository";
 import { authenticator } from "otplib";
 import QRCode from "qrcode";
-
-export type StartMfaSetupInput = {
-	userId: number;
-	label: string;
-	issuer?: string;
-};
-
-export type StartMfaSetupOutput = {
-	otpauth: string;
-	qrDataUrl: string;
-};
+import { StartMfaSetupInputDTO, StartMfaSetupOutputDTO } from "./dto/MfaSetup.dto";
 
 export class StartMfaSetup {
 	constructor(
@@ -19,7 +9,7 @@ export class StartMfaSetup {
 		private readonly defaultIssuer = "Pong"
 	) {}
 
-	async execute(input: StartMfaSetupInput): Promise<StartMfaSetupOutput> {
+	async execute(input: StartMfaSetupInputDTO): Promise<StartMfaSetupOutputDTO> {
 		const { userId, label, issuer = this.defaultIssuer } = input;
 
 		const secret = authenticator.generateSecret();
