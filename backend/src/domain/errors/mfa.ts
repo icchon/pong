@@ -2,6 +2,7 @@
 export class MfaNotEnabledError extends Error {
 	constructor() {
 		super("MFA not enabled");
+		this.name = "MfaNotEnabledError";
 	}
 }
 
@@ -9,6 +10,7 @@ export class MfaNotEnabledError extends Error {
 export class InvalidMfaCodeError extends Error {
 	constructor() {
 		super("Invalid code");
+		this.name = "InvalidMfaCodeError";
 	}
 }
 
@@ -16,5 +18,6 @@ export class InvalidMfaCodeError extends Error {
 export class TooManyAttemptsError extends Error {
 	constructor() {
 		super("Too many attempts");
+		this.name = "TooManyAttemptsError";
 	}
 }
