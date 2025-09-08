@@ -1,14 +1,25 @@
 import { FastifyRequest, FastifyReply } from "fastify";
 import { FindOrCreateUser } from "../../application/usecases/user/FindOrCreateUser";
 import { FindOrCreateUserDTO } from "../../application/usecases/user/dto/FindOrCreateUserFromOAuth.dto";
+import { UserStats } from "../../application/usecases/user/GetUserStats";
+import { UserMatchHistory } from "../../application/usecases/user/GetUserMatchHitory";
 import { AppCredentialDTO } from "../../application/services/dto/AuthServiceOutPut.dto";
 import { IAuthService } from "../../application/services/IAuthService";
+import { ControllerErrorHandler } from "./ControllerErrorHandler";
+import { UserIdRequiredError } from "../../domain/errors";
+import { Result, ok, err } from "neverthrow";
 
 export class UserController {
+	private readonly errorHandler: ControllerErrorHandler;
+
 	constructor(
 		private authService: IAuthService,
-		private findOrCreateUser: FindOrCreateUser
-	) {}
+		private findOrCreateUser: FindOrCreateUser,
+		private getUserStats: UserStats,
+		private getUserMatchHistory: UserMatchHistory
+	) {
+		this.errorHandler = new ControllerErrorHandler();
+	}
 
 	async handleFindOrCreateUser(
 		req: FastifyRequest<{ Body: { token: string } }>,
@@ -50,5 +61,61 @@ export class UserController {
 			console.log(error);
 			return rep.status(500).send({ error: "Internal Server Error" });
 		}
+	}
+
+	public async handleGetUserStats(
+		req: FastifyRequest<{ Params: { userId: string }; Querystring: { game_type: string } }>,
+		rep: FastifyReply
+	) {
+		const userId = Number(req.params.userId);
+		const gameType = String(req.query.game_type);
+
+		// 引数チェック
+		const validationResult = this.validateUserId(userId);
+		if (validationResult.isErr()) {
+			return this.errorHandler.handle(validationResult.error, rep);
+		}
+
+		// ステータスの取得
+		const statsResult = await this.getUserStats.execute(userId, gameType);
+		if (statsResult.isErr()) {
+			return this.errorHandler.handle(statsResult.error, rep);
+		}
+
+		return rep.status(200).send(statsResult.value);
+	}
+
+	public async handleGetUserMatchHistory(
+		req: FastifyRequest<{
+			Params: { userId: string };
+			Querystring: { game_type: string; page: string; limit: string };
+		}>,
+		rep: FastifyReply
+	) {
+		const userId = Number(req.params.userId);
+		const gameType = String(req.query.game_type);
+		const page = Number(req.query.page);
+		const limit = Number(req.query.limit);
+
+		// 引数チェック
+		const validationResult = this.validateUserId(userId);
+		if (validationResult.isErr()) {
+			return this.errorHandler.handle(validationResult.error, rep);
+		}
+
+		// マッチ履歴の取得
+		const matchHistory = await this.getUserMatchHistory.execute(userId, gameType, page, limit);
+		if (matchHistory.isErr()) {
+			return this.errorHandler.handle(matchHistory.error, rep);
+		}
+
+		return rep.status(200).send(matchHistory);
+	}
+
+	private validateUserId(userId: number | undefined): Result<void, Error> {
+		if (!userId) {
+			return err(new UserIdRequiredError());
+		}
+		return ok(undefined);
 	}
 }

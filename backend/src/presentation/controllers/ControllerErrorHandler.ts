@@ -3,10 +3,12 @@ import {
 	UserAlreadyInRoomError,
 	UserNotFoundError,
 	UserIdRequiredError,
+	GameTypeNotFoundError,
 	RoomNotFoundError,
 	RoomInvalidStateError,
 	RoomNotReadyError,
 	RoomFullError,
+	InvalidPaginationError,
 } from "../../domain/errors";
 
 export class ControllerErrorHandler {
@@ -23,7 +25,9 @@ export class ControllerErrorHandler {
 			error instanceof RoomNotReadyError ||
 			error instanceof RoomInvalidStateError ||
 			error instanceof RoomFullError ||
-			error instanceof UserIdRequiredError
+			error instanceof UserIdRequiredError ||
+			error instanceof GameTypeNotFoundError ||
+			error instanceof InvalidPaginationError
 		) {
 			return rep.status(400).send({
 				error: "Bad Request",

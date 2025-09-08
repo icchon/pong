@@ -18,6 +18,15 @@ export function createUserRoutes(
 	// 	userController.handleChangeNickname.bind(userController)
 	// );
 
+	// ユーザのレーティング情報の取得
+	fastify.get("/api/users/:userId/stats", userController.handleGetUserStats.bind(userController));
+
+	// ユーザのマッチ履歴の取得
+	fastify.get(
+		"/api/users/:userId/matches",
+		userController.handleGetUserMatchHistory.bind(userController)
+	);
+
 	// テスト用です！
 	fastify.get(
 		"/api/auth/me",

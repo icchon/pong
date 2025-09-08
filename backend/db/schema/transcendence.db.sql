@@ -49,13 +49,13 @@ CREATE TABLE IF NOT EXISTS "user_mfa" (
 );
 
 CREATE TABLE IF NOT EXISTS "user_game_stats" (
-    "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+    "stats_id" INTEGER PRIMARY KEY AUTOINCREMENT,
     "user_id" INTEGER NOT NULL,
     "game_type" VARCHAR(50) NOT NULL,
     "current_rating" INTEGER DEFAULT 0 NOT NULL,
     "highest_rating" INTEGER DEFAULT 0 NOT NULL,
     "total_wins" INTEGER DEFAULT 0 NOT NULL,
-    "total_loses" INTEGER DEFAULT 0 NOT NULL,
+    "total_losses" INTEGER DEFAULT 0 NOT NULL,
     "last_played_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
     "updated_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
     FOREIGN KEY("user_id") REFERENCES "users"("user_id") ON DELETE CASCADE

@@ -20,6 +20,7 @@ const mockMatchRepository: jest.Mocked<IMatchRepository> = {
 	create: jest.fn(),
 	findById: jest.fn(),
 	update: jest.fn(),
+	paginate: jest.fn(),
 };
 
 const mockUserRepository: jest.Mocked<IUserRepository> = {
