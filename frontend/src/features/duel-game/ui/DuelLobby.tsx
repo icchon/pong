@@ -1,7 +1,5 @@
 import React from "react";
-import { GameConfig } from "../../../shared/ui/GameConfig";
 import { AuthContext } from "../../../app/index";
-import { Title } from "../../../shared/ui/Title";
 import { Lobby } from "../../../shared/ui/Lobby";
 
 interface DuelLobbyProps {

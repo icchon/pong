@@ -3,9 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../app/index";
 import { NicknamePopup } from "../../features/online-menu/ui/NicknamePopup";
 import { TournamentJoinPopup } from "../../features/join-tournament-game";
-import { Button } from "../../shared/ui/Button";
-import { Title } from "../../shared/ui/Title";
 import { DuelJoinPopup } from "../../features/join-duel-game";
+import { MenuContainer } from "../../widgets/menu-container";
 
 const OnlineMain = () => {
 	const auth = useContext(AuthContext);
@@ -56,11 +55,13 @@ const OnlineMain = () => {
 
 	return (
 		<div className="flex flex-col justify-center items-center h-screen">
-			<Title text="超越Pong" />
-			<div className="flex flex-col space-y-4 mt-8">
-				<Button text="1on1" onClick={handleDuelClick} />
-				<Button text="トーナメント" onClick={handleTournamentClick} />
-			</div>
+            <MenuContainer
+                title="PONG"
+                buttons={[
+                    { text: "1on1", onClick: handleDuelClick },
+                    { text: "Tournament", onClick: handleTournamentClick },
+                ]}
+            />
 
 			{nicknamePopup && (
 				<NicknamePopup
