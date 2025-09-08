@@ -9,12 +9,22 @@ import { MfaSetup } from "../features/mfa/ui/MfaSetup";
 
 import { AuthContext } from "./model/AuthContext"; //test
 import { useContext, useEffect } from "react";
+import { useWebSocket } from "../shared/ws/model/useWebSocket";
+import { useRoomStatus } from "../shared/ws/model/useRoomStatus";
 
 function App() {
 	const { authFetch, isAuthenticated } = useContext(AuthContext);
 
+	// Global WebSocket connection
+	const { connect } = useWebSocket();
+
+	// Global room.status handler
+	useRoomStatus();
+
 	useEffect(() => {
 		if (!isAuthenticated) return;
+
+		connect();
 		(async () => {
 			try {
 				const res = await authFetch("/api/auth/me");
@@ -24,7 +34,8 @@ function App() {
 				console.error("認証チェック失敗:", error);
 			}
 		})();
-	}, [authFetch]); //↑テストです
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [authFetch]);
 
 	return (
 		<>

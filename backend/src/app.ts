@@ -15,9 +15,9 @@ import { SqliteUnitOfWork } from "./infrastructure/database/SqliteUnitOfWork";
 import { FindOrCreateUser } from "./application/usecases/user/FindOrCreateUser";
 import { AuthService } from "./application/services/AuthService";
 import { RoomService } from "./application/services/game/RoomService";
-import { ConnectionManager } from "./application/services/game/ConnectionManager";
 import { GameStartService } from "./application/services/game/GameStartService";
-
+import { MfaSetupService } from "./application/services/auth/MfaSetupService";
+import { RoomHandler } from "./application/ws/handlers/RoomHandler";
 import { StartMfaSetup } from "./application/usecases/auth/StartMfaSetup";
 import { VerifyMfaSetup } from "./application/usecases/auth/VerifyMfaSetup";
 import { VerifyMfaAndIssueToken } from "./application/usecases/auth/VerifyMfaAndIssueToken";
@@ -50,14 +50,11 @@ async function main() {
 	const uow = new SqliteUnitOfWork(db);
 	const totp = new OtplibTotpService([1, 1]);
 
-	// ユーザ、ルーム管理
-	const connectionManager = new ConnectionManager();
-
 	// ユースケースとサービスのインスタンス化
 	const authService = new AuthService(userRepository, sessionRepository, {
 		google: new GoogleAuthProvider(),
 	});
-	const roomService = new RoomService(uow, roomRepository, connectionManager);
+	const roomService = new RoomService(uow, roomRepository);
 	const gameStartService = new GameStartService(uow, roomRepository, matchRepository);
 	const startMfaSetup = new StartMfaSetup(mfaRepository, "Pong");
 	const verifyMfaSetup = new VerifyMfaSetup(mfaRepository, uow, totp);
@@ -82,8 +79,14 @@ async function main() {
 	createMatchRoutes(server, matchController, tournamentController);
 	createMfaRoutes(server, mfaController);
 
+	// WebSocket handlers
+	const roomHandler = new RoomHandler();
+
 	// WebSocketルート登録
 	const { createWebSocketRoutes } = require("./application/ws/wsPlugin");
+	const { wsController } = require("./application/ws/wsController");
+	wsController.registerHandler("room", roomHandler);
+
 	const wsPlugin = createWebSocketRoutes(server);
 	server.register(wsPlugin);
 	// サーバー起動
@@ -101,80 +104,6 @@ async function main() {
 	} catch (error) {
 		console.error("Error starting server:", error);
 	}
-	// server.log.info(`[diag] hasDecorator(jwt)=${Boolean(server.hasDecorator?.('jwt'))}`);
-	// server.log.info(`[diag] typeof server.jwt?.sign = ${typeof (server as any).jwt?.sign}`);
-	// server.log.info(`[diag] plugins:\n${server.printPlugins()}`);
-	// server.log.info(`[diag] server.server.listening=${server.server.listening}`);
 }
 
 main();
-
-// async function main() {
-// 	logger.info("Starting server...");
-
-// 	// DB接続・リポジトリ
-// 	const db = new Database(dbpath);
-// 	const userRepository = new SqliteUserRepository(db);
-// 	const roomRepository = new SqliteRoomRepository(db);
-// 	const matchRepository = new SqliteMatchRepository(db);
-// 	const sessionRepository = new SqliteSessionRepository(db);
-// 	const mfaRepository = new SqliteMfaRepository(db);
-// 	const uow = new SqliteUnitOfWork(db);
-// 	const totp = new OtplibTotpService([1, 1]);
-
-// 	// ユーザ、ルーム管理
-// 	const connectionManager = new ConnectionManager();
-
-// 	// ユースケースとサービスのインスタンス化
-// 	const authService = new AuthService(userRepository, sessionRepository, {
-// 		google: new GoogleAuthProvider(),
-// 	});
-// 	const roomService = new RoomService(uow, roomRepository, connectionManager);
-// 	const gameStartService = new GameStartService(uow, roomRepository, matchRepository);
-// 	const mfaSetupService = new MfaSetupService(mfaRepository);
-// 	const startMfaSetup = new StartMfaSetup(mfaRepository, "Pong");
-// 	const verifyMfaSetup = new VerifyMfaSetup(mfaRepository, uow, totp);
-// 	const totpService = new OtplibTotpService(1);
-
-// 	コントローラーとルート登録
-// 	const findOrCreateUser = new FindOrCreateUser(userRepository);
-// 	const userController = new UserController(authService, findOrCreateUser);
-// 	const authController = new AuthController(sessionRepository);
-// 	const matchController = new MatchController(roomService, gameStartService, userRepository);
-// 	const tournamentController = new TournamentController(
-// 		roomService,
-// 		gameStartService,
-// 		userRepository
-// 	);
-
-// 	// Fastifyサーバー立ち上げ
-// 	const server = createServer((fastify) => {});
-// 	const verifyMfaAndIssueToken = new VerifyMfaAndIssueToken(mfaRepository, server.jwt, totpService, 300)
-// 	const mfaController = new MfaController(startMfaSetup, verifyMfaSetup, verifyMfaAndIssueToken);
-
-// 	createUserRoutes(server, userController, authController);
-// 	createMatchRoutes(server, matchController, tournamentController);
-// 	createMfaRoutes(server, mfaController);
-
-// 	// WebSocketルート登録
-// 	const { createWebSocketRoutes } = require("./application/ws/wsPlugin");
-// 	const wsPlugin = createWebSocketRoutes(server);
-// 	server.register(wsPlugin);
-// 	// サーバー起動
-// 	try {
-// 		await server.listen({ port: 3100, host: "0.0.0.0" });
-
-// 		authService.initializeJwt(server.jwt);
-
-// 		// 本来ルート登録だけここ
-// 		// AuthService生成
-// 		console.log("server.jwt is", server.jwt);
-// 		logger.info(
-// 			"Server is running on http://localhost:8080/api(dev, prod) http://localhost:3100/api(dev)"
-// 		);
-// 	} catch (error) {
-// 		console.error("Error starting server:", error);
-// 	}
-// }
-
-// main();

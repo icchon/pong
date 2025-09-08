@@ -19,3 +19,7 @@ export interface MatchStateDTO {
         score: number;
     };
 }
+
+// Export room types
+export * from './room';
+export * from './events';
