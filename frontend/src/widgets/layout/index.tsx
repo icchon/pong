@@ -26,7 +26,7 @@ const RightSidebar = () => {
 
 export const Layout = () => {
 	return (
-		<div className="bg-[#0A0A18]">
+		<div>
 			<div className="flex p-4">
 				<aside className="flex-2 w-64">
 					<LeftSidebar />
