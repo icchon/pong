@@ -6,12 +6,12 @@ export const DuelGameFinishPopup = () => {
 
 	return (
 		<Popup
-			title="ゲーム終了"
-			message="ゲームが終了しました。"
+			title="Game Finish"
+			message="The game has ended."
 			onClose={() => {}}
 			buttons={[
 				{
-					label: "ホームに戻る",
+					label: "Back to Home",
 					onClick: () => navigate("/home"),
 				},
 			]}
