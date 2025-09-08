@@ -26,17 +26,18 @@ const RightSidebar = () => {
 
 export const Layout = () => {
 	return (
-		<div className="flex">
-			<aside className="bg-blue-200 flex-2 w-64">
-				<LeftSidebar />
-			</aside>
-			<main className="bg-pink-200 flex-4">
-				<p>Main Content Area</p>
-				<Outlet />
-			</main>
-			<aside className="bg-green-200 flex-2 w-64">
-				<RightSidebar />
-			</aside>
+		<div className="bg-[#0A0A18]">
+            <div className="flex p-4">
+                <aside className="flex-2 w-64">
+                    <LeftSidebar />
+                </aside>
+                <main className="flex-4">
+                    <Outlet />
+                </main>
+                <aside className="flex-2 w-64">
+                    <RightSidebar />
+                </aside>
+            </div>
 		</div>
 	);
 };
