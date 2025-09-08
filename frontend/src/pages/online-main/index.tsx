@@ -73,6 +73,12 @@ const OnlineMain = () => {
 			{duelPopup && <DuelJoinPopup onClose={handleCloseDuelPopup} />}
 
 			{tournamentPopup && <TournamentJoinPopup onClose={handleCloseTournamentPopup} />}
+			<button
+				className="px-3 py-2 rounded bg-blue-600 text-white"
+				onClick={() => navigate("/settings/security")}
+			>
+				二要素認証を設定
+			</button>
 		</div>
 	);
 };

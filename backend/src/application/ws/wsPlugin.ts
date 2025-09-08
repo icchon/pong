@@ -9,9 +9,24 @@ export function createWebSocketRoutes(fastify: FastifyInstance) {
 }
 
 async function wsPlugin(fastify: FastifyInstance) {
-	fastify.get("/api/ws", { websocket: true }, (connection: any, req) => {
+	fastify.get("/api/ws", { websocket: true }, async (connection: any, req) => {
 		try {
 			console.log("WebSocket connection established");
+
+			// JWT認証
+			let userId: number | undefined;
+			try {
+				// WebSocket接続時のJWT検証
+				await (req as any).jwtVerify();
+				const user = (req as any).user;
+				userId = user?.user_id;
+				console.log("WebSocket authenticated user:", userId, "name:", user?.name);
+			} catch (error) {
+				console.log("WebSocket connection without valid authentication:", error);
+				console.log("Headers:", req.headers);
+				console.log("Cookies:", (req as any).cookies);
+			}
+
 			//fastifyが提供するconnectionオブジェクトを使用し、ソケットを作成
 			const socket = connection;
 
@@ -20,7 +35,7 @@ async function wsPlugin(fastify: FastifyInstance) {
 				return;
 			}
 
-			wsService.addClient(socket);
+			wsService.addClient(socket, userId);
 			wsController.onConnection(socket, wsService.sendMessage);
 
 			//イベントエミッターの形式で定義

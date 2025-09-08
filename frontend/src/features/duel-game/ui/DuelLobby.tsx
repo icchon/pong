@@ -1,6 +1,7 @@
 import React from "react";
 import { AuthContext } from "../../../app/index";
 import { Lobby } from "../../../shared/ui/Lobby";
+// import { useDuelLobby } from "../model/useDuelLobby";
 
 interface DuelLobbyProps {
 	setRenderState: (state: "lobby" | "playing") => void; // 親コンポーネントの状態を更新する関数
@@ -8,6 +9,10 @@ interface DuelLobbyProps {
 
 export const DuelLobby: React.FC<DuelLobbyProps> = ({ setRenderState }) => {
 	const auth = React.useContext(AuthContext);
+
+	// WebSocketロジックをカスタムフックに委譲
+	// const { opponent } = useDuelLobby();
+
 	const handleStartGameClick = () => {
 		// wsでゲーム開始の通知
 		console.log("ゲーム開始ボタンがクリックされました");

@@ -28,7 +28,8 @@ export type ServerMessage =
     | WebSocketMessage<GameEndData> & { type: "game.end" }
     | WebSocketMessage<RoomEndData> & { type: "room.end" }
     | WebSocketMessage<PlayersStatusData> & { type: "players.status" }
-    | WebSocketMessage<ErrorData> & { type: "error" };
+    | WebSocketMessage<ErrorData> & { type: "error" }
+    | WebSocketMessage<{ message: string }> & { type: "welcome" };
 
 //双方向通信のための統合型
 export type WebSocketEvent = ClientMessage | ServerMessage;
