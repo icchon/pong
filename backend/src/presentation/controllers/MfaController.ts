@@ -97,8 +97,7 @@ export class MfaController {
 			req.log.error(error);
 			return rep
 				.code(500)
-				.send({ error: "Internal Server Error", details: (error as Error).message });
-			// 後でdetail消す
+				.send({ error: "Internal Server Error" });
 		}
 	}
 }
