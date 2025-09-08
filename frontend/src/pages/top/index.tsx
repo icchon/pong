@@ -45,15 +45,15 @@ const Home = () => {
 					</button>
 				)}
 			</div>
-            {/* メインコンテンツ */}
-            <MenuContainer
-                title="PONG"
-                buttons={[
-                    { text: "LOCAL MATCH", onClick: () => alert("ローカル対戦未対応です") },
-                    { text: "ONLINE MATCH", onClick: handleOnlineMatchClick },
-                ]}
-            />
-            {/* ここまで */}
+			{/* メインコンテンツ */}
+			<MenuContainer
+				title="PONG"
+				buttons={[
+					{ text: "LOCAL MATCH", onClick: () => alert("ローカル対戦未対応です") },
+					{ text: "ONLINE MATCH", onClick: handleOnlineMatchClick },
+				]}
+			/>
+			{/* ここまで */}
 			{isLoginPopupOpen && <AuthByGoogle />}
 		</div>
 	);

@@ -25,12 +25,12 @@ export function Popup({ title, message, onClose, buttons, children }: PopupProps
 				</button>
 			</div>
 			{message && <div className="mb-4">{message}</div>}
-						{children} {/* children をレンダリングする */}
+			{children} {/* children をレンダリングする */}
 			{buttons && buttons.length > 0 && (
 				<div className="flex flex-col items-center">
 					{buttons.map((btn, index) => (
 						<Button
-                            text={btn.label}
+							text={btn.label}
 							key={index}
 							onClick={btn.onClick}
 							disabled={btn.disabled}

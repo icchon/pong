@@ -13,7 +13,9 @@ export const Title = ({
 
 	return (
 		<>
-			<h1 className={`text-[var(--secondary)] font-bold  ${variantClasses[variant]}`}>{text}</h1>
+			<h1 className={`text-[var(--secondary)] font-bold  ${variantClasses[variant]}`}>
+				{text}
+			</h1>
 		</>
 	);
 };

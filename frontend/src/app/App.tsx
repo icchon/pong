@@ -1,6 +1,6 @@
 import { Routes, Route } from "react-router-dom";
 import "./App.css";
-import "./style.css"
+import "./style.css";
 import Home from "../pages/top/index";
 import OnlineMain from "../pages/online-main/index";
 import Duel from "../pages/duel/index";

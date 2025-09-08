@@ -15,16 +15,16 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({ setRenderState }) => {
 		setRenderState("playing"); // ここで適切な状態を渡してください
 	};
 
-    const playerList = {
-        players: [
-            { id: "1", name: auth?.user?.name || "Player 1", ready: true },
-            { id: "2", name: "sample", ready: false },
-        ]
-    };
+	const playerList = {
+		players: [
+			{ id: "1", name: auth?.user?.name || "Player 1", ready: true },
+			{ id: "2", name: "sample", ready: false },
+		],
+	};
 
 	return (
 		<>
-            <Lobby playersInfo={playerList} handleStartGameClick={handleStartGameClick} />
+			<Lobby playersInfo={playerList} handleStartGameClick={handleStartGameClick} />
 		</>
 	);
 };

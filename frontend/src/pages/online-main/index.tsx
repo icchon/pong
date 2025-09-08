@@ -55,13 +55,13 @@ const OnlineMain = () => {
 
 	return (
 		<div className="flex flex-col justify-center items-center h-screen">
-            <MenuContainer
-                title="PONG"
-                buttons={[
-                    { text: "1on1", onClick: handleDuelClick },
-                    { text: "Tournament", onClick: handleTournamentClick },
-                ]}
-            />
+			<MenuContainer
+				title="PONG"
+				buttons={[
+					{ text: "1on1", onClick: handleDuelClick },
+					{ text: "Tournament", onClick: handleTournamentClick },
+				]}
+			/>
 
 			{nicknamePopup && (
 				<NicknamePopup

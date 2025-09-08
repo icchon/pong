@@ -15,7 +15,8 @@ export const Button = ({
 }: ButtonProps) => {
 	const baseClasses = "rounded-md items-center flex justify-center text-base my-3";
 	const variantClasses = {
-		primary: "border-1 hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)] py-2 px-8 text-lg",
+		primary:
+			"border-1 hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)] py-2 px-8 text-lg",
 		secondary: "border-1 hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)] w-12 h-12",
 		ghost: "text-sm",
 	};
