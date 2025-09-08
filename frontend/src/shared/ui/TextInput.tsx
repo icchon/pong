@@ -12,7 +12,7 @@ export const TextInput = ({
 	return (
 		<input
 			type="text"
-			className="bg-gray-200 border border-gray-300 rounded-md py-1 w-full disabled:bg-gray-300 disabled:cursor-not-allowed"
+			className="border p-2 rounded-md w-full disabled:bg-gray-300 disabled:cursor-not-allowed"
 			placeholder={placeholder}
 			value={value}
 			onChange={onChange}
