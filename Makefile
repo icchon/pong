@@ -78,8 +78,7 @@ lint:
 	cd backend && docker exec api npm run lint
 
 test:
-	docker-compose up -d front_dev_server api
-	cd backend && docker exec api npm run test
+	docker run --rm pong-api npm run test
 
 dependency:
 	docker-compose --profile tools up dependency
