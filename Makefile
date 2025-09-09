@@ -68,12 +68,12 @@ dbcui:
 	docker-compose --profile tools run --rm sqlite3_dev_cui transcendence.db
 
 format:
-	docker run --rm -v $(PWD)/frontend:/app -w /app pong-front_dev_server sh -c "npx prettier --write src/ && npx prettier --check src/"
-	docker run --rm -v $(PWD)/backend:/app -w /app pong-api sh -c "npx prettier --write src/ && npx prettier --check src/"
+	docker run --rm -v $(PWD)/frontend:/app pong-front_dev_server sh -c "cd /app && npx prettier --write src/ && npx prettier --check src/"
+	docker run --rm -v $(PWD)/backend:/app pong-api sh -c "cd /app && npx prettier --write src/ && npx prettier --check src/"
 
 lint:
-	docker run --rm -v $(PWD)/frontend:/app -w /app pong-front_dev_server npx eslint src/**/*.{ts,tsx} --fix
-	docker run --rm -v $(PWD)/backend:/app -w /app pong-api npx eslint src/**/*.{ts,tsx} --fix
+	docker run --rm pong-front_dev_server npm run lint
+	docker run --rm pong-api npm run lint
 
 test:
 	docker run --rm pong-api npm run test
