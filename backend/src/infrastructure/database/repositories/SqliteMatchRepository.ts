@@ -148,4 +148,82 @@ export class SqliteMatchRepository implements IMatchRepository {
 		// Matchエンティティを生成して返す
 		return Match.toInstance(matchRow, participantsIds);
 	}
+
+	public async paginate(
+		userId: number,
+		gameType: string,
+		page: number,
+		limit: number
+	): Promise<{ matches: Match[]; totalMatches: number }> {
+		const offset = (page - 1) * limit;
+
+		try {
+			// 1. 総マッチ数を取得する
+			const totalMatchesStmt = this.db.prepare(`
+                SELECT
+                    COUNT(DISTINCT m.match_id) as total
+                FROM
+                    matches AS m
+                INNER JOIN
+                    rooms AS r ON m.room_id = r.room_id
+                INNER JOIN
+                    match_participants AS mp ON m.match_id = mp.match_id
+                WHERE
+                    mp.user_id = ?
+                    AND r.game_type = ?
+                    AND m.status = 'finished'
+            `);
+			const totalResult = totalMatchesStmt.get(userId, gameType) as { total: number };
+			const totalMatches = totalResult.total;
+
+			if (totalMatches === 0) {
+				return { matches: [], totalMatches: 0 };
+			}
+
+			// 2. ページ指定で試合データを取得する
+			const matchesStmt = this.db.prepare(`
+                SELECT
+                    m.*
+                FROM
+                    matches AS m
+                INNER JOIN
+                    rooms AS r ON m.room_id = r.room_id
+                INNER JOIN
+                    match_participants AS mp ON m.match_id = mp.match_id
+                WHERE
+                    mp.user_id = ?
+                    AND r.game_type = ?
+                    AND m.status = 'finished'
+                ORDER BY
+                    m.finished_at DESC
+                LIMIT ? OFFSET ?
+            `);
+			const matchRows = matchesStmt.all(userId, gameType, limit, offset);
+
+			// 3. 各マッチの参加者IDを取得し、Matchエンティティを構築する
+			const getParticipantsStmt = this.db
+				.prepare(
+					`
+                SELECT
+                    user_id
+                FROM
+                    match_participants
+                WHERE
+                    match_id = ?
+            `
+				)
+				.pluck();
+
+			const matches = matchRows
+				.map((row: any) => {
+					const participantIds = getParticipantsStmt.all(row.match_id) as number[];
+					return Match.toInstance(row, participantIds);
+				})
+				.filter((match): match is Match => match !== null); // nullを除外
+
+			return { matches, totalMatches };
+		} catch (error) {
+			throw new Error("Failed to paginate matches");
+		}
+	}
 }

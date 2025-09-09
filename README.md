@@ -1,61 +1,37 @@
 # ディレクトリ構成
 ```
-frontend/src
-├── app # アプリケーションのコア機能
-│   ├── index.ts # modelとuiの集約
-│   ├── model # データモデルと型定義
-│   └── ui # UIコンポーネント
-├── features # 機能ごとのコンポーネント
-│   ├── duel-game-finish # 1v1対戦終了時のポップアップ
-│   ├── join-duel-game # 1v1対戦への参加機能
-│   ├── online-menu # オンラインメニュー
-│   └── etc..
-├── pages # 各ページのコンポーネント
-│   ├── duel # 1v1対戦ページ
-│   ├── online-main # オンラインメニューのメインページ
-│   ├── top # トップページ
-│   └── tournament # トーナメントページ
-├── shared # 複数のコンポーネントで共有されるUIや機能
-│   └── ui # 共有UIコンポーネント
-├── widgets # 複数のコンポーネントを組み合わせた複合的なUI
-│   ├── friend-list # フレンドリスト
-│   ├── layout # 全体のレイアウト
-│   └── user-profile # ユーザープロフィール
-└── main.tsx # アプリケーションのエントリーポイント
-
-backend
-├── api
-│   ├── src
-│   │   ├── __tests__ // apiテスト
-│   │   ├── routes // apiのrouteごとの実装
-│   │   │   ├── oauth
-│   │   │   ├── duel
-│   │   │   ├── tournament
-│   │   │   ├── game-common
-│   │   │   └── users
-│   │   └── server.ts // サーバーセットアップ
-└── db
-    ├── data // sqliteの保存先
-    ├── scripts // 初期化スクリプト
-    └── schema // データベーススキーマ
-
-backend/src
-├── __tests__ 
-├── app.ts # アプリケーション全体のエントリーポイント。依存性の注入(DI)
-├── application # アプリケーション層: ドメイン層のロジックを使い、具体的なユースケースを実装する
-│   ├── services # アプリケーション固有のサービス
-│   └── usecases # システムのユースケース（利用例）を定義する
-├── domain # ドメイン層: システムのコアとなるビジネスルールとエンティティを定義。他のどの層にも依存しない
-│   ├── entities # ビジネスルールをカプセル化
-│   └── repositories # Repositoryのインターフェース
-├── infrastructure # インフラストラクチャ層: DB、外部API、Webフレームワークなど具体的な技術を実装
-│   ├── database # データベース関連の実装
-│   ├── externalApi # 外部APIとの連携に関する実装
-│   └── web # FastifyなどWebサーバーの具体的な設定と起動
-└── presentation # ユーザーとのインターフェース。主にHTTPリクエストの受付とレスポンスの返却
-    ├── controllers
-    └── routes
+.
+├── backend/
+│   ├── src/
+│   │   ├── application/    # ユースケースを実装
+│   │   │   ├── services/
+│   │   │   └── usecases/
+│   │   ├── domain/         # ビジネスのコアロジック
+│   │   │   ├── entities/
+│   │   │   ├── repositories/
+│   │   │   └── services/
+│   │   ├── infrastructure/ # DB、外部API連携など技術的な実装
+│   │   │   ├── database/
+│   │   │   └── web/
+│   │   └── presentation/   # 外部とのインターフェース
+│   │       ├── controllers/
+│   │       └── routes/
+│   └── ...
+├── frontend/
+│   ├── src/
+│   │   ├── app/            # アプリケーション全体の設定
+│   │   ├── pages/          # 各ページのコンポーネント
+│   │   ├── widgets/        # 複合的なUIブロック
+│   │   ├── features/       # 具体的な機能
+│   │   ├── entities/       # ビジネスエンティティ
+│   │   └── shared/         # 再利用可能なUIコンポーネントや関数
+│   └── ...
+├── shared/                 # フロントエンドとバックエンドで共有される型定義
+├── elk/                    # ロギング基盤 (Elasticsearch, Logstash, Kibana)
+├── nginx/                  # リバースプロキシサーバー
+└── ...
 ```
+
 
 
 # 開発環境

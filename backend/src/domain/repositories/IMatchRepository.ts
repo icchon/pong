@@ -25,4 +25,19 @@ export interface IMatchRepository {
 	 * @throws エラーが発生した場合はErrorをスローします。
 	 */
 	findById(matchId: number): Promise<Match | null>;
+	/**
+	 * マッチ情報をページネーション付きで検索する
+	 * @param userId - ユーザーのID
+	 * @param gameType - ゲームの種類
+	 * @param page - ページ番号
+	 * @param limit - 1ページあたりのマッチ数
+	 * @returns 検索結果
+	 * @throws エラーが発生した場合はErrorをスローします。
+	 */
+	paginate(
+		userId: number,
+		gameType: string,
+		page: number,
+		limit: number
+	): Promise<{ matches: Match[]; totalMatches: number } | null>;
 }

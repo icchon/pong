@@ -17,12 +17,12 @@ export function NicknamePopup({ onClose, onSave }: NicknamePopupProps) {
 
 	return (
 		<Popup
-			title="ニックネーム設定"
-			message="オンライン対戦を始める前に、ニックネームを設定してください。"
+			title="Set Your Nickname"
+			message="Please set your nickname before starting the online match."
 			onClose={onClose}
 			buttons={[
 				{
-					label: "保存",
+					label: "Save",
 					onClick: handleSave,
 				},
 			]}
@@ -31,7 +31,7 @@ export function NicknamePopup({ onClose, onSave }: NicknamePopupProps) {
 				type="text"
 				value={nickname}
 				onChange={(e) => setNickname(e.target.value)}
-				placeholder="ニックネームを入力"
+				placeholder="Enter your nickname"
 				className="border p-2 rounded w-full mb-4"
 			/>
 		</Popup>
