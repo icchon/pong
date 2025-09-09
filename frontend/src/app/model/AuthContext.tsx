@@ -7,6 +7,7 @@ export const AuthContext = createContext<AuthContextType>({
 	isAuthenticated: false,
 	user: null,
 	accessToken: null,
+	isInitialized: false,
 	logout: async () => {},
 	setSession: () => {},
 	authFetch: async () => new Response(null, { status: 401 }),
@@ -17,6 +18,7 @@ type Props = { children: ReactNode };
 
 export function APIAuthProvider({ children }: Props) {
 	const [sessionState, setSessionState] = useState<Session | null>(null);
+	const [isInitialized, setIsInitialized] = useState(false);
 
 	// コンテキストにセッションをセットする
 	const setSession = useCallback((session: Session) => {
@@ -105,9 +107,10 @@ export function APIAuthProvider({ children }: Props) {
 					signal: controller.signal,
 				});
 				clearTimeout(timeoutId);
-				if (!res.ok) return;
-				const data: Session = await res.json();
-				setSessionState(data);
+				if (res.ok) {
+					const data: Session = await res.json();
+					setSessionState(data);
+				}
 			} catch (e) {
 				clearTimeout(timeoutId);
 				if (e instanceof DOMException && e.name === 'AbortError') {
@@ -115,7 +118,9 @@ export function APIAuthProvider({ children }: Props) {
 				} else {
 					console.error("Error during initial refresh:", e);
 				}
-				// 一旦ステイ
+			} finally {
+				// 認証確認が完了（成功でも失敗でも）
+				setIsInitialized(true);
 			}
 		})();
 	}, []);
@@ -125,11 +130,12 @@ export function APIAuthProvider({ children }: Props) {
 			isAuthenticated: !!sessionState,
 			user: sessionState?.user ?? null,
 			accessToken: sessionState?.accessToken ?? null,
+			isInitialized,
 			setSession,
 			logout,
 			authFetch,
 		}),
-		[sessionState, setSession, logout, authFetch]
+		[sessionState, isInitialized, setSession, logout, authFetch]
 	);
 
     useEffect(() => {

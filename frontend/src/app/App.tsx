@@ -8,13 +8,12 @@ import Tournament from "../pages/tournament/index";
 
 import { AuthContext } from "./model/AuthContext"; //test
 import { useContext, useEffect } from "react";
-import { useRoomStatus } from "../shared/ws/model/useRoomStatus";
 
 function App() {
 	const { authFetch, isAuthenticated } = useContext(AuthContext);
 
-	// Global room.status handler
-	useRoomStatus();
+	// グローバルなroom.statusハンドラーを削除（競合を避けるため）
+	// 各コンポーネントが個別にuseWebSocketMessageを使用する
 
 	useEffect(() => {
 		if (isAuthenticated) {

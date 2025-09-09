@@ -13,11 +13,11 @@ const roomStatusBuffer = { latest: null as RoomStatusData | null };
 (window as WindowWithBuffer).roomStatusBuffer = roomStatusBuffer;
 
 export const useRoomStatus = () => {
-	// Global room.status handler that buffers messages
+	// メッセージをバッファするグローバルroom.statusハンドラー
 	useWebSocketMessage("room.status", (data: RoomStatusData) => {
 		roomStatusBuffer.latest = data;
 
-		// Dispatch custom event for components to listen
+		// コンポーネントがリッスンするためのカスタムイベントを発行
 		window.dispatchEvent(new CustomEvent("room.status.buffered", { detail: data }));
 	});
 

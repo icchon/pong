@@ -43,7 +43,8 @@ export class GameService {
         match: Match,
         players: User[],
         gameSetting: GameSetting,
-        private wsService: WsService           // WebSocketメッセージを送信
+        private wsService: WsService,           // WebSocketメッセージを送信
+        private onGameEnd: () => void
     ) {
         this.match = match;
         this.players = players;
@@ -90,11 +91,14 @@ export class GameService {
     }
 
     public handleDisconnect(disconnectingUserId: number): void {
+        console.log(`[GameService] handleDisconnect: disconnectingUserId=${disconnectingUserId}, match.status=${this.match.status}`);
         if (this.match.status !== "in_progress") return;
         const remainingPlayer = this.players.find((p) => p.user_id !== disconnectingUserId);
+        console.log(`[GameService] handleDisconnect: remainingPlayer=${remainingPlayer?.user_id}`);
         if (remainingPlayer) {
             this.match.finish(remainingPlayer);
-            this.notifyEndGame();
+            this.notifyEndGame("disconnect");
+            this.onGameEnd();
         }
         this.stopGame();
     }
@@ -115,6 +119,20 @@ export class GameService {
         } else {
             this.player2MoveDirection = move;
         }
+    }
+
+    public handleSurrender(surrenderingUserId: number): void {
+        console.log(`[GameService] handleSurrender: surrenderingUserId=${surrenderingUserId}, match.status=${this.match.status}`);
+        if (this.match.status !== "in_progress") return;
+
+        const winner = this.players.find(p => p.user_id !== surrenderingUserId);
+        console.log(`[GameService] handleSurrender: winner=${winner?.user_id}`);
+        if (winner) {
+            this.match.finish(winner);
+            this.notifyEndGame("surrender");
+            this.onGameEnd();
+        }
+        this.stopGame();
     }
 
     private initializeBall(): Ball {
@@ -140,8 +158,14 @@ export class GameService {
     }
 
     public updateState(deltaTime: number): void {
-        // console.log("[GameService] Updating game state.");
         const dt = deltaTime / (1000 / 60);
+        
+        // デバッグ: 現在のボール位置とパドル位置を毎秒1回ログ出力
+        if (Math.random() < 0.016) { // 約60FPSで1/60 = 1秒に1回
+            console.log(`[GameService] Ball: pos(${this.ball.pos.x.toFixed(1)}, ${this.ball.pos.y.toFixed(1)}) dir(${this.ball.direction.x.toFixed(1)}, ${this.ball.direction.y.toFixed(1)})`);
+            console.log(`[GameService] Player1 paddle: pos(${this.player1Paddle.x.toFixed(1)}, ${this.player1Paddle.y})`);
+            console.log(`[GameService] Player2 paddle: pos(${this.player2Paddle.x.toFixed(1)}, ${this.player2Paddle.y})`);
+        }
         if (this.player1MoveDirection === "left") {
             this.player1Paddle.x = Math.max(0, this.player1Paddle.x - GameService.PADDLE_SPEED * dt);
         } else if (this.player1MoveDirection === "right") {
@@ -171,24 +195,49 @@ export class GameService {
         const p1Paddle = this.player1Paddle;
         const p2Paddle = this.player2Paddle;
 
-        if (
-            ball.direction.y < 0 &&
-            ball.pos.y <= p1Paddle.y + GameService.PADDLE_HEIGHT &&
-            ball.pos.x + GameService.BALL_SIZE > p1Paddle.x &&
-            ball.pos.x < p1Paddle.x + GameService.PADDLE_WIDTH
-        ) {
-            this.ball.direction.y *= -1;
+        // Player1パドル（上側）との衝突判定詳細チェック
+        // ボールが上向き（負の値）に移動して上側パドルに当たる場合
+        const p1YCheck = ball.direction.y < 0 &&
+                        ball.pos.y <= p1Paddle.y + GameService.PADDLE_HEIGHT &&
+                        ball.pos.y + GameService.BALL_SIZE >= p1Paddle.y;
+        const p1XCheck = ball.pos.x + GameService.BALL_SIZE > p1Paddle.x &&
+                        ball.pos.x < p1Paddle.x + GameService.PADDLE_WIDTH;
+        
+        // 上側パドルの近くにボールが来たときの詳細ログ
+        if (ball.pos.y <= p1Paddle.y + 50 && ball.direction.y < 0) {
+            console.log(`[GameService] Ball approaching top paddle: ball.y=${ball.pos.y.toFixed(1)}, paddle.y=${p1Paddle.y}, ball.dir.y=${ball.direction.y.toFixed(1)}`);
+            console.log(`[GameService] Y collision check: ${p1YCheck}, X collision check: ${p1XCheck}`);
         }
 
-        if (
-            ball.direction.y > 0 &&
-            ball.pos.y + GameService.BALL_SIZE >= p2Paddle.y &&
-            ball.pos.x + GameService.BALL_SIZE > p2Paddle.x &&
-            ball.pos.x < p2Paddle.x + GameService.PADDLE_WIDTH
-        ) {
-            this.ball.direction.y *= -1;
+        if (p1YCheck && p1XCheck) {
+            console.log(`[GameService] Ball hit player1 paddle (top): ball.y=${ball.pos.y}, paddle.y=${p1Paddle.y}, ball.direction.y was ${this.ball.direction.y}`);
+            this.ball.direction.y = Math.abs(this.ball.direction.y); // 下向きに跳ね返す（正の値）
+            this.ball.pos.y = p1Paddle.y + GameService.PADDLE_HEIGHT + 1; // パドルの下に配置
+            console.log(`[GameService] Ball bounced down: direction.y=${this.ball.direction.y}, new position.y=${this.ball.pos.y}`);
         }
 
+        // Player2パドル（下側）との衝突判定詳細チェック
+        const p2YCheck = ball.direction.y > 0 &&
+                        ball.pos.y + GameService.BALL_SIZE >= p2Paddle.y &&
+                        ball.pos.y <= p2Paddle.y + GameService.PADDLE_HEIGHT;
+        const p2XCheck = ball.pos.x + GameService.BALL_SIZE > p2Paddle.x &&
+                        ball.pos.x < p2Paddle.x + GameService.PADDLE_WIDTH;
+
+        // 下側パドルの近くにボールが来たときの詳細ログ
+        if (ball.pos.y >= p2Paddle.y - 50 && ball.direction.y > 0) {
+            console.log(`[GameService] Ball approaching bottom paddle: ball.y=${ball.pos.y.toFixed(1)}, paddle.y=${p2Paddle.y}, ball.dir.y=${ball.direction.y.toFixed(1)}`);
+            console.log(`[GameService] Y collision check: ${p2YCheck}, X collision check: ${p2XCheck}`);
+        }
+
+        if (p2YCheck && p2XCheck) {
+            console.log(`[GameService] Ball hit player2 paddle (bottom): ball.y=${ball.pos.y}, paddle.y=${p2Paddle.y}, ball.direction.y was ${this.ball.direction.y}`);
+            this.ball.direction.y = -Math.abs(this.ball.direction.y); // 上向きに跳ね返す（負の値）
+            this.ball.pos.y = p2Paddle.y - GameService.BALL_SIZE - 1; // パドルの上に配置
+            console.log(`[GameService] Ball bounced up: direction.y=${this.ball.direction.y}, new position.y=${this.ball.pos.y}`);
+        }
+
+        // スコアリング判定を衝突判定の後に行う
+        // Player1が得点（ボールが下の境界を超えた）
         if (this.ball.pos.y >= GameService.GAME_HEIGHT - GameService.BALL_SIZE) {
             this.player1Score++;
             console.log(`[GameService] Player 1 scored! Score: ${this.player1Score}-${this.player2Score}`);
@@ -196,13 +245,18 @@ export class GameService {
             if (this.match.status !== "finished") {
                 this.resetBall();
             }
-        } else if (this.ball.pos.y <= 0) {
+            return; // スコア後は以降の処理をスキップ
+        }
+        
+        // Player2が得点（ボールが上の境界を超えた）
+        if (this.ball.pos.y <= 0) {
             this.player2Score++;
             console.log(`[GameService] Player 2 scored! Score: ${this.player1Score}-${this.player2Score}`);
             this.checkForWinner();
             if (this.match.status !== "finished") {
                 this.resetBall();
             }
+            return; // スコア後は以降の処理をスキップ
         }
     }
 
@@ -211,10 +265,12 @@ export class GameService {
             console.log(`[GameService] Player 1 wins! Final Score: ${this.player1Score}-${this.player2Score}`);
             this.match.finish(this.players[0]);
             this.notifyEndGame();
+            this.onGameEnd();
         } else if (this.player2Score >= GameService.WINNING_SCORE) {
             console.log(`[GameService] Player 2 wins! Final Score: ${this.player1Score}-${this.player2Score}`);
             this.match.finish(this.players[1]);
             this.notifyEndGame();
+            this.onGameEnd();
         }
     }
 
@@ -229,20 +285,24 @@ export class GameService {
 
     private notifyGameRender(): void {
         // console.log("[GameService] Notifying game render.");
-        const message: ServerMessage = {
-            type: "game.render",
-            data: this.getGameState(),
-        };
-        this.broadcast(message);
+        const gameState = this.getGameState();
+        if (gameState) {
+            const message: ServerMessage = {
+                type: "game.render",
+                data: gameState,
+            };
+            this.broadcast(message);
+        }
     }
 
-    private notifyEndGame(): void {
-        console.log("[GameService] Notifying game end.");
+    private notifyEndGame(reason: "disconnect" | "surrender" | "score" = "score"): void {
+        console.log(`[GameService] Notifying game end. Reason: ${reason}`);
         const gameEndData: GameEndData = {
             players: [
                 { id: this.players[0].user_id.toString(), name: this.players[0].name, score: this.player1Score, is_winner: this.match.winner_id === this.players[0].user_id },
                 { id: this.players[1].user_id.toString(), name: this.players[1].name, score: this.player2Score, is_winner: this.match.winner_id === this.players[1].user_id },
             ],
+            reason: reason,
         };
         const message: ServerMessage = {
             type: "game.end",
@@ -265,7 +325,13 @@ export class GameService {
         }
     }
 
-    public getGameState(): GameRenderData {
+    public getGameState(): GameRenderData | null {
+        // ゲームが終了している場合はnullを返す
+        if (this.match.status === "finished") {
+            console.log("[GameService] Game is finished, returning null game state");
+            return null;
+        }
+        
         return {
             ball: this.ball,
             players: [

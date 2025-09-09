@@ -22,18 +22,20 @@ export class TournamentController {
 	}
 
 	public async handleCreateTournamentRoom(
-		req: FastifyRequest<{ Body: { user_id: string } }>,
+		req: FastifyRequest,
 		rep: FastifyReply
 	) {
 		console.log("process of handling create tournament room");
 
-		const validationResult = await this.validateRequest(req);
-		if (validationResult.isErr()) {
-			return this.errorHandler.handle(validationResult.error, rep);
+		// JWT認証は既にミドルウェアで処理済み
+
+		// JWT認証からuser_idを取得（transcendence.md設計統一のため）
+		const userId = (req as any).user?.userId;
+		if (!userId) {
+			return this.errorHandler.handle(new Error("User ID not found in JWT token"), rep);
 		}
 
-		// AuthTokenからユーザを取得
-		const userResult = await this.getUserFromId(req.body.user_id);
+		const userResult = await this.getUserFromId(userId.toString());
 		if (userResult.isErr()) {
 			return this.errorHandler.handle(userResult.error, rep);
 		}
@@ -48,23 +50,26 @@ export class TournamentController {
 
 		return rep.status(201).send({
 			message: "Tournament room created successfully",
-			matchingId: newRoom.room_matching_id,
+			roomMatchingId: newRoom.room_matching_id,
 		});
 	}
 
 	public async handleJoinTournamentRoom(
-		req: FastifyRequest<{ Params: { matchingId: string }; Body: { user_id: string } }>,
+		req: FastifyRequest<{ Params: { roomMatchingId: string } }>,
 		rep: FastifyReply
 	) {
 		console.log("process of handling join tournament room");
 
-		const validationResult = await this.validateRequest(req);
-		if (validationResult.isErr()) {
-			return this.errorHandler.handle(validationResult.error, rep);
-		}
+		// JWT認証は既にミドルウェアで処理済み
 
 		// AuthTokenからユーザを取得
-		const userResult = await this.getUserFromId(req.body.user_id);
+		// JWT認証からuser_idを取得（transcendence.md設計統一のため）
+		const userId = (req as any).user?.userId;
+		if (!userId) {
+			return this.errorHandler.handle(new Error("User ID not found in JWT token"), rep);
+		}
+
+		const userResult = await this.getUserFromId(userId.toString());
 		if (userResult.isErr()) {
 			return this.errorHandler.handle(userResult.error, rep);
 		}
@@ -72,7 +77,7 @@ export class TournamentController {
 		const user: User = userResult.value;
 
 		const roomResult = await this.roomService.joinCustomRoomByMatchingId(
-			Number(req.params.matchingId),
+			Number(req.params.roomMatchingId),
 			"tournament",
 			user
 		);
@@ -85,19 +90,10 @@ export class TournamentController {
 
 		return rep.status(200).send({
 			message: "Successfully joined tournament room.",
-			roomId: room.room_matching_id,
+			roomMatchingId: room.room_matching_id,
 		});
 	}
 
-	// このメソッドは認証部分を結合することで不要になる
-	private async validateRequest(
-		req: FastifyRequest<{ Body: { user_id: string } }>
-	): Promise<Result<undefined, UserIdRequiredError>> {
-		if (!req.body || req.body.user_id === undefined || req.body.user_id === null) {
-			return err(new UserIdRequiredError());
-		}
-		return ok(undefined);
-	}
 
 	// 同上ヘルパーメソッド
 	private async getUserFromId(userId: string): Promise<Result<User, UserNotFoundError>> {

@@ -1,5 +1,6 @@
 import { GameHandler } from "../GameHandler";
 import { GameManager } from "../../services/game/GameManager";
+import { RoomService } from "../../services/game/RoomService";
 import { ClientMessage } from "@pong/shared/types/events";
 import { GameEventData } from "@pong/shared/types/game";
 import { WebSocket } from "ws";
@@ -12,12 +13,16 @@ interface AuthenticatedWebSocket extends WebSocket {
 
 describe("GameHandler", () => {
 	it("should call gameManager.handlePlayerInput when a game.event is received", async () => {
-		// Arrange
+		// 準備
         const mockGameManager: jest.Mocked<GameManager> = {
             handlePlayerInput: jest.fn(),
         } as any;
 
-		const gameHandler = new GameHandler(mockGameManager);
+        const mockRoomService: jest.Mocked<RoomService> = {
+            setPlayerReadyByMatchingId: jest.fn(),
+        } as any;
+
+		const gameHandler = new GameHandler(mockGameManager, mockRoomService);
 
 		const mockSocket = {} as AuthenticatedWebSocket;
 		const userId = 1;
@@ -28,19 +33,49 @@ describe("GameHandler", () => {
 		const message: ClientMessage = {
 			type: "game.event",
 			data: {
-				keycode: 37, // ArrowLeft
+				keycode: 37, // 左矢印キー
 				key_event: "keydown",
 			} as GameEventData,
 		};
 
-		// Act
+		// 実行
 		await gameHandler.handle(mockSocket, message, () => {});
 
-		// Assert
+		// 検証
 		expect(mockGameManager.handlePlayerInput).toHaveBeenCalledWith(roomId, {
 			playerId: userId,
 			keycode: 37,
 			type: "keydown",
 		});
+	});
+
+	it("should call gameManager.handleSurrender when a game.surrender is received", async () => {
+		// 準備
+        const mockGameManager: jest.Mocked<GameManager> = {
+            handleSurrender: jest.fn(),
+        } as any;
+
+        const mockRoomService: jest.Mocked<RoomService> = {
+            setPlayerReadyByMatchingId: jest.fn(),
+        } as any;
+
+		const gameHandler = new GameHandler(mockGameManager, mockRoomService);
+
+		const mockSocket = {} as AuthenticatedWebSocket;
+		const userId = 1;
+		const roomId = 1;
+        mockSocket.userId = userId;
+        mockSocket.roomId = roomId;
+
+		const message: ClientMessage = {
+			type: "game.surrender",
+			data: {},
+		};
+
+		// 実行
+		await gameHandler.handle(mockSocket, message, () => {});
+
+		// 検証
+		expect(mockGameManager.handleSurrender).toHaveBeenCalledWith(roomId, userId);
 	});
 });

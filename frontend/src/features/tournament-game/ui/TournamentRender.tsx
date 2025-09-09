@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { Button } from "../../../shared/ui/Button";
 
 export const TournamentRender = () => {
 	const navigate = useNavigate();
@@ -9,6 +10,7 @@ export const TournamentRender = () => {
 			<button className="mt-8 px-8 bg-green-600" onClick={() => navigate("/")}>
 				戻る
 			</button>
+			<Button text="ホームに戻る" onClick={() => navigate("/home")} />
 		</div>
 	);
 };

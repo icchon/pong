@@ -7,6 +7,8 @@ import { SqliteSessionRepository } from "./infrastructure/database/repositories/
 import { SqliteMfaRepository } from "./infrastructure/database/repositories/SqliteMfaRepository";
 import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvider";
 import { SqliteUnitOfWork } from "./infrastructure/database/SqliteUnitOfWork";
+import { AuthProviderType } from "./application/services/IAuthService";
+import { IAuthProvider } from "./infrastructure/externalApi/IAuthProvider";
 
 // application
 import { FindOrCreateUser } from "./application/usecases/user/FindOrCreateUser";
@@ -14,7 +16,7 @@ import { AuthService } from "./application/services/AuthService";
 import { RoomService } from "./application/services/game/RoomService";
 import { GameStartService } from "./application/services/game/GameStartService";
 import { MfaSetupService } from "./application/services/auth/MfaSetupService";
-import { RoomHandler } from "./application/ws/handlers/RoomHandler";
+import { RoomHandler } from "./application/ws/RoomHandler";
 import { GameHandler } from "./application/ws/GameHandler";
 import { GameManager } from "./application/services/game/GameManager";
 import { WsController } from "./application/ws/wsController";
@@ -53,11 +55,11 @@ async function main() {
 	const wsController = new WsController();
 
 	// ユースケースとサービスのインスタンス化
-	const authService = new AuthService(userRepository, sessionRepository, {
+	const authService: any = new AuthService(userRepository, sessionRepository, {
 		google: new GoogleAuthProvider(),
-	});
-	const roomService = new RoomService(uow, roomRepository, wsService);
-	const gameManager = new GameManager(userRepository, wsService);
+	}, undefined);
+	const gameManager = new GameManager(userRepository, wsService, roomRepository);
+	const roomService = new RoomService(uow, roomRepository, wsService, gameManager);
 	const gameStartService = new GameStartService(uow, roomRepository, matchRepository, gameManager);
 	const mfaSetupService = new MfaSetupService(mfaRepository);
 
@@ -74,17 +76,20 @@ async function main() {
 	const mfaController = new MfaController(mfaSetupService);
 
 	// WebSocketハンドラ登録
-	const gameHandler = new GameHandler(gameManager);
-	const roomHandler = new RoomHandler();
+	const gameHandler = new GameHandler(gameManager, roomService);
+	const roomHandler = new RoomHandler(roomService);
 	wsController.registerHandler("game", gameHandler);
 	wsController.registerHandler("room", roomHandler);
 
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});
 
-	// Fastifyインスタンスにwsサービスを登録
+	// Fastifyインスタンスにサービスを登録
 	server.decorate("wsController", wsController);
 	server.decorate("wsService", wsService);
+	server.decorate("gameManager", gameManager);
+	server.decorate("roomService", roomService);
+	server.decorate("userRepository", userRepository);
 
 	createUserRoutes(server, userController, authController);
 	createMatchRoutes(server, matchController, tournamentController);

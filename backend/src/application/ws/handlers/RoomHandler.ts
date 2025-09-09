@@ -47,7 +47,7 @@ export class RoomHandler implements MessageHandler {
 		try {
 			console.log("Handling room.join message:", data);
 
-			// Acknowledge the join request
+			// 参加リクエストを確認
 			sendMessage(
 				socket,
 				JSON.stringify({

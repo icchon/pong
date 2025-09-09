@@ -4,6 +4,8 @@ export interface WebSocketState {
 	handlers: Map<string, MessageHandler>;
 	connectionStatus: "disconnected" | "connecting" | "connected" | "error";
 	error?: string;
+	lastCloseCode?: number; // 最後の切断理由コード
+	reconnectAttempts?: number; // 再接続試行回数
 }
 
 export type MessageHandler = (payload: unknown) => void;
@@ -20,4 +22,6 @@ export const emptyWebSocketState: WebSocketState = {
 	handlers: new Map(),
 	connectionStatus: "disconnected",
 	error: undefined,
+	lastCloseCode: undefined,
+	reconnectAttempts: 0,
 };

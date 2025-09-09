@@ -23,7 +23,7 @@ export function createMatchRoutes(
 	);
 	// カスタムデュエルルームに参加するためのルート
 	fastify.post(
-		"/api/duel/room/:matchingId/join",
+		"/api/duel/room/:roomMatchingId/join",
 		auth,
 		matchController.handleJoinCustomDuelRoom.bind(matchController)
 	);
@@ -35,7 +35,7 @@ export function createMatchRoutes(
 	);
 	// トーナメントルームに参加するためのルート
 	fastify.post(
-		"/api/tournament/room/:matchingId/join",
+		"/api/tournament/room/:roomMatchingId/join",
 		auth,
 		tournamentController.handleJoinTournamentRoom.bind(tournamentController)
 	);

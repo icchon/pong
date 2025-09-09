@@ -13,6 +13,7 @@ export type AuthContextType = {
 	isAuthenticated: boolean;
 	user: User | null;
 	accessToken: string | null;
+	isInitialized: boolean;
 	logout: () => Promise<void>;
 	setSession: (session: Session) => void;
 	authFetch: (input: RequestInfo, init?: RequestInit) => Promise<Response>;

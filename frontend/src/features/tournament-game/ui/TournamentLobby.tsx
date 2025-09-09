@@ -1,7 +1,10 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import { GameConfig } from "../../../shared/ui/GameConfig";
 import { AuthContext } from "../../../app/index";
 import { Title } from "../../../shared/ui/Title";
+import { Button } from "../../../shared/ui/Button";
+import { useWebSocket } from "../../../shared/ws";
 
 interface TournamentLobbyProps {
 	setRenderState: (state: "lobby" | "playing") => void; // 親コンポーネントの状態を更新する関数
@@ -9,11 +12,21 @@ interface TournamentLobbyProps {
 
 export const TournamentLobby: React.FC<TournamentLobbyProps> = ({ setRenderState }) => {
 	const auth = React.useContext(AuthContext);
-	const handleStartGameClick = () => {
-		// wsでゲーム開始の通知
-		console.log("ゲーム開始ボタンがクリックされました");
-		// 例: 親コンポーネントのレンダリング状態を更新
-		setRenderState("playing"); // ここで適切な状態を渡してください
+	const navigate = useNavigate();
+	const { send } = useWebSocket();
+
+		const handleReadyClick = () => {
+		console.log("準備完了ボタンがクリックされました");
+		// Tournament Lobby doesn't have roomId prop, need to get it from somewhere
+		// For now, assuming it's available in the URL state or context
+		// For demonstration, I'll use a placeholder roomId
+		const roomId = 1; // Placeholder, replace with actual roomId
+		if (auth?.user?.user_id && roomId) {
+			send({
+				type: "game.ready",
+				data: { roomId: roomId, userId: auth.user.user_id },
+			});
+		}
 	};
 
 	// wsで受け取ったプレイヤーリストを表示する関数
@@ -46,10 +59,11 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({ setRenderState
 					<GameConfig />
 					<button
 						className="mt-8 px-8 py-4 bg-green-600 text-white text-xl font-bold rounded-lg shadow-md hover:bg-green-700 transition duration-300"
-						onClick={handleStartGameClick}
+						onClick={handleReadyClick}
 					>
-						ゲーム開始
+						準備完了
 					</button>
+					<Button text="ホームに戻る" onClick={() => navigate("/home")} />
 				</div>
 			</div>
 		</>

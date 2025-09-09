@@ -12,6 +12,9 @@ import {
 } from "../../../domain/errors";
 import { WsService } from "../../ws/wsService";
 import type { RoomStatusData } from "@pong/shared/types/room";
+import { GameManager } from "./GameManager";
+import { Match } from "../../../domain/entities/Match";
+import { GameSetting } from "../../../domain/game/GameSetting";
 
 export class RoomService {
 	private joinRoom: JoinRoom;
@@ -19,35 +22,88 @@ export class RoomService {
 	constructor(
 		private uow: IUnitOfWork,
 		private roomRepository: IRoomRepository,
-		private wsService: WsService
+		private wsService: WsService,
+		private gameManager: GameManager
 	) {
 		this.joinRoom = new JoinRoom(this.roomRepository);
+	}
+
+	// GameHandlerから使用するためのpublicメソッド
+	public async findRoomByMatchingId(matchingId: number, gameType: string): Promise<Room | null> {
+		return await this.roomRepository.findByMatchingId(matchingId, gameType);
+	}
+
+	// WebSocket再接続時の安全な再参加メソッド
+	public async rejoinRoomSafely(roomId: number, user: any): Promise<boolean> {
+		try {
+			const success = await this.joinRoom.execute(roomId, user);
+			if (success) {
+				// 再参加成功時に必ずルーム状態をブロードキャスト
+				const updatedRoom = await this.roomRepository.findByRoomId(roomId);
+				if (updatedRoom) {
+					console.log(`[RoomService] Broadcasting room status after successful rejoin for user ${user.user_id}`);
+					this.broadcastRoomStatusOnChange(updatedRoom);
+				}
+			}
+			return success;
+		} catch (error) {
+			console.error(`[RoomService] Error during safe rejoin for user ${user.user_id} to room ${roomId}:`, error);
+			return false;
+		}
+	}
+
+	public async updateRoomStatus(roomId: number, status: "waiting" | "in_progress" | "finished"): Promise<void> {
+		const room = await this.roomRepository.findByRoomId(roomId);
+		if (room) {
+			room.status = status;
+			await this.roomRepository.update(room);
+			
+			// 状態変更を全プレイヤーに通知
+			if (room.participants.length > 0) {
+				this.broadcastRoomStatus(room);
+			}
+		}
 	}
 
 	public broadcastRoomStatus(room: Room): void {
 		const roomStatusData: RoomStatusData = {
 			players: room.participants.map((participant) => ({
 				id: participant.user_id.toString(),
-				name: participant.name,
+				name: participant.name, // Userエンティティのnameプロパティを使用
+				ready: participant.is_ready || false,
 			})),
+			ownerId: room.owner_id?.toString() ?? '',
 		};
 
 		const message = {
 			type: "room.status",
 			data: roomStatusData,
 		};
+		
+		// Send to room participants only
+		const messageString = JSON.stringify(message);
+		for (const participant of room.participants) {
+			this.wsService.sendMessageToUser(participant.user_id, messageString);
+		}
+	}
 
-		console.log(`Broadcasting room.status for room ${room.room_id}:`, roomStatusData);
-		this.wsService.broadcast(JSON.stringify(message));
+	// Single broadcast only on actual room state changes
+	public broadcastRoomStatusOnChange(room: Room): void {
+		this.broadcastRoomStatus(room);
 	}
 
 	public async joinOrCreateDuelRandomMatch(
 		user: User
 	): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
-		console.log(`Attempting to join or create a random duel match for user: ${user.name}`);
-		if (this.wsService.isUserConnected(user.user_id)) {
-			console.log(`${user.name} is already connected to a room.`);
-			return err(new UserAlreadyInRoomError());
+			// Check if user is in any active room (database check)
+		const existingRoom = await this.roomRepository.findActiveRoomByUserId(user.user_id);
+		if (existingRoom) {
+			// If WebSocket is not connected, remove user from the stale room
+			if (!this.wsService.isUserConnected(user.user_id)) {
+				await this.removePlayerFromRoom(existingRoom.room_id, user.user_id);
+			} else {
+				return err(new UserAlreadyInRoomError());
+			}
 		}
 
 		try {
@@ -59,7 +115,8 @@ export class RoomService {
 				const updatedRoom = await this.roomRepository.findByRoomId(room.room_id);
 				if (updatedRoom) {
 					// Broadcast room.status to all clients
-					this.broadcastRoomStatus(updatedRoom);
+					this.broadcastRoomStatusOnChange(updatedRoom);
+					return ok(updatedRoom);
 				}
 
 				return ok(room);
@@ -67,8 +124,7 @@ export class RoomService {
 
 			this.uow.begin();
 
-			const newRoom = await this.roomRepository.create("duel", 2, true);
-			console.log(`${user.name}: created new random duel room: ${newRoom.room_id}`);
+			const newRoom = await this.roomRepository.create("duel", 2, true, user.user_id);
 
 			await this.joinRoom.execute(newRoom.room_id, user);
 
@@ -78,13 +134,12 @@ export class RoomService {
 			const updatedRoom = await this.roomRepository.findByRoomId(newRoom.room_id);
 			if (updatedRoom) {
 				// Broadcast room.status to all clients
-				this.broadcastRoomStatus(updatedRoom);
+				this.broadcastRoomStatusOnChange(updatedRoom);
 			}
 
 			return ok(newRoom);
 		} catch (error) {
 			this.uow.rollback();
-			console.error("Failed db operation:", error);
 			return err(Error("Failed to join or create random duel match"));
 		}
 	}
@@ -92,17 +147,14 @@ export class RoomService {
 	public async createCustomDuelRoom(
 		user: User
 	): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
-		console.log(`Creating custom duel room for user: ${user.name}`);
-		if (this.wsService.isUserConnected(user.user_id)) {
-			console.log(`${user.name} is already connected to a room.`);
+			if (this.wsService.isUserConnected(user.user_id)) {
 			return err(new UserAlreadyInRoomError());
 		}
 
 		try {
 			this.uow.begin();
 
-			const newRoom = await this.roomRepository.create("duel", 2, true);
-			console.log(`${user.name}: created new custom duel room: ${newRoom.room_id}`);
+			const newRoom = await this.roomRepository.create("duel", 2, false, user.user_id);
 
 			await this.joinRoom.execute(newRoom.room_id, user);
 
@@ -112,12 +164,11 @@ export class RoomService {
 			const updatedRoom = await this.roomRepository.findByRoomId(newRoom.room_id);
 			if (updatedRoom) {
 				// Broadcast room.status to all clients
-				this.broadcastRoomStatus(updatedRoom);
+				this.broadcastRoomStatusOnChange(updatedRoom);
 			}
 
 			return ok(newRoom);
 		} catch (error) {
-			console.error("Failed to create custom duel room:", error);
 			this.uow.rollback();
 			return err(Error("Failed to create custom duel room"));
 		}
@@ -135,7 +186,6 @@ export class RoomService {
 	> {
 		try {
 			if (this.wsService.isUserConnected(user.user_id)) {
-				console.log(`${user.name} is already connected to a room.`);
 				return err(new UserAlreadyInRoomError());
 			}
 
@@ -155,10 +205,15 @@ export class RoomService {
 				return err(new RoomFullError(`Room is full: ${matchingId}`));
 			}
 
-			this.joinRoom.execute(room.room_id, user);
+			await this.joinRoom.execute(room.room_id, user);
 
-			// Broadcast room.status to all clients
-			this.broadcastRoomStatus(room);
+			// Get updated room with participants
+			const updatedRoom = await this.roomRepository.findByRoomId(room.room_id);
+			if (updatedRoom) {
+				// Broadcast room.status to all clients
+				this.broadcastRoomStatusOnChange(updatedRoom);
+				return ok(updatedRoom);
+			}
 
 			return ok(room);
 		} catch (error) {
@@ -167,33 +222,142 @@ export class RoomService {
 		}
 	}
 
-	public async createTournamentRoom(
+		public async createTournamentRoom(
 		user: User
 	): Promise<Result<Room, UserAlreadyInRoomError | Error>> {
-		console.log(`Creating tournament room for user: ${user.name}`);
 		if (this.wsService.isUserConnected(user.user_id)) {
-			console.log(`${user.name} is already connected to a room.`);
 			return err(new UserAlreadyInRoomError());
 		}
 
 		try {
 			this.uow.begin();
 
-			const newRoom = await this.roomRepository.create("tournament", 8, false);
-			console.log(`${user.name}: created new tournament room: ${newRoom.room_id}`);
+			const newRoom = await this.roomRepository.create("tournament", 8, false, user.user_id);
 
-			this.joinRoom.execute(newRoom.room_id, user);
+			await this.joinRoom.execute(newRoom.room_id, user);
 
 			this.uow.commit();
 
-			// Broadcast room.status to all clients
-			this.broadcastRoomStatus(newRoom);
+			// Get updated room with participants
+			const updatedRoom = await this.roomRepository.findByRoomId(newRoom.room_id);
+			if (updatedRoom) {
+				// Broadcast room.status to all clients with delay
+				this.broadcastRoomStatusOnChange(updatedRoom);
+			}
 
 			return ok(newRoom);
 		} catch (error) {
-			console.error("Failed to create tournament room:", error);
 			this.uow.rollback();
 			return err(Error("Failed to create tournament room"));
+		}
+	}
+
+	public async setPlayerReadyByMatchingId(roomMatchingId: number, userId: number): Promise<Result<Room, RoomNotFoundError | RoomInvalidStateError | Error>> {
+		const room = await this.roomRepository.findByMatchingId(roomMatchingId, "duel");
+		if (!room) {
+			return err(new RoomNotFoundError(`Room with matching ID ${roomMatchingId} not found.`));
+		}
+		return this.setPlayerReady(room.room_id, userId);
+	}
+
+	public async setPlayerReady(roomId: number, userId: number): Promise<Result<Room, RoomNotFoundError | RoomInvalidStateError | Error>> {
+		const room = await this.roomRepository.findByRoomId(roomId);
+		if (!room) {
+			return err(new RoomNotFoundError(`Room with ID ${roomId} not found.`));
+		}
+
+		if (room.status !== "waiting") {
+			return err(new RoomInvalidStateError(`Room with ID ${roomId} is not in waiting state.`));
+		}
+
+		const participant = room.participants.find(p => p.user_id === userId);
+		if (!participant) {
+			return err(new Error(`User ${userId} not found in room ${roomId}.`));
+		}
+
+		// Update participant ready status
+		const updateResult = await this.roomRepository.updateParticipantReadyStatus(roomId, userId, true);
+
+		// Re-fetch room to get updated participant status
+		const updatedRoom = await this.roomRepository.findByRoomId(roomId);
+		if (!updatedRoom) {
+			return err(new RoomNotFoundError(`Room with ID ${roomId} not found after updating ready status.`));
+		}
+
+		// Broadcast updated room status
+		this.broadcastRoomStatus(updatedRoom);
+
+		// Check if all participants are ready
+		const allReady = updatedRoom.participants.every(p => p.is_ready);
+		if (allReady && updatedRoom.participants.length === updatedRoom.max_participants) {
+			// All players are ready, trigger game start
+			// Create match from room
+			const participantIds = updatedRoom.participants.map(p => p.user_id);
+			const match = new Match(
+				0, // match_id will be set when saved to DB
+				updatedRoom.room_id,
+				"waiting",
+				null,
+				new Date(),
+				new Date(),
+				null,
+				participantIds
+			);
+			
+			const gameSetting = new GameSetting(updatedRoom.room_id, 5); // Default ball speed
+			
+			try {
+				await this.gameManager.startNewGame(match, gameSetting);
+			} catch (error) {
+				// Game start failed, but continue
+			}
+		}
+
+		return ok(updatedRoom);
+	}
+
+	/**
+	 * プレイヤーをルームから退出させる（切断時など）
+	 */
+	public async removePlayerFromRoom(roomId: number, userId: number): Promise<void> {
+			try {
+			const room = await this.roomRepository.findByRoomId(roomId);
+			if (!room) {
+				return;
+			}
+
+			// プレイヤーが実際にルームにいるか確認
+			const participantExists = room.participants.some(p => p.user_id === userId);
+			if (!participantExists) {
+				return;
+			}
+
+			// プレイヤーをルームから削除
+			room.participants = room.participants.filter(p => p.user_id !== userId);
+
+			// オーナーが退出した場合の処理
+			if (room.owner_id === userId) {
+				if (room.participants.length > 0) {
+					// 残りのプレイヤーの中から新しいオーナーを選択
+					room.owner_id = room.participants[0].user_id;
+				} else {
+					// 誰も残っていない場合はオーナーをnullに
+					room.owner_id = null;
+				}
+			}
+
+			// ルーム状態を更新
+			await this.roomRepository.update(room);
+
+			// 残りのプレイヤーに更新を通知（即座に + 遅延ありの両方で確実に送信）
+			if (room.participants.length > 0) {
+				console.log(`[RoomService] Broadcasting room status after player ${userId} removal from room ${roomId}`);
+				this.broadcastRoomStatus(room); // 即座に送信
+				this.broadcastRoomStatusOnChange(room); // 追加で遅延送信（WebSocket接続が安定するまで）
+			}
+
+		} catch (error) {
+			// Error removing player, but continue
 		}
 	}
 }

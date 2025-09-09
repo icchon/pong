@@ -5,6 +5,7 @@ import { AuthContext } from "../../../app/model/AuthContext";
 // APIから返されるゲームセッションの型（仮）
 type GameSession = {
 	roomId: string;
+	isRandom?: boolean;
 };
 
 // フックが返す値の型
@@ -50,7 +51,13 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 			try {
 				const gameSession = await apiFunction();
 				console.log("[useDuelJoinPopup] API call successful, gameSession:", gameSession);
-				navigate("/duel", { state: { gameSession, accessToken } });
+				console.log("[useDuelJoinPopup] Navigating with gameSession.roomId:", gameSession.roomId, "gameSession.isRandom:", gameSession.isRandom);
+				// URLパラメータも設定してページリロード時にも対応
+				const params = new URLSearchParams({
+					roomId: gameSession.roomId.toString(),
+					isRandom: (gameSession.isRandom || false).toString()
+				});
+				navigate(`/duel?${params.toString()}`, { state: { gameSession, accessToken } });
 				onClose();
 			} catch (e) {
 				const errorMessage = e instanceof Error ? e.message : "An unknown error occurred";
@@ -61,7 +68,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 				setIsLoading(false);
 			}
 		},
-		[user, navigate, onClose, isLoading, authFetch, accessToken, isAuthenticated]
+		[user, navigate, onClose, authFetch, accessToken, isAuthenticated] // isLoadingを削除
 	);
 
 	// 1. カスタムマッチに参加する
@@ -74,15 +81,16 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 				const res = await authFetch(`/api/duel/room/${matchId}/join`, {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ user_id: user!.user_id }),
+					body: JSON.stringify({}),
 				});
+				const resJson = await res.json();
 				if (!res.ok) {
-					const errorData = await res.json().catch(() => ({}));
 					throw new Error(
-						errorData.message || `Failed to join match. Status: ${res.status}`
+						resJson.message || `Failed to join match. Status: ${res.status}`
 					);
 				}
-				return res.json();
+				console.log("[useDuelJoinPopup] Join match API response:", resJson);
+				return { roomId: resJson.roomMatchingId, isRandom: false };
 			});
 		},
 		[apiCall, user, authFetch, isAuthenticated]
@@ -97,15 +105,16 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 				const res = await authFetch("/api/duel/room/create", {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ user_id: user!.user_id }),
+					body: JSON.stringify({}),
 				});
+				const resJson = await res.json();
 				if (!res.ok) {
-					const errorData = await res.json().catch(() => ({}));
 					throw new Error(
-						errorData.message || `Failed to create match. Status: ${res.status}`
+						resJson.message || `Failed to create match. Status: ${res.status}`
 					);
 				}
-				return res.json();
+				console.log("[useDuelJoinPopup] Create match API response:", resJson);
+				return { roomId: resJson.roomMatchingId, isRandom: false };
 			});
 		},
 		[apiCall, user, authFetch, isAuthenticated]
@@ -113,27 +122,53 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 
 	// 3. ランダムマッチに参加（検索）する
 	const findRandomMatch = useCallback(async () => {
+		if (isLoading) {
+			console.log("findRandomMatch guarded: isLoading is true. Returning.");
+			return;
+		}
 		if (!isAuthenticated) {
-				throw new Error("User not authenticated. Please log in.");
-			}
-			await apiCall(async () => {
-				console.log(`random api send user_id ${user!.user_id}`);
-				const res = await authFetch("/api/duel/random/join", {
-					method: "POST",
-					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ user_id: user!.user_id }),
-				});
-				if (!res.ok) {
-					const errorData = await res.json().catch(() => ({}));
-					throw new Error(
-						errorData.message || `Failed to find random match. Status: ${res.status}`
-					);
-				}
-				return res.json();
+			throw new Error("User not authenticated. Please log in.");
+		}
+		
+		console.log("findRandomMatch proceeding. Setting isLoading to true.");
+		setIsLoading(true);
+		setError(null);
+		
+		try {
+			console.log(`random api send user_id ${user!.user_id}`);
+			const res = await authFetch("/api/duel/random/join", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({}),
 			});
-		},
-		[apiCall, user, authFetch, isAuthenticated]
-	);
+			const resJson = await res.json();
+
+			if (!res.ok) {
+				throw new Error(
+					resJson.message || `Failed to find random match. Status: ${res.status}`
+				);
+			}
+			
+			console.log("[useDuelJoinPopup] Random match API response:", resJson);
+			const gameSession = { roomId: resJson.roomMatchingId, isRandom: true };
+			
+			console.log("[useDuelJoinPopup] API call successful, gameSession:", gameSession);
+			// URLパラメータも設定してページリロード時にも対応
+			const params = new URLSearchParams({
+				roomId: gameSession.roomId.toString(),
+				isRandom: (gameSession.isRandom || false).toString()
+			});
+			navigate(`/duel?${params.toString()}`, { state: { gameSession, accessToken } });
+			onClose();
+		} catch (e) {
+			const errorMessage = e instanceof Error ? e.message : "An unknown error occurred";
+			console.error("API call failed:", errorMessage);
+			setError(errorMessage);
+		} finally {
+			console.log("findRandomMatch finally block. Setting isLoading to false.");
+			setIsLoading(false);
+		}
+	}, [isAuthenticated, user, authFetch, accessToken, navigate, onClose]);
 
 	useEffect(() => {
 		if (duelPopupType === "random") {

@@ -2,6 +2,8 @@ import type { JWT } from "@fastify/jwt";
 import "fastify";
 import { WsController } from "../../application/ws/wsController";
 import { WsService } from "../../application/ws/wsService";
+import { GameManager } from "../../application/services/game/GameManager";
+import { RoomService } from "../../application/services/game/RoomService";
 
 declare module "fastify" {
 	interface FastifyInstance {
@@ -9,6 +11,8 @@ declare module "fastify" {
 		authenticate: (request: any, reply: any) => Promise<void>;
 		wsController: WsController;
 		wsService: WsService;
+		gameManager: GameManager;
+		roomService: RoomService;
 	}
 }
 

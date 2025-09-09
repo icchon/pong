@@ -6,17 +6,21 @@ import { GameSetting } from "../../../domain/game/GameSetting";
 import { WsService } from "../../ws/wsService";
 import { User } from "../../../domain/entities/User";
 
+import { IRoomRepository } from "../../../domain/repositories/IRoomRepository";
+import { Room } from "../../../domain/entities/Room";
+import { RoomStatusData } from "@pong/shared/types/room";
+
 export class GameManager {
     private activeGames: Map<number, GameService> = new Map();
 
     constructor(
         private readonly userRepository: IUserRepository,
         private readonly wsService: WsService,
+        private readonly roomRepository: IRoomRepository,
     ) {}
 
     public async startNewGame(match: Match, gameSetting: GameSetting): Promise<void> {
         if (this.activeGames.has(match.room_id)) {
-            console.log(`[GameManager] Game for room ${match.room_id} is already active.`);
             return;
         }
 
@@ -28,16 +32,15 @@ export class GameManager {
         // nullが含まれていないかチェック（型ガード）
         const validPlayers = players.filter((p): p is User => p !== null);
         if (validPlayers.length !== match.participant_ids.length) {
-            console.error("[GameManager] Could not find all players for the match.");
             return;
         }
 
-        console.log(`[GameManager] Starting new game for room ${match.room_id}`);
         const gameService = new GameService(
             match,
             validPlayers,
             gameSetting,
             this.wsService,
+            () => this.onGameFinished(match.room_id)
         );
 
         this.activeGames.set(match.room_id, gameService);
@@ -48,27 +51,71 @@ export class GameManager {
         if (game) {
             game.stopGame();
             this.activeGames.delete(roomId);
-            console.log(`[GameManager] Game for room ${roomId} ended and cleaned up.`);
         }
     }
 
     public handlePlayerInput(roomId: number, input: PlayerInput): void {
-        console.log(`[GameManager] Handling player input for room ${roomId}: ${input.playerId}, ${input.type}, ${input.keycode}`);
         const game = this.activeGames.get(roomId);
         if (game) {
             game.handlePlayerInput(input);
-        } else {
-            console.warn(`[GameManager] No active game found for room ${roomId} to handle input.`);
+        }
+    }
+
+    public handleSurrender(roomId: number, userId: number): void {
+        const game = this.activeGames.get(roomId);
+        if (game) {
+            game.handleSurrender(userId);
         }
     }
 
     public handleDisconnect(roomId: number, userId: number): void {
-        console.log(`[GameManager] Handling disconnect for user ${userId} in room ${roomId}.`);
         const game = this.activeGames.get(roomId);
         if (game) {
             game.handleDisconnect(userId);
-        } else {
-            console.warn(`[GameManager] No active game found for room ${roomId} to handle disconnect.`);
         }
     }
+
+    public getGameState(roomId: number) {
+        const game = this.activeGames.get(roomId);
+        return game ? game.getGameState() : null;
+    }
+
+    public hasActiveGame(roomId: number): boolean {
+        return this.activeGames.has(roomId);
+    }
+
+    private async onGameFinished(roomId: number): Promise<void> {
+        this.endGame(roomId);
+        const room = await this.roomRepository.findByRoomId(roomId);
+        if (room) {
+            // Reset room to waiting state (both random and custom rooms)
+            room.status = 'waiting';
+            room.finished_at = null;
+            await this.roomRepository.update(room);
+
+            // Reset participants to not ready
+            for (const participant of room.participants) {
+                await this.roomRepository.updateParticipantReadyStatus(room.room_id, participant.user_id, false);
+            }
+
+            // Broadcast updated room status
+            const updatedRoom = await this.roomRepository.findByRoomId(room.room_id);
+            if (updatedRoom) {
+                const roomStatusData: RoomStatusData = {
+                    players: updatedRoom.participants.map((p) => ({
+                        id: p.user_id.toString(),
+                        name: p.name,
+                        ready: p.is_ready || false,
+                    })),
+                    ownerId: updatedRoom.owner_id?.toString() ?? '',
+                };
+                const message = { type: "room.status", data: roomStatusData };
+                const messageString = JSON.stringify(message);
+                for (const participant of updatedRoom.participants) {
+                    this.wsService.sendMessageToUser(participant.user_id, messageString);
+                }
+            }
+        }
+    }
+
 }

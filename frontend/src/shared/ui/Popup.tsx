@@ -12,16 +12,19 @@ type PopupProps = {
 	onClose: () => void;
 	buttons?: PopupButton[];
 	children?: ReactNode;
+	showCloseButton?: boolean;
 };
 
-export function Popup({ title, message, onClose, buttons, children }: PopupProps) {
+export function Popup({ title, message, onClose, buttons, children, showCloseButton = true }: PopupProps) {
 	return (
 		<div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-gray-200 p-4 shadow-lg rounded-md">
 			<div className="flex justify-between items-center mb-4">
 				<span className="font-bold">{title}</span>
-				<button onClick={onClose} className="text-red-500 font-bold">
-					✕
-				</button>
+				{showCloseButton && (
+					<button onClick={onClose} className="text-red-500 font-bold">
+						×
+					</button>
+				)}
 			</div>
 			{message && <div className="mb-4">{message}</div>}
 			{children} {/* children をレンダリングする */}
