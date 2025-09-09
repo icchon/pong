@@ -11,6 +11,8 @@ const Tournament = () => {
 
 	// URLからroomIdを取得
 	const roomId = searchParams.get("roomId") || undefined;
+	console.log("Tournament page loaded with roomId:", roomId);
+	console.log("All URL search params:", Object.fromEntries(searchParams.entries()));
 
 	// 認証されていない場合はホームにリダイレクト
 	useEffect(() => {

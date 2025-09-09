@@ -5,6 +5,7 @@ import { AuthContext } from "../../../app/model/AuthContext";
 // APIから返されるゲームセッションの型（仮）
 type GameSession = {
 	matchingId: string;
+	roomId?: string;
 };
 
 // フックが返す値の型
