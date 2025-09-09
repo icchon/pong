@@ -7,7 +7,8 @@ import { Button } from "../../../shared/ui/Button";
 import { useWebSocket } from "../../../shared/ws";
 
 interface TournamentLobbyProps {
-	setRenderState: (state: "lobby" | "playing") => void; // 親コンポーネントの状態を更新する関数
+	setRenderState: (state: "lobby" | "playing") => void;
+	roomId?: string;
 }
 
 export const TournamentLobby: React.FC<TournamentLobbyProps> = ({ setRenderState }) => {

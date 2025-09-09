@@ -57,4 +57,12 @@ export interface ITournamentRepository {
 		roundNumber: number,
 		matchOrderInRound: number
 	): Promise<TournamentMatch | null>;
+	
+	/**
+	 * トーナメントに関連するすべてのマッチを取得する
+	 * @param tournamentId - トーナメントのID
+	 * @returns トーナメントに関連するマッチの配列
+	 * @throws エラーが発生した場合はErrorをスローします。
+	 */
+	getAllMatchesForTournament(tournamentId: number): Promise<any[] | null>;
 }

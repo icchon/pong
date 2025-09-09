@@ -16,6 +16,7 @@ const mockTournamentRepository: jest.Mocked<ITournamentRepository> = {
 	findTournamentMatchByMatchId: jest.fn(),
 	findTournamentMatchByOrder: jest.fn(),
 	update: jest.fn(),
+	getAllMatchesForTournament: jest.fn(),
 };
 
 const mockTournamentService: jest.Mocked<TournamentService> = {

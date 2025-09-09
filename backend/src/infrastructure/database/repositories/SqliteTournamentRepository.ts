@@ -188,4 +188,44 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 
 		return TournamentMatch.toInstance(tournamentMatchRow);
 	}
+
+	public async getAllMatchesForTournament(tournamentId: number): Promise<any[] | null> {
+		const matchesStmt = this.db.prepare(`
+			SELECT 
+				m.*,
+				tm.round_number,
+				tm.match_order_in_round,
+				tm.is_bye
+			FROM matches m
+			JOIN tournament_matches tm ON m.match_id = tm.match_id
+			WHERE tm.tournament_id = ?
+			ORDER BY tm.round_number, tm.match_order_in_round
+		`);
+
+		const matchRows = matchesStmt.all(tournamentId) as any[];
+		
+		if (!matchRows || matchRows.length === 0) {
+			return null;
+		}
+
+		// 各マッチの参加者IDを取得
+		const matchesWithParticipants = await Promise.all(
+			matchRows.map(async (matchRow) => {
+				const participantsStmt = this.db.prepare(`
+					SELECT user_id 
+					FROM match_participants 
+					WHERE match_id = ?
+				`);
+				const participants = participantsStmt.all(matchRow.match_id) as { user_id: number }[];
+				
+				return {
+					...matchRow,
+					participant_ids: participants.map(p => p.user_id),
+					isFinished: () => matchRow.status === "finished"
+				};
+			})
+		);
+
+		return matchesWithParticipants;
+	}
 }

@@ -2,9 +2,8 @@ import { WebSocket } from "ws";
 import { wsService } from "../wsService";
 import { Tournament } from "../../../domain/entities/Tournament";
 import { User } from "../../../domain/entities/User";
-import { Room } from "../../../domain/entities/Room";
 import { Match } from "../../../domain/entities/Match";
-import { StartTournament } from "../../usecases/game/StartTournament";
+import { TournamentProgressService } from "../../services/tournament/TournamentProgressService";
 import { ITournamentRepository } from "../../../domain/repositories/ITournamentRepository";
 import { IUserRepository } from "../../../domain/repositories/IUserRepository";
 import { IRoomRepository } from "../../../domain/repositories/IRoomRepository";
@@ -20,7 +19,7 @@ interface MessageHandler {
 
 export class TournamentHandler implements MessageHandler {
 	constructor(
-		private readonly startTournament: StartTournament,
+		private readonly tournamentProgressService: TournamentProgressService,
 		private readonly tournamentRepository: ITournamentRepository,
 		private readonly userRepository: IUserRepository,
 		private readonly roomRepository: IRoomRepository
@@ -60,14 +59,47 @@ export class TournamentHandler implements MessageHandler {
 		try {
 			console.log("Handling tournament.start message:", data);
 
-			// TODO: data からroom情報を取得する方法を実装
-			// 現在はroomIdが必要だが、WebSocketメッセージからどう取得するかを決める必要がある
+			// data.roomId からルーム情報を取得
+			const roomId = data.data?.roomId;
+			if (!roomId) {
+				sendMessage(
+					socket,
+					JSON.stringify({
+						type: "error",
+						data: {
+							code: "MISSING_ROOM_ID",
+							message: "Room ID is required to start tournament",
+						},
+					})
+				);
+				return;
+			}
+
+			// トーナメント開始処理
+			const result = await this.tournamentProgressService.startTournamentWithBroadcast(parseInt(roomId));
+			if (result.isErr()) {
+				console.error("Failed to start tournament:", result.error);
+				sendMessage(
+					socket,
+					JSON.stringify({
+						type: "error",
+						data: {
+							code: "TOURNAMENT_START_FAILED",
+							message: result.error.message,
+						},
+					})
+				);
+				return;
+			}
 			
 			sendMessage(
 				socket,
 				JSON.stringify({
 					type: "tournament.start.success",
-					data: { message: "Tournament start message received successfully" },
+					data: { 
+						message: "Tournament started successfully",
+						tournamentId: result.value.tournament_id
+					},
 				})
 			);
 		} catch (error) {

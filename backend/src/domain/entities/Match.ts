@@ -69,4 +69,26 @@ export class Match {
 	public isFinished(): boolean {
 		return this.status === "finished";
 	}
+
+	public endMatch(winnerId: number, winnerScore: number, loserScore: number): void {
+		if (this.status !== "waiting" && this.status !== "in_progress") {
+			throw new Error("Match can only be ended when status is 'waiting' or 'in_progress'");
+		}
+		
+		this.winner_id = winnerId;
+		this.status = "finished";
+		this.updated_at = new Date();
+		this.finished_at = new Date();
+		
+		// スコアを設定（勝者が最初のプレイヤーかどうかで判定）
+		if (winnerId === this.participant_ids[0]) {
+			this.player1_score = winnerScore;
+			this.player2_score = loserScore;
+		} else {
+			this.player1_score = loserScore;
+			this.player2_score = winnerScore;
+		}
+		
+		this.is_finished = true;
+	}
 }
