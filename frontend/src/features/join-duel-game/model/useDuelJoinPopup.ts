@@ -31,7 +31,16 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 	const navigate = useNavigate();
 	const { user, authFetch, accessToken, isAuthenticated } = useContext(AuthContext);
 
-    console.log("useDuelJoinPopup rendered. isLoading:", isLoading, "duelPopupType:", duelPopupType, "isAuthenticated:", isAuthenticated, "user:", user);
+	console.log(
+		"useDuelJoinPopup rendered. isLoading:",
+		isLoading,
+		"duelPopupType:",
+		duelPopupType,
+		"isAuthenticated:",
+		isAuthenticated,
+		"user:",
+		user
+	);
 
 	const resetError = useCallback(() => {
 		setError(null);
@@ -42,20 +51,25 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 	const apiCall = useCallback(
 		async (apiFunction: () => Promise<GameSession>) => {
 			if (isLoading) {
-                console.log("apiCall guarded: isLoading is true. Returning.");
-                return;
-            }
+				console.log("apiCall guarded: isLoading is true. Returning.");
+				return;
+			}
 			console.log("apiCall proceeding. Setting isLoading to true.");
 			setIsLoading(true);
 			setError(null);
 			try {
 				const gameSession = await apiFunction();
 				console.log("[useDuelJoinPopup] API call successful, gameSession:", gameSession);
-				console.log("[useDuelJoinPopup] Navigating with gameSession.roomId:", gameSession.roomId, "gameSession.isRandom:", gameSession.isRandom);
+				console.log(
+					"[useDuelJoinPopup] Navigating with gameSession.roomId:",
+					gameSession.roomId,
+					"gameSession.isRandom:",
+					gameSession.isRandom
+				);
 				// URLパラメータも設定してページリロード時にも対応
 				const params = new URLSearchParams({
 					roomId: gameSession.roomId.toString(),
-					isRandom: (gameSession.isRandom || false).toString()
+					isRandom: (gameSession.isRandom || false).toString(),
 				});
 				navigate(`/duel?${params.toString()}`, { state: { gameSession, accessToken } });
 				onClose();
@@ -97,8 +111,9 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 	);
 
 	// 2. カスタムマッチを作成する
-	const handleCreateMatch = useCallback(async () => {
-		if (!isAuthenticated) {
+	const handleCreateMatch = useCallback(
+		async () => {
+			if (!isAuthenticated) {
 				throw new Error("User not authenticated. Please log in.");
 			}
 			await apiCall(async () => {
@@ -129,11 +144,11 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 		if (!isAuthenticated) {
 			throw new Error("User not authenticated. Please log in.");
 		}
-		
+
 		console.log("findRandomMatch proceeding. Setting isLoading to true.");
 		setIsLoading(true);
 		setError(null);
-		
+
 		try {
 			console.log(`random api send user_id ${user!.user_id}`);
 			const res = await authFetch("/api/duel/random/join", {
@@ -148,15 +163,15 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 					resJson.message || `Failed to find random match. Status: ${res.status}`
 				);
 			}
-			
+
 			console.log("[useDuelJoinPopup] Random match API response:", resJson);
 			const gameSession = { roomId: resJson.roomMatchingId, isRandom: true };
-			
+
 			console.log("[useDuelJoinPopup] API call successful, gameSession:", gameSession);
 			// URLパラメータも設定してページリロード時にも対応
 			const params = new URLSearchParams({
 				roomId: gameSession.roomId.toString(),
-				isRandom: (gameSession.isRandom || false).toString()
+				isRandom: (gameSession.isRandom || false).toString(),
 			});
 			navigate(`/duel?${params.toString()}`, { state: { gameSession, accessToken } });
 			onClose();

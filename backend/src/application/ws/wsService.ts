@@ -14,14 +14,14 @@ export class WsService {
 				// 古い接続を削除
 				this.userConnections.delete(userId);
 				this.clients.delete(oldSocket);
-				
+
 				// 古い接続が開いている場合のみ閉じる
 				if (oldSocket.readyState === WebSocket.OPEN) {
 					oldSocket.close(4001, "Newer connection established");
 				}
 			}
 		}
-		
+
 		// 新しい接続を追加
 		this.clients.add(client);
 		if (userId) {
@@ -76,13 +76,12 @@ export class WsService {
 				return false;
 			}
 		}
-		
+
 		// 接続がない、または閉じている場合は掃除
 		if (client && client.readyState !== WebSocket.OPEN) {
 			this.removeClient(client);
 		}
-		
+
 		return false;
 	}
 }
-

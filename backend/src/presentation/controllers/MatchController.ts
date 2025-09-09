@@ -21,10 +21,7 @@ export class MatchController {
 		this.errorHandler = new ControllerErrorHandler();
 	}
 
-	public async handleJoinRandomDuelMatch(
-		req: FastifyRequest,
-		rep: FastifyReply
-	) {
+	public async handleJoinRandomDuelMatch(req: FastifyRequest, rep: FastifyReply) {
 		console.log("process of handling join random duel match");
 
 		// JWT認証は既にミドルウェアで処理済み
@@ -55,10 +52,7 @@ export class MatchController {
 		});
 	}
 
-	public async handleCreateCustomDuelRoom(
-		req: FastifyRequest,
-		rep: FastifyReply
-	) {
+	public async handleCreateCustomDuelRoom(req: FastifyRequest, rep: FastifyReply) {
 		console.log("process of handling create custom duel room");
 
 		// JWT認証は既にミドルウェアで処理済み

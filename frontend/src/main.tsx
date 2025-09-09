@@ -8,12 +8,12 @@ import { WebSocketProvider } from "./shared/ws";
 createRoot(document.getElementById("root")!).render(
 	// Websocket通信のためコメントアウト(prodでは問題ないので、あくまで開発の時だけ)
 	// <StrictMode>
-		<BrowserRouter>
-			<APIAuthProvider>
-				<WebSocketProvider>
-					<App />
-				</WebSocketProvider>
-			</APIAuthProvider>
-		</BrowserRouter>
+	<BrowserRouter>
+		<APIAuthProvider>
+			<WebSocketProvider>
+				<App />
+			</WebSocketProvider>
+		</APIAuthProvider>
+	</BrowserRouter>
 	// </StrictMode>
 );

@@ -12,6 +12,7 @@ import {
 } from "../../../domain/errors/room.errors";
 import { GameManager } from "./GameManager";
 import { GameSetting } from "../../../domain/game/GameSetting";
+import { IGameSettingsRepository } from "../../../domain/repositories/IGameSettingsRepository";
 
 export class GameStartService {
 	constructor(
@@ -19,6 +20,7 @@ export class GameStartService {
 		private readonly roomRepository: IRoomRepository,
 		private readonly matchRepository: IMatchRepository,
 		private readonly gameManager: GameManager,
+		private readonly gameSettingsRepository: IGameSettingsRepository
 	) {}
 
 	public async createMatchFromRoom(
@@ -63,8 +65,13 @@ export class GameStartService {
 			this.uow.commit();
 
 			// ゲームループを開始する
-			// TODO: gameSettingをDBから取得する
-			const gameSetting = new GameSetting();
+			// ゲーム設定をDBから取得
+			const gameSettingsData = await this.gameSettingsRepository.findByRoomId(roomId);
+			const ballSpeed = gameSettingsData?.ball_speed || 10; // デフォルト値として10を使用
+			console.log(
+				`[GameStartService] Room ${roomId}: DB ball_speed = ${gameSettingsData?.ball_speed}, final ballSpeed = ${ballSpeed}`
+			);
+			const gameSetting = new GameSetting(roomId, ballSpeed);
 			this.gameManager.startNewGame(match, gameSetting);
 
 			return ok(match);

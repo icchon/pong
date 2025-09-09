@@ -1,13 +1,13 @@
 import { WebSocket } from "ws";
-import { GameManager } from "../services/game/GameManager";
-import { PlayerInput } from "../services/game/GameService";
+import { GameManager } from "../../services/game/GameManager";
+import { PlayerInput } from "../../services/game/GameService";
 import { ClientMessage } from "@pong/shared/types/events";
-import { RoomService } from "../../application/services/game/RoomService";
+import { RoomService } from "../../services/game/RoomService";
 
 // wsPlugin.tsで定義した型をここでも使えるようにする
 interface AuthenticatedWebSocket extends WebSocket {
-    userId?: number;
-    roomId?: number;
+	userId?: number;
+	roomId?: number;
 }
 
 interface MessageHandler {
@@ -40,16 +40,20 @@ export class GameHandler implements MessageHandler {
 		switch (message.type) {
 			case "game.event": {
 				const { data } = message;
-				console.log(`[GameHandler] Player ${userId} in roomMatchingId ${roomId} sent input: ${data.key_event} ${data.keycode}`);
-				
+				console.log(
+					`[GameHandler] Player ${userId} in roomMatchingId ${roomId} sent input: ${data.key_event} ${data.keycode}`
+				);
+
 				// roomMatchingIdから実際のroom_idを取得
 				const room = await this.roomService.findRoomByMatchingId(roomId, "duel");
 				if (!room) {
 					console.error(`[GameHandler] Room not found for matchingId ${roomId}`);
 					return;
 				}
-				
-				console.log(`[GameHandler] Found actual room_id ${room.room_id} for matchingId ${roomId}`);
+
+				console.log(
+					`[GameHandler] Found actual room_id ${room.room_id} for matchingId ${roomId}`
+				);
 				const playerInput: PlayerInput = {
 					playerId: userId,
 					keycode: data.keycode,
@@ -59,34 +63,55 @@ export class GameHandler implements MessageHandler {
 				break;
 			}
 			case "game.ready": {
-				console.log(`[GameHandler] Player ${userId} with roomMatchingId ${roomId} is ready.`);
+				console.log(
+					`[GameHandler] Player ${userId} with roomMatchingId ${roomId} is ready.`
+				);
 				// game.readyメッセージのdataは空のオブジェクト（transcendence.md設計通り）
 				// userIdとroomMatchingIdはWebSocket接続情報から取得
 				const result = await this.roomService.setPlayerReadyByMatchingId(roomId, userId);
 				if (result.isErr()) {
 					console.error("[GameHandler] Error setting player ready:", result.error);
-					sendMessage(socket, JSON.stringify({ type: "error", data: { code: "READY_ERROR", message: result.error.message } }));
+					sendMessage(
+						socket,
+						JSON.stringify({
+							type: "error",
+							data: { code: "READY_ERROR", message: result.error.message },
+						})
+					);
 				}
 				break;
 			}
 			case "game.surrender": {
-				console.log(`[GameHandler] Player ${userId} in roomMatchingId ${roomId} is surrendering.`);
-				
+				console.log(
+					`[GameHandler] Player ${userId} in roomMatchingId ${roomId} is surrendering.`
+				);
+
 				// roomMatchingIdから実際のroom_idを取得
 				const room = await this.roomService.findRoomByMatchingId(roomId, "duel");
 				if (!room) {
 					console.error(`[GameHandler] Room not found for matchingId ${roomId}`);
 					return;
 				}
-				
-				console.log(`[GameHandler] Found actual room_id ${room.room_id} for surrender from matchingId ${roomId}`);
+
+				console.log(
+					`[GameHandler] Found actual room_id ${room.room_id} for surrender from matchingId ${roomId}`
+				);
 				// ゲームマネージャーに降参を通知
 				this.gameManager.handleSurrender(room.room_id, userId);
 				break;
 			}
 			default:
 				console.warn(`[GameHandler] Unknown game message type: ${message.type}`);
-				sendMessage(socket, JSON.stringify({ type: "error", data: { code: "UNKNOWN_GAME_MESSAGE", message: `Unknown game message type: ${message.type}` } }));
+				sendMessage(
+					socket,
+					JSON.stringify({
+						type: "error",
+						data: {
+							code: "UNKNOWN_GAME_MESSAGE",
+							message: `Unknown game message type: ${message.type}`,
+						},
+					})
+				);
 		}
 	}
 }

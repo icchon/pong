@@ -8,7 +8,7 @@ import type { GameRenderData, GameStartData, GameEndData } from "@pong/shared/ty
 
 const Duel = () => {
 	document.title = "DUEL GAME";
-	
+
 	const navigate = useNavigate();
 	const location = useLocation();
 	const auth = useContext(AuthContext);
@@ -24,7 +24,7 @@ const Duel = () => {
 	const searchParams = new URLSearchParams(location.search);
 	const roomIdFromUrl = searchParams.get("roomId");
 	const isRandomFromUrl = searchParams.get("isRandom") === "true";
-	
+
 	// デバッグ: リロード時の状態をログ出力
 	console.log("[Duel] Page initialized/reloaded with:", {
 		pathname: location.pathname,
@@ -35,9 +35,9 @@ const Duel = () => {
 		hasAccessToken: !!auth?.accessToken,
 		renderingState: renderingState,
 		roomIdFromUrl,
-		isRandomFromUrl
+		isRandomFromUrl,
 	});
-	
+
 	// location.stateまたはURLパラメータからroomIdを取得
 	const roomId = location.state?.gameSession?.roomId || roomIdFromUrl;
 	const isRandom = location.state?.gameSession?.isRandom ?? isRandomFromUrl;
@@ -67,8 +67,8 @@ const Duel = () => {
 	}, [roomId, accessToken]);
 
 	const { send, isConnected, connect, disconnect } = useWebSocket(wsUrl, {
-		autoConnect: true,   // wsUrlが設定されれば自動接続
-		reconnect: true,     // 切断時自動再接続を有効
+		autoConnect: true, // wsUrlが設定されれば自動接続
+		reconnect: true, // 切断時自動再接続を有効
 		reconnectInterval: 1000, // 1秒間隔で再接続を試行（無限再接続を防ぐ）
 	});
 
@@ -93,33 +93,36 @@ const Duel = () => {
 		setGameResult({ message: "", show: false });
 	}, []);
 
-	const handleGameRender = useCallback((data: GameRenderData) => {
-		console.log("GAME RENDER DATA RECEIVED:", {
-			ball: data.ball,
-			playersCount: data.players.length,
-			player1: data.players[0] ? { x: data.players[0].x, y: data.players[0].y } : null,
-			player2: data.players[1] ? { x: data.players[1].x, y: data.players[1].y } : null
-		});
-		setGameData(data);
-		// ゲームデータを受信した場合、プレイ状態に切り替え
-		if (renderingState !== "playing") {
-			console.log("[Duel] Setting render state to playing due to game render data");
-			setRenderState("playing");
-		}
-	}, [renderingState]);
+	const handleGameRender = useCallback(
+		(data: GameRenderData) => {
+			console.log("GAME RENDER DATA RECEIVED:", {
+				ball: data.ball,
+				playersCount: data.players.length,
+				player1: data.players[0] ? { x: data.players[0].x, y: data.players[0].y } : null,
+				player2: data.players[1] ? { x: data.players[1].x, y: data.players[1].y } : null,
+			});
+			setGameData(data);
+			// ゲームデータを受信した場合、プレイ状態に切り替え
+			if (renderingState !== "playing") {
+				console.log("[Duel] Setting render state to playing due to game render data");
+				setRenderState("playing");
+			}
+		},
+		[renderingState]
+	);
 
 	const handleGameEnd = useCallback((data: GameEndData) => {
 		console.log("GAME END RECEIVED:", data);
-		
+
 		// 結果メッセージを作成
 		const player1 = data.players[0];
 		const player2 = data.players[1];
-		const winner = data.players.find(p => p.is_winner);
-		const loser = data.players.find(p => !p.is_winner);
-		
+		const winner = data.players.find((p) => p.is_winner);
+		const loser = data.players.find((p) => !p.is_winner);
+
 		let resultMessage = "";
 		let title = "ゲーム結果";
-		
+
 		if (data.reason === "surrender") {
 			title = "降参により終了";
 			if (winner && loser) {
@@ -150,9 +153,9 @@ const Duel = () => {
 				resultMessage = "ゲーム終了";
 			}
 		}
-		
+
 		console.log("SETTING GAME RESULT:", { title, message: resultMessage });
-		
+
 		// 結果ポップアップを表示
 		setGameResult({ message: resultMessage, show: true, title: title });
 		setRenderState("lobby");
@@ -166,10 +169,10 @@ const Duel = () => {
 
 	// WebSocket接続状態をログ出力
 	useEffect(() => {
-		console.log("[Duel] WebSocket connection status:", { 
-			hasWsUrl: !!wsUrl, 
-			isConnected, 
-			wsUrl: wsUrl ? wsUrl.substring(0, 50) + '...' : null 
+		console.log("[Duel] WebSocket connection status:", {
+			hasWsUrl: !!wsUrl,
+			isConnected,
+			wsUrl: wsUrl ? wsUrl.substring(0, 50) + "..." : null,
 		});
 	}, [wsUrl, isConnected]);
 
@@ -187,9 +190,25 @@ const Duel = () => {
 	const duelRendering = () => {
 		switch (renderingState) {
 			case "lobby":
-				return <DuelLobby setRenderState={setRenderState} roomId={roomId} isRandom={isRandom} send={send} disconnect={disconnect} />;
+				return (
+					<DuelLobby
+						setRenderState={setRenderState}
+						roomId={roomId}
+						isRandom={isRandom}
+						send={send}
+						disconnect={disconnect}
+					/>
+				);
 			case "playing":
-				return <DuelRender gameData={gameData} send={send} isConnected={isConnected} currentUserId={auth?.user?.user_id} disconnect={disconnect} />;
+				return (
+					<DuelRender
+						gameData={gameData}
+						send={send}
+						isConnected={isConnected}
+						currentUserId={auth?.user?.user_id}
+						disconnect={disconnect}
+					/>
+				);
 			default:
 				return null;
 		}
@@ -207,17 +226,19 @@ const Duel = () => {
 						{
 							label: "ホームに戻る",
 							onClick: () => {
-								console.log("[Duel] Home button clicked, sending leave message and disconnecting WebSocket");
+								console.log(
+									"[Duel] Home button clicked, sending leave message and disconnecting WebSocket"
+								);
 								// 明示的にルーム退出メッセージを送信
 								send({
 									type: "room.leave",
-									data: { reason: "navigation" }
+									data: { reason: "navigation" },
 								});
 								// WebSocket切断
 								disconnect();
 								setGameResult({ message: "", show: false });
 								navigate("/home");
-							}
+							},
 						},
 						{
 							label: "もう一度プレイ",
@@ -225,8 +246,8 @@ const Duel = () => {
 								setGameResult({ message: "", show: false });
 								setRenderState("lobby");
 								setGameData(null);
-							}
-						}
+							},
+						},
 					]}
 				/>
 			)}

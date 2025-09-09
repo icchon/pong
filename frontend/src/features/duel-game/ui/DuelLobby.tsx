@@ -16,12 +16,18 @@ interface DuelLobbyProps {
 	disconnect: () => void;
 }
 
-export const DuelLobby: React.FC<DuelLobbyProps> = ({ setRenderState, roomId, isRandom, send, disconnect }) => {
+export const DuelLobby: React.FC<DuelLobbyProps> = ({
+	setRenderState,
+	roomId,
+	isRandom,
+	send,
+	disconnect,
+}) => {
 	const auth = React.useContext(AuthContext);
 	const navigate = useNavigate();
 
 	// WebSocketロジックをカスタムフックに委譲
-	const { opponent, currentUser } = useDuelLobby();
+	const { opponent, currentUser, ownerId, isRandom: roomIsRandom, gameSettings } = useDuelLobby();
 	// WebSocket接続は親コンポーネント（Duel Page）で管理されるため削除
 
 	const handleReadyClick = () => {
@@ -44,12 +50,17 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({ setRenderState, roomId, is
 		// Send explicit leave message before disconnecting
 		send({
 			type: "room.leave",
-			data: { reason: "navigation" }
+			data: { reason: "navigation" },
 		});
 		// Disconnect WebSocket
 		disconnect();
 		// Navigate to home
 		navigate("/home");
+	};
+
+	const handleSettingsChange = (message: ClientMessage) => {
+		console.log("[DuelLobby] Game settings change requested:", message);
+		send(message);
 	};
 
 	// プレイヤーリストを表示する関数
@@ -91,7 +102,9 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({ setRenderState, roomId, is
 				<div className="text-center p-4 bg-blue-100 border border-blue-300 rounded-lg m-4">
 					<h3 className="text-lg font-bold text-blue-800">カスタムマッチID</h3>
 					<p className="text-2xl font-mono font-bold text-blue-900">{roomId}</p>
-					<p className="text-sm text-blue-600">このIDを友達に伝えて参加してもらいましょう</p>
+					<p className="text-sm text-blue-600">
+						このIDを友達に伝えて参加してもらいましょう
+					</p>
 				</div>
 			)}
 			<div className="bg-green-200 flex flex-col md:flex-row justify-center items-center h-full p-4">
@@ -102,11 +115,19 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({ setRenderState, roomId, is
 
 				{/* 右側: ボール速度選択とゲーム開始ボタン */}
 				<div className="flex-1 flex flex-col items-center justify-center p-4  m-2">
-					<GameConfig />
+					{/* ランダムマッチでない場合のみGameConfigを表示 */}
+					{!(roomIsRandom || isRandom) && (
+						<GameConfig
+							currentSettings={gameSettings}
+							isOwner={ownerId === auth?.user?.user_id?.toString()}
+							isRandom={roomIsRandom || isRandom}
+							onSettingsChange={handleSettingsChange}
+						/>
+					)}
 					<button
 						className={`mt-8 px-8 py-4 text-white text-xl font-bold rounded-lg shadow-md transition duration-300 ${
-							currentUser?.ready 
-								? "bg-gray-500 cursor-not-allowed" 
+							currentUser?.ready
+								? "bg-gray-500 cursor-not-allowed"
 								: "bg-green-600 hover:bg-green-700"
 						}`}
 						onClick={handleReadyClick}

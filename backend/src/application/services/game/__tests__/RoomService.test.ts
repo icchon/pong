@@ -1,5 +1,6 @@
 import { RoomService } from "../RoomService";
 import { IRoomRepository } from "../../../../domain/repositories/IRoomRepository";
+import { IGameSettingsRepository } from "../../../../domain/repositories/IGameSettingsRepository";
 import { IUnitOfWork } from "../../../IUnitOfWork";
 import { WsService } from "../../../ws/wsService";
 import { GameManager } from "../GameManager";
@@ -8,124 +9,192 @@ import { User } from "../../../../domain/entities/User";
 import { ok, err } from "neverthrow";
 
 describe("RoomService", () => {
-    let roomService: RoomService;
-    let mockUow: jest.Mocked<IUnitOfWork>;
-    let mockRoomRepository: jest.Mocked<IRoomRepository>;
-    let mockWsService: jest.Mocked<WsService>;
-    let mockGameManager: jest.Mocked<GameManager>;
+	let roomService: RoomService;
+	let mockUow: jest.Mocked<IUnitOfWork>;
+	let mockRoomRepository: jest.Mocked<IRoomRepository>;
+	let mockGameSettingsRepository: jest.Mocked<IGameSettingsRepository>;
+	let mockWsService: jest.Mocked<WsService>;
+	let mockGameManager: jest.Mocked<GameManager>;
 
-    beforeEach(() => {
-        mockUow = {
-            begin: jest.fn(),
-            commit: jest.fn(),
-            rollback: jest.fn(),
-        };
-        mockRoomRepository = {
-            findByMatchingId: jest.fn(),
-            update: jest.fn(),
-            updateParticipantReadyStatus: jest.fn(),
-            findByRoomId: jest.fn(),
-            create: jest.fn(),
-            findDuelRandomRoom: jest.fn(),
-            delete: jest.fn(),
-            findActiveRoomByUserId: jest.fn(),
-        };
-        mockWsService = {
-            isUserConnected: jest.fn().mockReturnValue(false),
-            sendMessageToUser: jest.fn().mockReturnValue(true), // WebSocket接続が成功することをシミュレート
-            addClient: jest.fn(),
-            removeClient: jest.fn(),
-            findUserConnection: jest.fn(),
-            broadcast: jest.fn(),
-            sendMessage: jest.fn(),
-        } as any;
-        mockGameManager = {
-            startNewGame: jest.fn(),
-        } as any;
+	beforeEach(() => {
+		mockUow = {
+			begin: jest.fn(),
+			commit: jest.fn(),
+			rollback: jest.fn(),
+		};
+		mockRoomRepository = {
+			findByMatchingId: jest.fn(),
+			update: jest.fn(),
+			updateParticipantReadyStatus: jest.fn(),
+			findByRoomId: jest.fn(),
+			create: jest.fn(),
+			findDuelRandomRoom: jest.fn(),
+			delete: jest.fn(),
+			findActiveRoomByUserId: jest.fn(),
+		};
+		mockGameSettingsRepository = {
+			findByRoomId: jest.fn().mockResolvedValue(null),
+			update: jest.fn().mockResolvedValue(true),
+			create: jest.fn().mockResolvedValue(true),
+		} as any;
+		mockWsService = {
+			isUserConnected: jest.fn().mockReturnValue(false),
+			sendMessageToUser: jest.fn().mockReturnValue(true), // WebSocket接続が成功することをシミュレート
+			addClient: jest.fn(),
+			removeClient: jest.fn(),
+			findUserConnection: jest.fn(),
+			broadcast: jest.fn(),
+			sendMessage: jest.fn(),
+		} as any;
+		mockGameManager = {
+			startNewGame: jest.fn(),
+		} as any;
 
-        roomService = new RoomService(
-            mockUow,
-            mockRoomRepository,
-            mockWsService,
-            mockGameManager
-        );
-    });
+		roomService = new RoomService(
+			mockUow,
+			mockRoomRepository,
+			mockGameSettingsRepository,
+			mockWsService,
+			mockGameManager
+		);
+	});
 
-    describe("setPlayerReady", () => {
-        it("should set player ready successfully", async () => {
-            const roomId = 1;
-            const userId = 1;
-            const user = new User(1, "TestUser", "", "", "");
-            user.is_ready = false;
-            const room = new Room(roomId, "duel", "waiting", userId, 2, false, 123, new Date(), null, [user]);
-            
-            mockRoomRepository.findByRoomId.mockResolvedValue(room);
-            mockRoomRepository.updateParticipantReadyStatus.mockResolvedValue(true);
-            
-            const updatedUser = new User(1, "TestUser", "", "", "");
-            updatedUser.is_ready = true;
-            const updatedRoom = new Room(roomId, "duel", "waiting", userId, 2, false, 123, new Date(), null, [updatedUser]);
-            mockRoomRepository.findByRoomId.mockResolvedValueOnce(room).mockResolvedValueOnce(updatedRoom);
+	describe("setPlayerReady", () => {
+		it("should set player ready successfully", async () => {
+			const roomId = 1;
+			const userId = 1;
+			const user = new User(1, "TestUser", "", "", "");
+			user.is_ready = false;
+			const room = new Room(
+				roomId,
+				"duel",
+				"waiting",
+				userId,
+				2,
+				false,
+				123,
+				new Date(),
+				null,
+				[user]
+			);
 
-            const result = await roomService.setPlayerReady(roomId, userId);
+			mockRoomRepository.findByRoomId.mockResolvedValue(room);
+			mockRoomRepository.updateParticipantReadyStatus.mockResolvedValue(true);
 
-            expect(result.isOk()).toBe(true);
-            expect(mockRoomRepository.updateParticipantReadyStatus).toHaveBeenCalledWith(roomId, userId, true);
-        });
-    });
+			const updatedUser = new User(1, "TestUser", "", "", "");
+			updatedUser.is_ready = true;
+			const updatedRoom = new Room(
+				roomId,
+				"duel",
+				"waiting",
+				userId,
+				2,
+				false,
+				123,
+				new Date(),
+				null,
+				[updatedUser]
+			);
+			mockRoomRepository.findByRoomId
+				.mockResolvedValueOnce(room)
+				.mockResolvedValueOnce(updatedRoom);
 
-    describe("removePlayerFromRoom", () => {
-        it("should remove player from room and update room status", async () => {
-            const roomId = 1;
-            const userId1 = 1;
-            const userId2 = 2;
-            const user1 = new User(userId1, "Player1", "", "", "");
-            const user2 = new User(userId2, "Player2", "", "", "");
-            const room = new Room(roomId, "duel", "waiting", userId1, 2, false, 123, new Date(), null, [user1, user2]);
-            
-            mockRoomRepository.findByRoomId.mockResolvedValue(room);
-            mockRoomRepository.update.mockResolvedValue(true);
+			const result = await roomService.setPlayerReady(roomId, userId);
 
-            await roomService.removePlayerFromRoom(roomId, userId1);
+			expect(result.isOk()).toBe(true);
+			expect(mockRoomRepository.updateParticipantReadyStatus).toHaveBeenCalledWith(
+				roomId,
+				userId,
+				true
+			);
+		});
+	});
 
-            expect(mockRoomRepository.findByRoomId).toHaveBeenCalledWith(roomId);
-            expect(mockRoomRepository.update).toHaveBeenCalled();
-            expect(mockWsService.sendMessageToUser).toHaveBeenCalled();
-        });
+	describe("removePlayerFromRoom", () => {
+		it("should remove player from room and update room status", async () => {
+			const roomId = 1;
+			const userId1 = 1;
+			const userId2 = 2;
+			const user1 = new User(userId1, "Player1", "", "", "");
+			const user2 = new User(userId2, "Player2", "", "", "");
+			const room = new Room(
+				roomId,
+				"duel",
+				"waiting",
+				userId1,
+				2,
+				false,
+				123,
+				new Date(),
+				null,
+				[user1, user2]
+			);
 
-        it("should handle owner leaving and assign new owner", async () => {
-            const roomId = 1;
-            const ownerId = 1;
-            const userId2 = 2;
-            const user1 = new User(ownerId, "Owner", "", "", "");
-            const user2 = new User(userId2, "Player2", "", "", "");
-            const room = new Room(roomId, "duel", "waiting", ownerId, 2, false, 123, new Date(), null, [user1, user2]);
-            
-            mockRoomRepository.findByRoomId.mockResolvedValue(room);
-            mockRoomRepository.update.mockResolvedValue(true);
+			mockRoomRepository.findByRoomId.mockResolvedValue(room);
+			mockRoomRepository.update.mockResolvedValue(true);
 
-            await roomService.removePlayerFromRoom(roomId, ownerId);
+			await roomService.removePlayerFromRoom(roomId, userId1);
 
-            expect(room.owner_id).toBe(userId2); // New owner should be user2
-            expect(room.participants.length).toBe(1); // Only one player left
-            expect(room.participants[0].user_id).toBe(userId2);
-        });
+			expect(mockRoomRepository.findByRoomId).toHaveBeenCalledWith(roomId);
+			expect(mockRoomRepository.update).toHaveBeenCalled();
+			expect(mockWsService.sendMessageToUser).toHaveBeenCalled();
+		});
 
-        it("should handle empty room when last player leaves", async () => {
-            const roomId = 1;
-            const userId = 1;
-            const user = new User(userId, "Player1", "", "", "");
-            const room = new Room(roomId, "duel", "waiting", userId, 1, false, 123, new Date(), null, [user]);
-            
-            mockRoomRepository.findByRoomId.mockResolvedValue(room);
-            mockRoomRepository.update.mockResolvedValue(true);
+		it("should handle owner leaving and assign new owner", async () => {
+			const roomId = 1;
+			const ownerId = 1;
+			const userId2 = 2;
+			const user1 = new User(ownerId, "Owner", "", "", "");
+			const user2 = new User(userId2, "Player2", "", "", "");
+			const room = new Room(
+				roomId,
+				"duel",
+				"waiting",
+				ownerId,
+				2,
+				false,
+				123,
+				new Date(),
+				null,
+				[user1, user2]
+			);
 
-            await roomService.removePlayerFromRoom(roomId, userId);
+			mockRoomRepository.findByRoomId.mockResolvedValue(room);
+			mockRoomRepository.update.mockResolvedValue(true);
 
-            expect(room.owner_id).toBe(null); // No owner in empty room
-            expect(room.participants.length).toBe(0); // Room is empty
-            // Should not send broadcast when no players left
-            expect(mockWsService.sendMessageToUser).not.toHaveBeenCalled();
-        });
-    });
+			await roomService.removePlayerFromRoom(roomId, ownerId);
+
+			expect(room.owner_id).toBe(userId2); // New owner should be user2
+			expect(room.participants.length).toBe(1); // Only one player left
+			expect(room.participants[0].user_id).toBe(userId2);
+		});
+
+		it("should handle empty room when last player leaves", async () => {
+			const roomId = 1;
+			const userId = 1;
+			const user = new User(userId, "Player1", "", "", "");
+			const room = new Room(
+				roomId,
+				"duel",
+				"waiting",
+				userId,
+				1,
+				false,
+				123,
+				new Date(),
+				null,
+				[user]
+			);
+
+			mockRoomRepository.findByRoomId.mockResolvedValue(room);
+			mockRoomRepository.update.mockResolvedValue(true);
+
+			await roomService.removePlayerFromRoom(roomId, userId);
+
+			expect(room.owner_id).toBe(null); // No owner in empty room
+			expect(room.participants.length).toBe(0); // Room is empty
+			// Should not send broadcast when no players left
+			expect(mockWsService.sendMessageToUser).not.toHaveBeenCalled();
+		});
+	});
 });

@@ -21,10 +21,7 @@ export class TournamentController {
 		this.errorHandler = new ControllerErrorHandler();
 	}
 
-	public async handleCreateTournamentRoom(
-		req: FastifyRequest,
-		rep: FastifyReply
-	) {
+	public async handleCreateTournamentRoom(req: FastifyRequest, rep: FastifyReply) {
 		console.log("process of handling create tournament room");
 
 		// JWT認証は既にミドルウェアで処理済み
@@ -93,7 +90,6 @@ export class TournamentController {
 			roomMatchingId: room.room_matching_id,
 		});
 	}
-
 
 	// 同上ヘルパーメソッド
 	private async getUserFromId(userId: string): Promise<Result<User, UserNotFoundError>> {

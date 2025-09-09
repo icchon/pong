@@ -5,6 +5,7 @@ import { SqliteMatchRepository } from "./infrastructure/database/repositories/Sq
 import { SqliteRoomRepository } from "./infrastructure/database/repositories/SqliteRoomRepository";
 import { SqliteSessionRepository } from "./infrastructure/database/repositories/SqliteSessionRepository";
 import { SqliteMfaRepository } from "./infrastructure/database/repositories/SqliteMfaRepository";
+import { SqliteGameSettingsRepository } from "./infrastructure/database/repositories/SqliteGameSettingsRepository";
 import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvider";
 import { SqliteUnitOfWork } from "./infrastructure/database/SqliteUnitOfWork";
 import { AuthProviderType } from "./application/services/IAuthService";
@@ -16,8 +17,8 @@ import { AuthService } from "./application/services/AuthService";
 import { RoomService } from "./application/services/game/RoomService";
 import { GameStartService } from "./application/services/game/GameStartService";
 import { MfaSetupService } from "./application/services/auth/MfaSetupService";
-import { RoomHandler } from "./application/ws/RoomHandler";
-import { GameHandler } from "./application/ws/GameHandler";
+import { RoomHandler } from "./application/ws/handlers/RoomHandler";
+import { GameHandler } from "./application/ws/handlers/GameHandler";
 import { GameManager } from "./application/services/game/GameManager";
 import { WsController } from "./application/ws/wsController";
 import { WsService } from "./application/ws/wsService";
@@ -48,6 +49,7 @@ async function main() {
 	const matchRepository = new SqliteMatchRepository(db);
 	const sessionRepository = new SqliteSessionRepository(db);
 	const mfaRepository = new SqliteMfaRepository(db);
+	const gameSettingsRepository = new SqliteGameSettingsRepository(db);
 	const uow = new SqliteUnitOfWork(db);
 
 	// WebSocket関連のインスタンス生成
@@ -55,18 +57,40 @@ async function main() {
 	const wsController = new WsController();
 
 	// ユースケースとサービスのインスタンス化
-	const authService: any = new AuthService(userRepository, sessionRepository, {
-		google: new GoogleAuthProvider(),
-	}, undefined);
-	const gameManager = new GameManager(userRepository, wsService, roomRepository);
-	const roomService = new RoomService(uow, roomRepository, wsService, gameManager);
-	const gameStartService = new GameStartService(uow, roomRepository, matchRepository, gameManager);
+	const authService: any = new AuthService(
+		userRepository,
+		sessionRepository,
+		{
+			google: new GoogleAuthProvider(),
+		},
+		undefined
+	);
+	const gameManager = new GameManager(
+		userRepository,
+		wsService,
+		roomRepository,
+		gameSettingsRepository
+	);
+	const roomService = new RoomService(
+		uow,
+		roomRepository,
+		gameSettingsRepository,
+		wsService,
+		gameManager
+	);
+	const gameStartService = new GameStartService(
+		uow,
+		roomRepository,
+		matchRepository,
+		gameManager,
+		gameSettingsRepository
+	);
 	const mfaSetupService = new MfaSetupService(mfaRepository);
 
 	// コントローラーとルート登録
 	const findOrCreateUser = new FindOrCreateUser(userRepository);
 	const userController = new UserController(authService, findOrCreateUser);
-		const authController = new AuthController(sessionRepository, userRepository);
+	const authController = new AuthController(sessionRepository, userRepository);
 	const matchController = new MatchController(roomService, gameStartService, userRepository);
 	const tournamentController = new TournamentController(
 		roomService,

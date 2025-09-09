@@ -10,7 +10,12 @@ export interface IRoomRepository {
 	 * @returns 作成されたルームのID
 	 * @throws エラーが発生した場合はErrorをスローします。
 	 */
-	create(gameType: string, maxParticipants: number, isRandom: boolean, ownerId?: number): Promise<Room>;
+	create(
+		gameType: string,
+		maxParticipants: number,
+		isRandom: boolean,
+		ownerId?: number
+	): Promise<Room>;
 	/**
 	 * Roomエンティティを受け取り、データベースのルーム情報を更新します。
 	 * statusが"finished"の場合、finished_atプロパティも更新されます。
@@ -54,7 +59,11 @@ export interface IRoomRepository {
 	 * @returns 更新が成功した場合はtrue、失敗した場合はfalse
 	 * @throws エラーが発生した場合はErrorをスローします。
 	 */
-	updateParticipantReadyStatus(roomId: number, userId: number, isReady: boolean): Promise<boolean>;
+	updateParticipantReadyStatus(
+		roomId: number,
+		userId: number,
+		isReady: boolean
+	): Promise<boolean>;
 	/**
 	 * ユーザーが参加しているアクティブなルームを検索します。
 	 * @param userId - ユーザーのID

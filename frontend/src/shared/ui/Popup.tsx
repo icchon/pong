@@ -15,7 +15,14 @@ type PopupProps = {
 	showCloseButton?: boolean;
 };
 
-export function Popup({ title, message, onClose, buttons, children, showCloseButton = true }: PopupProps) {
+export function Popup({
+	title,
+	message,
+	onClose,
+	buttons,
+	children,
+	showCloseButton = true,
+}: PopupProps) {
 	return (
 		<div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-gray-200 p-4 shadow-lg rounded-md">
 			<div className="flex justify-between items-center mb-4">

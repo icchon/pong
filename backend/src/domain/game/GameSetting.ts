@@ -1,7 +1,7 @@
 export class GameSetting {
 	constructor(
 		public room_id: number | null = null,
-		public ball_speed: number = 5
+		public ball_speed: number = 10
 	) {
 		if (ball_speed <= 0) {
 			throw new Error("Ball speed must be a positive number");

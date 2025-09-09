@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS "rooms" (
 CREATE TABLE IF NOT EXISTS "room_participants" (
     "user_id" INTEGER NOT NULL,
     "room_id" INTEGER NOT NULL,
+    "is_ready" BOOLEAN NOT NULL DEFAULT 0,
     "final_rank" INTEGER,
     FOREIGN KEY("user_id") REFERENCES "users"("user_id") ON DELETE CASCADE,
     FOREIGN KEY("room_id") REFERENCES "rooms"("room_id") ON DELETE CASCADE

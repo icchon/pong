@@ -1,4 +1,4 @@
-import type { RoomStatusData, RoomEndData } from './room';
+import type { RoomStatusData, RoomEndData, RoomSettingsUpdateData } from './room';
 import type { GameStartData, GameRenderData, GameEndData, GameEventData } from './game';
 
 // WebSocketメッセージの基本構造
@@ -15,7 +15,8 @@ export type ClientMessage =
     | WebSocketMessage<GameEventData> & { type: "game.event" }
     | WebSocketMessage<{}> & { type: "game.surrender" }
     | WebSocketMessage<{}> & { type: "room.again" }
-    | WebSocketMessage<{ reason: "navigation" | "page_unload" }> & { type: "room.leave" };
+    | WebSocketMessage<{ reason: "navigation" | "page_unload" }> & { type: "room.leave" }
+    | WebSocketMessage<RoomSettingsUpdateData> & { type: "room.settings.update" };
 
 // サーバー側でエラーが発生した場合
 export interface ErrorData {

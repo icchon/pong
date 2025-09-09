@@ -26,7 +26,7 @@ export class User implements UserData {
 		if (!user) return null;
 		const userInstance: User = plainToInstance(User, user);
 		// is_readyフィールドのためのSQLite整数（1/0）をbooleanに変換
-		if (typeof (userInstance as any).is_ready === 'number') {
+		if (typeof (userInstance as any).is_ready === "number") {
 			userInstance.is_ready = Boolean((userInstance as any).is_ready);
 		}
 		return userInstance;

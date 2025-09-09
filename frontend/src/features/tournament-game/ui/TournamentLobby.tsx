@@ -15,7 +15,7 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({ setRenderState
 	const navigate = useNavigate();
 	const { send } = useWebSocket();
 
-		const handleReadyClick = () => {
+	const handleReadyClick = () => {
 		console.log("準備完了ボタンがクリックされました");
 		// Tournament Lobby doesn't have roomId prop, need to get it from somewhere
 		// For now, assuming it's available in the URL state or context

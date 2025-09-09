@@ -2,8 +2,8 @@ import { WebSocket, RawData } from "ws";
 // import type { ClientMessage } from "@pong/shared/types/events";
 
 interface AuthenticatedWebSocket extends WebSocket {
-    userId?: number;
-    roomId?: number;
+	userId?: number;
+	roomId?: number;
 }
 
 interface MessageHandler {
@@ -28,10 +28,10 @@ export class WsController {
 
 	public setDisconnectionHandler(handler: DisconnectionHandler): void {
 		this.disconnectionHandler = handler;
-		
+
 		// RoomHandlerにもDisconnectionHandlerを設定
 		const roomHandler = this.messageHandlers.get("room");
-		if (roomHandler && 'setDisconnectionHandler' in roomHandler) {
+		if (roomHandler && "setDisconnectionHandler" in roomHandler) {
 			(roomHandler as any).setDisconnectionHandler(handler);
 		}
 	}
@@ -69,20 +69,31 @@ export class WsController {
 				if (!room) {
 					room = await roomService.findRoomByMatchingId(authSocket.roomId, "tournament");
 				}
-				
+
 				if (room) {
 					// ナビゲーション退出したユーザーは再接続を拒否
-					console.log(`[wsController] Checking navigation leave for user ${authSocket.userId}, room ${room.room_id}`);
-					if (disconnectionHandler && disconnectionHandler.isNavigationLeave(authSocket.userId, room.room_id)) {
-						console.log(`[wsController] User ${authSocket.userId} attempted to reconnect after navigation leave - connection rejected`);
+					console.log(
+						`[wsController] Checking navigation leave for user ${authSocket.userId}, room ${room.room_id}`
+					);
+					if (
+						disconnectionHandler &&
+						disconnectionHandler.isNavigationLeave(authSocket.userId, room.room_id)
+					) {
+						console.log(
+							`[wsController] User ${authSocket.userId} attempted to reconnect after navigation leave - connection rejected`
+						);
 						socket.close(4004, "Reconnection not allowed after navigation leave");
 						return;
 					}
-					console.log(`[wsController] User ${authSocket.userId} navigation check passed, proceeding with connection`);
-					
+					console.log(
+						`[wsController] User ${authSocket.userId} navigation check passed, proceeding with connection`
+					);
+
 					// ユーザーがルームに参加しているかチェック
-					const isUserInRoom = room.participants.some((p: any) => p.user_id === authSocket.userId);
-					
+					const isUserInRoom = room.participants.some(
+						(p: any) => p.user_id === authSocket.userId
+					);
+
 					if (!isUserInRoom) {
 						// ユーザーがルームに参加していない場合の処理
 						// 待機中の場合のみ自動参加を許可、ゲーム中は参加を拒否
@@ -91,18 +102,32 @@ export class WsController {
 							if (user) {
 								try {
 									// より安全な再参加メソッドを使用
-									const joinResult = await roomService.rejoinRoomSafely(room.room_id, user);
+									const joinResult = await roomService.rejoinRoomSafely(
+										room.room_id,
+										user
+									);
 									if (joinResult) {
-										console.log(`[wsController] Auto-rejoined user ${authSocket.userId} to room ${room.room_id} after reload`);
+										console.log(
+											`[wsController] Auto-rejoined user ${authSocket.userId} to room ${room.room_id} after reload`
+										);
 										// 更新されたルーム情報を再取得
-										room = await roomService.findRoomByMatchingId(authSocket.roomId, room.game_type === "duel" ? "duel" : "tournament") || room;
+										room =
+											(await roomService.findRoomByMatchingId(
+												authSocket.roomId,
+												room.game_type === "duel" ? "duel" : "tournament"
+											)) || room;
 									} else {
-										console.error(`[wsController] Failed to rejoin user ${authSocket.userId} to room ${room.room_id}`);
+										console.error(
+											`[wsController] Failed to rejoin user ${authSocket.userId} to room ${room.room_id}`
+										);
 										socket.close(4000, "Failed to rejoin room");
 										return;
 									}
 								} catch (error) {
-									console.error(`[wsController] Error during rejoin for user ${authSocket.userId} to room ${room.room_id}:`, error);
+									console.error(
+										`[wsController] Error during rejoin for user ${authSocket.userId} to room ${room.room_id}:`,
+										error
+									);
 									// 参加に失敗した場合はWebSocket接続を閉じる
 									socket.close(4000, "Failed to rejoin room");
 									return;
@@ -110,66 +135,84 @@ export class WsController {
 							}
 						} else {
 							// 待機中でない場合、または満員の場合はWebSocket接続を拒否
-							console.warn(`[wsController] User ${authSocket.userId} attempted to connect to room ${room.room_id} in invalid state (status: ${room.status}, full: ${room.isFull()})`);
+							console.warn(
+								`[wsController] User ${authSocket.userId} attempted to connect to room ${room.room_id} in invalid state (status: ${room.status}, full: ${room.isFull()})`
+							);
 							socket.close(4003, "Invalid room state for connection");
 							return;
 						}
 					}
-					
+
 					// 現在進行中のゲームがあるかチェック
 					if (room.status === "in_progress" && gameManager) {
-						console.log(`[wsController] Room ${room.room_id} is in progress, checking for active game`);
+						console.log(
+							`[wsController] Room ${room.room_id} is in progress, checking for active game`
+						);
 						const gameState = gameManager.getGameState(room.room_id);
 						if (gameState) {
 							// ゲーム中の場合、実際のゲーム状態でgame.startメッセージを送信
 							const gameStartMessage = {
 								type: "game.start",
-								data: { ball: gameState.ball }
+								data: { ball: gameState.ball },
 							};
 							sendMessage(socket, JSON.stringify(gameStartMessage));
-							console.log(`[wsController] Sent game.start message for ongoing game in room ${room.room_id}`);
-							
+							console.log(
+								`[wsController] Sent game.start message for ongoing game in room ${room.room_id}`
+							);
+
 							// 少し遅延してゲームレンダーデータも送信（game.startが先に処理されるように）
 							setTimeout(() => {
 								const gameRenderMessage = {
 									type: "game.render",
-									data: gameState
+									data: gameState,
 								};
 								sendMessage(socket, JSON.stringify(gameRenderMessage));
-								console.log(`[wsController] Sent current game.render data for room ${room.room_id}`);
+								console.log(
+									`[wsController] Sent current game.render data for room ${room.room_id}`
+								);
 							}, 100);
 						} else {
-							console.warn(`[wsController] Room ${room.room_id} is in_progress but no active game found, treating as waiting room`);
+							console.warn(
+								`[wsController] Room ${room.room_id} is in_progress but no active game found, treating as waiting room`
+							);
 							// ゲーム状態がない場合はルームを待機状態にリセット
-							room.status = 'waiting';
-							await roomService.updateRoomStatus(room.room_id, 'waiting');
+							room.status = "waiting";
+							await roomService.updateRoomStatus(room.room_id, "waiting");
 							roomService.broadcastRoomStatus(room);
 						}
 					} else {
 						// 待機中の場合、接続したクライアントに現在のルーム状態を送信
-						console.log(`[wsController] Room ${room.room_id} is in waiting state, sending current room status`);
-						
+						console.log(
+							`[wsController] Room ${room.room_id} is in waiting state, sending current room status`
+						);
+
 						const roomStatusMessage = {
 							type: "room.status",
 							data: {
 								players: room.participants.map((p: any) => ({
 									id: p.user_id.toString(),
 									name: p.name,
-									ready: p.is_ready || false
+									ready: p.is_ready || false,
 								})),
-								ownerId: room.owner_id?.toString()
-							}
+								ownerId: room.owner_id?.toString(),
+								isRandom: room.is_random,
+								gameSettings: {
+									ballSpeed: 5, // Default ball speed - should be loaded from database
+								},
+							},
 						};
 						// 即座に送信
 						sendMessage(socket, JSON.stringify(roomStatusMessage));
-						
+
 						// さらに少し遅延して再送信（クライアントのメッセージリスナーが確実に準備されるまで）
 						setTimeout(() => {
 							sendMessage(socket, JSON.stringify(roomStatusMessage));
 						}, 200);
 					}
 				} else {
-					console.warn(`[wsController] No room found for roomMatchingId: ${authSocket.roomId}`);
+					console.warn(
+						`[wsController] No room found for roomMatchingId: ${authSocket.roomId}`
+					);
 				}
 			} catch (error) {
 				console.error("[wsController] Error sending room status on connection:", error);
@@ -238,8 +281,10 @@ export class WsController {
 
 	public async onClose(socket: WebSocket): Promise<void> {
 		const authSocket = socket as AuthenticatedWebSocket;
-		console.log(`[wsController] Client disconnected: userId=${authSocket.userId}, roomId=${authSocket.roomId}`);
-		
+		console.log(
+			`[wsController] Client disconnected: userId=${authSocket.userId}, roomId=${authSocket.roomId}`
+		);
+
 		if (this.disconnectionHandler && authSocket.userId && authSocket.roomId) {
 			try {
 				await this.disconnectionHandler.handleDisconnection(authSocket);
@@ -252,7 +297,7 @@ export class WsController {
 	public async onError(socket: WebSocket, error: Error): Promise<void> {
 		const authSocket = socket as AuthenticatedWebSocket;
 		console.error(`[wsController] WebSocket error for userId=${authSocket.userId}:`, error);
-		
+
 		// エラー時も切断として処理
 		await this.onClose(socket);
 	}

@@ -17,7 +17,13 @@ interface DuelRenderProps {
 	disconnect?: () => void;
 }
 
-export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconnect }: DuelRenderProps) => {
+export const DuelRender = ({
+	gameData,
+	send,
+	isConnected,
+	currentUserId,
+	disconnect,
+}: DuelRenderProps) => {
 	// 全ての React Hooks をコンポーネントの最上位で呼ぶ
 	const navigate = useNavigate();
 
@@ -76,7 +82,7 @@ export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconn
 
 	const handleLeftClick = useCallback(() => {
 		console.log("=== LEFT BUTTON CLICKED ===");
-		
+
 		// keydownイベントを送信
 		const keydownMessage: ClientMessage = {
 			type: "game.event",
@@ -86,7 +92,7 @@ export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconn
 			},
 		};
 		send(keydownMessage);
-		
+
 		// 短時間後にkeyupイベントを送信してパドルを停止
 		setTimeout(() => {
 			const keyupMessage: ClientMessage = {
@@ -102,7 +108,7 @@ export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconn
 
 	const handleRightClick = useCallback(() => {
 		console.log("=== RIGHT BUTTON CLICKED ===");
-		
+
 		// keydownイベントを送信
 		const keydownMessage: ClientMessage = {
 			type: "game.event",
@@ -112,7 +118,7 @@ export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconn
 			},
 		};
 		send(keydownMessage);
-		
+
 		// 短時間後にkeyupイベントを送信してパドルを停止
 		setTimeout(() => {
 			const keyupMessage: ClientMessage = {
@@ -128,18 +134,18 @@ export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconn
 
 	useEffect(() => {
 		if (!send) return;
-		
+
 		console.log("REGISTERING KEY EVENT LISTENERS");
-		
+
 		const keyDownListener = (event: KeyboardEvent) => {
 			console.log("GLOBAL KEY DOWN EVENT:", event.key);
 			handleKeyDown(event);
 		};
-		
+
 		const keyUpListener = (event: KeyboardEvent) => {
 			console.log("GLOBAL KEY UP EVENT:", event.key);
 			let keycode: number | undefined;
-			
+
 			switch (event.key) {
 				case "ArrowLeft":
 					keycode = 37;
@@ -148,7 +154,7 @@ export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconn
 					keycode = 39;
 					break;
 			}
-			
+
 			if (keycode !== undefined) {
 				const message: ClientMessage = {
 					type: "game.event",
@@ -160,10 +166,10 @@ export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconn
 				send(message);
 			}
 		};
-		
+
 		window.addEventListener("keydown", keyDownListener);
 		window.addEventListener("keyup", keyUpListener);
-		
+
 		return () => {
 			console.log("REMOVING KEY EVENT LISTENERS");
 			window.removeEventListener("keydown", keyDownListener);
@@ -183,27 +189,27 @@ export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconn
 
 	// プレイヤーの表示順序を決定（現在のユーザーを必ず下側に表示）
 	const allPlayers = gameData.players;
-	const currentPlayer = allPlayers.find(p => p.id === currentUserId?.toString());
-	const opponentPlayer = allPlayers.find(p => p.id !== currentUserId?.toString());
-	
+	const currentPlayer = allPlayers.find((p) => p.id === currentUserId?.toString());
+	const opponentPlayer = allPlayers.find((p) => p.id !== currentUserId?.toString());
+
 	// 自分を下側に、相手を上側に配置
-	let topPlayer: typeof allPlayers[0];
-	let bottomPlayer: typeof allPlayers[0];
-	
+	let topPlayer: (typeof allPlayers)[0];
+	let bottomPlayer: (typeof allPlayers)[0];
+
 	if (currentPlayer) {
 		// 現在のユーザーを下側に固定
 		bottomPlayer = {
 			...currentPlayer,
 			// サーバーから送られてくるY座標に関係なく、画面下部に配置
-			y: 800 - 15 * 2 // GAME_HEIGHT - PADDLE_HEIGHT * 2
+			y: 800 - 15 * 2, // GAME_HEIGHT - PADDLE_HEIGHT * 2
 		};
-		
+
 		if (opponentPlayer) {
-			// 相手プレイヤーを上側に固定  
+			// 相手プレイヤーを上側に固定
 			topPlayer = {
 				...opponentPlayer,
 				// サーバーから送られてくるY座標に関係なく、画面上部に配置
-				y: 15 // PADDLE_HEIGHT
+				y: 15, // PADDLE_HEIGHT
 			};
 		} else {
 			topPlayer = bottomPlayer; // フォールバック
@@ -216,23 +222,23 @@ export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconn
 		bottomPlayer = sortedByY[1] || sortedByY[0];
 		console.log("PLAYER ASSIGNMENT: Current player not found, using Y coordinate fallback");
 	}
-	
+
 	// ボール位置を現在のユーザーの視点に変換
 	const transformBallPosition = (ball: typeof gameData.ball) => {
 		if (!currentPlayer) return ball.pos;
-		
+
 		// サーバー側のPlayer配置を確認
-		const serverPlayer1 = gameData.players.find(p => p.y <= 100); // 上側プレイヤー (y=15)
-		
+		const serverPlayer1 = gameData.players.find((p) => p.y <= 100); // 上側プレイヤー (y=15)
+
 		// 現在のユーザーがサーバー側のPlayer1（上側）かPlayer2（下側）かを判定
 		const isCurrentPlayerServerTop = currentPlayer.id === serverPlayer1?.id;
-		
+
 		if (isCurrentPlayerServerTop) {
 			// 現在のユーザーがサーバー側では上側だが、画面では下側に表示される
 			// ボール位置をY軸反転 (800 - y)
 			return {
 				x: ball.pos.x,
-				y: 800 - ball.pos.y
+				y: 800 - ball.pos.y,
 			};
 		} else {
 			// 現在のユーザーがサーバー側でも下側なので、ボール位置はそのまま
@@ -247,11 +253,17 @@ export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconn
 	console.log("RENDER player positions:", {
 		currentUserId,
 		currentPlayer: currentPlayer ? { id: currentPlayer.id, name: currentPlayer.name } : null,
-		opponentPlayer: opponentPlayer ? { id: opponentPlayer.id, name: opponentPlayer.name } : null,
-		topPlayer: topPlayer ? { id: topPlayer.id, name: topPlayer.name, x: topPlayer.x, y: topPlayer.y } : null,
-		bottomPlayer: bottomPlayer ? { id: bottomPlayer.id, name: bottomPlayer.name, x: bottomPlayer.x, y: bottomPlayer.y } : null,
+		opponentPlayer: opponentPlayer
+			? { id: opponentPlayer.id, name: opponentPlayer.name }
+			: null,
+		topPlayer: topPlayer
+			? { id: topPlayer.id, name: topPlayer.name, x: topPlayer.x, y: topPlayer.y }
+			: null,
+		bottomPlayer: bottomPlayer
+			? { id: bottomPlayer.id, name: bottomPlayer.name, x: bottomPlayer.x, y: bottomPlayer.y }
+			: null,
 		originalBall: { x: gameData.ball.pos.x, y: gameData.ball.pos.y },
-		transformedBall: transformedBallPos
+		transformedBall: transformedBallPos,
 	});
 
 	return (
@@ -286,13 +298,17 @@ export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconn
 					}}
 					title={`${topPlayer.name}: (${topPlayer.x}, ${topPlayer.y})`}
 				>
-					<div style={{
-						color: "white",
-						fontSize: "10px",
-						textAlign: "center",
-						fontWeight: "bold",
-						marginTop: "1px"
-					}}>{topPlayer.name}</div>
+					<div
+						style={{
+							color: "white",
+							fontSize: "10px",
+							textAlign: "center",
+							fontWeight: "bold",
+							marginTop: "1px",
+						}}
+					>
+						{topPlayer.name}
+					</div>
 				</div>
 				{/* Current Player (You) Paddle */}
 				<div
@@ -312,13 +328,17 @@ export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconn
 					}}
 					title={`${bottomPlayer.name} (You): (${bottomPlayer.x}, ${bottomPlayer.y})`}
 				>
-					<div style={{
-						color: "white",
-						fontSize: "10px",
-						textAlign: "center",
-						fontWeight: "bold",
-						marginTop: "1px"
-					}}>YOU</div>
+					<div
+						style={{
+							color: "white",
+							fontSize: "10px",
+							textAlign: "center",
+							fontWeight: "bold",
+							marginTop: "1px",
+						}}
+					>
+						YOU
+					</div>
 				</div>
 				{/* Ball */}
 				<div
@@ -337,28 +357,47 @@ export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconn
 					title={`Ball: (${transformedBallPos.x}, ${transformedBallPos.y}) [Original: (${gameData.ball.pos.x}, ${gameData.ball.pos.y})]`}
 				/>
 				{/* Test Paddles at Fixed Positions */}
-				<div style={{
-					position: "absolute",
-					top: "50px",
-					left: "10px",
-					width: "100px",
-					height: "15px",
-					backgroundColor: "yellow",
-					border: "2px solid black",
-					zIndex: 15
-				}}>TEST P1</div>
-				<div style={{
-					position: "absolute",
-					top: "100px",
-					left: "10px",
-					width: "100px",
-					height: "15px",
-					backgroundColor: "purple",
-					border: "2px solid black",
-					zIndex: 15
-				}}>TEST P2</div>
-				
-				<div style={{ position: "absolute", top: 10, left: 10, color: "white", zIndex: 20, backgroundColor: "rgba(0,0,0,0.8)", padding: "8px", borderRadius: "4px" }}>
+				<div
+					style={{
+						position: "absolute",
+						top: "50px",
+						left: "10px",
+						width: "100px",
+						height: "15px",
+						backgroundColor: "yellow",
+						border: "2px solid black",
+						zIndex: 15,
+					}}
+				>
+					TEST P1
+				</div>
+				<div
+					style={{
+						position: "absolute",
+						top: "100px",
+						left: "10px",
+						width: "100px",
+						height: "15px",
+						backgroundColor: "purple",
+						border: "2px solid black",
+						zIndex: 15,
+					}}
+				>
+					TEST P2
+				</div>
+
+				<div
+					style={{
+						position: "absolute",
+						top: 10,
+						left: 10,
+						color: "white",
+						zIndex: 20,
+						backgroundColor: "rgba(0,0,0,0.8)",
+						padding: "8px",
+						borderRadius: "4px",
+					}}
+				>
 					WebSocket: {isConnected ? "Connected" : "Disconnected"} <br />
 					Game Score <br />
 					{topPlayer.name}: {topPlayer.score} <br />
@@ -370,15 +409,15 @@ export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconn
 			</div>
 			<div className="mt-4 flex flex-col gap-4">
 				<div className="flex gap-4">
-					<Button 
-						text="降参" 
+					<Button
+						text="降参"
 						onClick={() => {
 							console.log("SURRENDER BUTTON WRAPPER CLICKED");
 							handleSurrender();
-						}} 
+						}}
 					/>
-					<Button 
-						text="ホームに戻る" 
+					<Button
+						text="ホームに戻る"
 						onClick={() => {
 							console.log("HOME BUTTON CLICKED");
 							// WebSocket切断でサーバー側のDisconnectionHandlerが呼ばれる
@@ -386,23 +425,23 @@ export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconn
 								disconnect();
 							}
 							navigate("/home");
-						}} 
+						}}
 					/>
 				</div>
 				<div className="flex gap-4 justify-center">
-					<Button 
-						text="← 左" 
+					<Button
+						text="← 左"
 						onClick={() => {
 							console.log("LEFT BUTTON WRAPPER CLICKED");
 							handleLeftClick();
-						}} 
+						}}
 					/>
-					<Button 
-						text="右 →" 
+					<Button
+						text="右 →"
 						onClick={() => {
 							console.log("RIGHT BUTTON WRAPPER CLICKED");
 							handleRightClick();
-						}} 
+						}}
 					/>
 				</div>
 				<div className="text-center text-sm text-gray-600">

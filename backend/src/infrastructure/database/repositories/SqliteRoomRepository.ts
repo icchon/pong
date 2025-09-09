@@ -34,9 +34,9 @@ export class SqliteRoomRepository implements IRoomRepository {
 		ownerId?: number
 	): Promise<Room> {
 		const createRoomTransaction = this.db.transaction(
-				(gameType: string, maxParticipants: number, isRandom: boolean, ownerId?: number) => {
-					// db上に新規roomの作成
-					const roomInsertStmt = this.db.prepare(`
+			(gameType: string, maxParticipants: number, isRandom: boolean, ownerId?: number) => {
+				// db上に新規roomの作成
+				const roomInsertStmt = this.db.prepare(`
                 INSERT INTO rooms(
                     game_type,
                     status,
@@ -46,58 +46,61 @@ export class SqliteRoomRepository implements IRoomRepository {
                     room_matching_id)
                 VALUES (?, ?, ?, ?, ?, ?)`);
 
-					// 重複しないroom_matching_idを生成（同期的にチェック）
-					let roomMatchingId: number;
-					let attempts = 0;
-					const maxAttempts = 10;
-					
-					const checkExistingStmt = this.db.prepare(`
+				// 重複しないroom_matching_idを生成（同期的にチェック）
+				let roomMatchingId: number;
+				let attempts = 0;
+				const maxAttempts = 10;
+
+				const checkExistingStmt = this.db.prepare(`
 						SELECT COUNT(*) as count FROM rooms 
 						WHERE room_matching_id = ? AND game_type = ?
 					`);
-					
-					do {
-						roomMatchingId = Math.floor(100000 + Math.random() * 900000);
-						const result = checkExistingStmt.get(roomMatchingId, gameType) as { count: number };
-						if (result.count === 0) break;
-						attempts++;
-					} while (attempts < maxAttempts);
-					
-					if (attempts >= maxAttempts) {
-						throw new Error("Unable to generate unique room matching ID");
-					}
 
-					const info: any = roomInsertStmt.run(
-						gameType,
-						"waiting",
-						ownerId || null,
-						maxParticipants,
-						isRandom ? 1 : 0,
-						roomMatchingId
-					);
+				do {
+					roomMatchingId = Math.floor(100000 + Math.random() * 900000);
+					const result = checkExistingStmt.get(roomMatchingId, gameType) as {
+						count: number;
+					};
+					if (result.count === 0) break;
+					attempts++;
+				} while (attempts < maxAttempts);
 
-			// ゲーム設定dbの初期化
-			const roomId: number = info.lastInsertRowid;
-			const gameSettingStmt = this.db.prepare(`
+				if (attempts >= maxAttempts) {
+					throw new Error("Unable to generate unique room matching ID");
+				}
+
+				const info: any = roomInsertStmt.run(
+					gameType,
+					"waiting",
+					ownerId || null,
+					maxParticipants,
+					isRandom ? 1 : 0,
+					roomMatchingId
+				);
+
+				// ゲーム設定dbの初期化
+				const roomId: number = info.lastInsertRowid;
+				const gameSettingStmt = this.db.prepare(`
                 INSERT INTO game_settings (
                     room_id,
                     ball_speed)
                 VALUES (?, ?)`);
-			gameSettingStmt.run(roomId, 5);
+				gameSettingStmt.run(roomId, 5);
 
-			// 作成されたroomの情報を取得し、Roomエンティティを生成
-			const newRoomStmt = this.db.prepare(`
+				// 作成されたroomの情報を取得し、Roomエンティティを生成
+				const newRoomStmt = this.db.prepare(`
                 SELECT
                     *
                 FROM
                     rooms
                 WHERE
                     room_id = ?`);
-			const newRoomRow: RoomRow = newRoomStmt.get(roomId) as RoomRow;
+				const newRoomRow: RoomRow = newRoomStmt.get(roomId) as RoomRow;
 
-			// ルームエンティティを生成して返す
-			return Room.toInstance(newRoomRow, []) as Room;
-		});
+				// ルームエンティティを生成して返す
+				return Room.toInstance(newRoomRow, []) as Room;
+			}
+		);
 
 		try {
 			return createRoomTransaction(gameType, maxParticipants, isRandom, ownerId);
@@ -383,7 +386,11 @@ export class SqliteRoomRepository implements IRoomRepository {
 		return Promise.resolve(true);
 	}
 
-	public async updateParticipantReadyStatus(roomId: number, userId: number, isReady: boolean): Promise<boolean> {
+	public async updateParticipantReadyStatus(
+		roomId: number,
+		userId: number,
+		isReady: boolean
+	): Promise<boolean> {
 		const updateStmt = this.db.prepare(`
             UPDATE room_participants
             SET is_ready = ?
@@ -391,7 +398,9 @@ export class SqliteRoomRepository implements IRoomRepository {
         `);
 		const info = updateStmt.run(isReady ? 1 : 0, roomId, userId);
 		if (info.changes === 0) {
-			console.warn(`No participant found with userId: ${userId} in roomId: ${roomId} to update ready status.`);
+			console.warn(
+				`No participant found with userId: ${userId} in roomId: ${roomId} to update ready status.`
+			);
 			return false;
 		}
 		return true;

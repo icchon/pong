@@ -3,7 +3,6 @@ import { useWebSocketStore } from "./store";
 import type { MessageHandler, WebSocketHookOptions, WebSocketState } from "./types";
 import type { ClientMessage, ServerMessage, ErrorData } from "../../../../../shared/types/events";
 
-
 const registerGeneralHandlers = (
 	conn: WebSocket,
 	setState: (state: Partial<WebSocketState>) => void
@@ -29,7 +28,9 @@ const registerGeneralHandlers = (
 
 		// 特定のエラーコードに対する処理
 		if (evt.code === 4001) {
-			console.log("Newer connection established - this connection was closed (development mode behavior)");
+			console.log(
+				"Newer connection established - this connection was closed (development mode behavior)"
+			);
 		} else if (evt.code === 4000) {
 			console.error("Failed to rejoin room after reload");
 			setState({ error: "Failed to rejoin room. Please try again." });
@@ -37,7 +38,9 @@ const registerGeneralHandlers = (
 			console.error("Invalid room state for connection");
 			setState({ error: "Cannot connect to room in current state." });
 		} else if (evt.code === 4004) {
-			console.log("Reconnection not allowed after navigation leave - this is expected behavior");
+			console.log(
+				"Reconnection not allowed after navigation leave - this is expected behavior"
+			);
 			// ナビゲーション退出後の再接続は正常な動作なのでエラーではない
 		}
 	};
@@ -167,19 +170,23 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 	const connect = useCallback(
 		(wsUrl?: string) => {
 			const targetUrl = wsUrl || url || getDefaultWebSocketUrl();
-			
+
 			// 既に接続中または接続済みの場合は何もしない
-			if (state.conn && (state.conn.readyState === WebSocket.CONNECTING || state.conn.readyState === WebSocket.OPEN)) {
+			if (
+				state.conn &&
+				(state.conn.readyState === WebSocket.CONNECTING ||
+					state.conn.readyState === WebSocket.OPEN)
+			) {
 				console.log("[useWebSocket] Connection already exists, skipping reconnect");
 				return;
 			}
-			
+
 			// 既存の接続があれば閉じる
 			if (state.conn) {
 				console.log("[useWebSocket] Closing existing connection before reconnecting");
 				state.conn.close();
 			}
-			
+
 			establishConnection(targetUrl, setState);
 		},
 		[url, setState, state.conn]
@@ -208,30 +215,44 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 		if (reconnect && state.connectionStatus === "disconnected" && state.isConnected === false) {
 			// ナビゲーション退出（4004）の場合は再接続しない
 			if (state.lastCloseCode === 4004) {
-				console.log("[useWebSocket] Skipping auto-reconnect due to navigation leave (code 4004)");
+				console.log(
+					"[useWebSocket] Skipping auto-reconnect due to navigation leave (code 4004)"
+				);
 				return;
 			}
-			
+
 			// code 4001 (Newer connection established) の場合も再接続しない（開発環境での重複接続防止）
 			if (state.lastCloseCode === 4001) {
-				console.log("[useWebSocket] Skipping auto-reconnect due to newer connection (code 4001)");
+				console.log(
+					"[useWebSocket] Skipping auto-reconnect due to newer connection (code 4001)"
+				);
 				return;
 			}
-			
+
 			// 再接続は1回だけ（リロード対応）
 			const currentAttempts = state.reconnectAttempts || 0;
-			
+
 			if (currentAttempts >= 1) {
-				console.log("[useWebSocket] Already attempted reconnect once, stopping auto-reconnect");
+				console.log(
+					"[useWebSocket] Already attempted reconnect once, stopping auto-reconnect"
+				);
 				setState({ error: "Failed to reconnect after reload attempt" });
 				return;
 			}
-			
-			console.log(`[useWebSocket] Auto-reconnecting in ${reconnectInterval}ms (reload attempt)`);
+
+			console.log(
+				`[useWebSocket] Auto-reconnecting in ${reconnectInterval}ms (reload attempt)`
+			);
 			const timer = setTimeout(() => {
 				// 再接続前にもう一度状態をチェック
-				if (state.conn && (state.conn.readyState === WebSocket.CONNECTING || state.conn.readyState === WebSocket.OPEN)) {
-					console.log("[useWebSocket] Connection already exists, canceling auto-reconnect");
+				if (
+					state.conn &&
+					(state.conn.readyState === WebSocket.CONNECTING ||
+						state.conn.readyState === WebSocket.OPEN)
+				) {
+					console.log(
+						"[useWebSocket] Connection already exists, canceling auto-reconnect"
+					);
 					return;
 				}
 				console.log("[useWebSocket] Attempting auto-reconnect for reload");
@@ -241,7 +262,17 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 
 			return () => clearTimeout(timer);
 		}
-	}, [reconnect, state.connectionStatus, state.isConnected, state.lastCloseCode, state.reconnectAttempts, reconnectInterval, connect, state.conn, setState]);
+	}, [
+		reconnect,
+		state.connectionStatus,
+		state.isConnected,
+		state.lastCloseCode,
+		state.reconnectAttempts,
+		reconnectInterval,
+		connect,
+		state.conn,
+		setState,
+	]);
 
 	// アンマウント時のクリーンアップ
 	useEffect(() => {
@@ -262,7 +293,7 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 				try {
 					const leaveMessage = JSON.stringify({
 						type: "room.leave",
-						data: { reason: "page_unload" }
+						data: { reason: "page_unload" },
 					});
 					state.conn.send(leaveMessage);
 				} catch (error) {
@@ -294,7 +325,7 @@ export const useWebSocketMessage = <T = unknown>(
 	callback: (data: T) => void
 ) => {
 	const callbackRef = useRef(callback);
-	
+
 	// 常に最新のcallbackを保持
 	useEffect(() => {
 		callbackRef.current = callback;
@@ -304,7 +335,7 @@ export const useWebSocketMessage = <T = unknown>(
 		const handler: MessageHandler = (payload: unknown) => {
 			callbackRef.current(payload as T);
 		};
-		
+
 		// モジュールレベルのhandlersに直接登録
 		moduleHandlers.set(messageType, handler);
 

@@ -13,7 +13,6 @@ export const AuthContext = createContext<AuthContextType>({
 	authFetch: async () => new Response(null, { status: 401 }),
 });
 
-
 type Props = { children: ReactNode };
 
 export function APIAuthProvider({ children }: Props) {
@@ -81,7 +80,10 @@ export function APIAuthProvider({ children }: Props) {
 					logout();
 					throw new Error("Session expired");
 				}
-				const { accessToken: newToken, user: newUser }: { accessToken: string; user: User } = await refreshRes.json();
+				const {
+					accessToken: newToken,
+					user: newUser,
+				}: { accessToken: string; user: User } = await refreshRes.json();
 
 				// 新しいトークンでセッション状態のみ更新
 				setSessionState((current) =>
@@ -113,7 +115,7 @@ export function APIAuthProvider({ children }: Props) {
 				}
 			} catch (e) {
 				clearTimeout(timeoutId);
-				if (e instanceof DOMException && e.name === 'AbortError') {
+				if (e instanceof DOMException && e.name === "AbortError") {
 					console.warn("Initial refresh request timed out.");
 				} else {
 					console.error("Error during initial refresh:", e);
@@ -138,9 +140,14 @@ export function APIAuthProvider({ children }: Props) {
 		[sessionState, isInitialized, setSession, logout, authFetch]
 	);
 
-    useEffect(() => {
-        console.log("AuthContext value updated. isAuthenticated:", value.isAuthenticated, "user:", value.user);
-    }, [value]);
+	useEffect(() => {
+		console.log(
+			"AuthContext value updated. isAuthenticated:",
+			value.isAuthenticated,
+			"user:",
+			value.user
+		);
+	}, [value]);
 
 	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
