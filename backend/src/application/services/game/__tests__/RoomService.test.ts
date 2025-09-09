@@ -28,6 +28,7 @@ describe("RoomService", () => {
             create: jest.fn(),
             findDuelRandomRoom: jest.fn(),
             delete: jest.fn(),
+            findActiveRoomByUserId: jest.fn(),
         };
         mockWsService = {
             isUserConnected: jest.fn().mockReturnValue(false),

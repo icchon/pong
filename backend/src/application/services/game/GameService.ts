@@ -18,7 +18,7 @@ export class GameService {
     private players: User[];
     private gameSetting: GameSetting;
     private ball: Ball;
-    private gameLoop: NodeJS.Timeout | null = null;
+    private gameLoop: ReturnType<typeof setTimeout> | null = null;
 
     // ゲームの状態
     private player1Paddle: { x: number; y: number };

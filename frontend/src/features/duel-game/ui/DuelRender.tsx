@@ -21,17 +21,6 @@ export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconn
 	// 全ての React Hooks をコンポーネントの最上位で呼ぶ
 	const navigate = useNavigate();
 
-	// sendが正しく渡されているかチェック
-	if (!send) {
-		console.error("[DuelRender] send function is not provided!");
-		return <div>エラー: 通信機能が利用できません</div>;
-	}
-
-	// デバッグ: send関数の状態を確認
-	console.log("DuelRender send function type:", typeof send);
-	console.log("DuelRender gameData available:", !!gameData);
-	console.log("DuelRender WebSocket connected:", isConnected);
-
 	const handleKeyDown = useCallback(
 		(event: KeyboardEvent) => {
 			console.log("KEY PRESSED:", event.key);
@@ -138,6 +127,8 @@ export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconn
 	}, [send]);
 
 	useEffect(() => {
+		if (!send) return;
+		
 		console.log("REGISTERING KEY EVENT LISTENERS");
 		
 		const keyDownListener = (event: KeyboardEvent) => {
@@ -180,6 +171,11 @@ export const DuelRender = ({ gameData, send, isConnected, currentUserId, disconn
 		};
 	}, [handleKeyDown, send]);
 
+	// Render guards after all hooks
+	if (!send) {
+		console.error("[DuelRender] send function is not provided!");
+		return <div>エラー: 通信機能が利用できません</div>;
+	}
 
 	if (!gameData) {
 		return <div>ゲームデータを待機中...</div>;

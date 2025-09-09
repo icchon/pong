@@ -7,7 +7,7 @@ interface AuthenticatedWebSocket {
 }
 
 export class DisconnectionHandler {
-    private pendingDisconnections = new Map<string, NodeJS.Timeout>();
+    private pendingDisconnections = new Map<string, ReturnType<typeof setTimeout>>();
     private explicitLeaves = new Set<string>(); // 明示的に退出したユーザーを記録
     private navigationLeaves = new Set<string>(); // ナビゲーションによる退出を記録（ホームに戻る等）
     private readonly DISCONNECT_DELAY = 300; // 300msの猶予時間（リロード専用に最適化）

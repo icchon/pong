@@ -68,7 +68,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 				setIsLoading(false);
 			}
 		},
-		[user, navigate, onClose, authFetch, accessToken, isAuthenticated] // isLoadingを削除
+		[navigate, onClose, accessToken, isLoading] // authFetch, isAuthenticatedは不要
 	);
 
 	// 1. カスタムマッチに参加する
@@ -93,7 +93,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 				return { roomId: resJson.roomMatchingId, isRandom: false };
 			});
 		},
-		[apiCall, user, authFetch, isAuthenticated]
+		[apiCall, authFetch, isAuthenticated] // userを削除
 	);
 
 	// 2. カスタムマッチを作成する
@@ -117,7 +117,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 				return { roomId: resJson.roomMatchingId, isRandom: false };
 			});
 		},
-		[apiCall, user, authFetch, isAuthenticated]
+		[apiCall, authFetch, isAuthenticated] // userを削除
 	);
 
 	// 3. ランダムマッチに参加（検索）する
@@ -168,7 +168,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 			console.log("findRandomMatch finally block. Setting isLoading to false.");
 			setIsLoading(false);
 		}
-	}, [isAuthenticated, user, authFetch, accessToken, navigate, onClose]);
+	}, [isAuthenticated, authFetch, accessToken, navigate, onClose, isLoading, user]); // userを追加
 
 	useEffect(() => {
 		if (duelPopupType === "random") {

@@ -20,6 +20,7 @@ describe("GameHandler", () => {
 
         const mockRoomService: jest.Mocked<RoomService> = {
             setPlayerReadyByMatchingId: jest.fn(),
+            findRoomByMatchingId: jest.fn().mockResolvedValue({ room_id: 1 }),
         } as any;
 
 		const gameHandler = new GameHandler(mockGameManager, mockRoomService);
@@ -57,6 +58,7 @@ describe("GameHandler", () => {
 
         const mockRoomService: jest.Mocked<RoomService> = {
             setPlayerReadyByMatchingId: jest.fn(),
+            findRoomByMatchingId: jest.fn().mockResolvedValue({ room_id: 1 }),
         } as any;
 
 		const gameHandler = new GameHandler(mockGameManager, mockRoomService);

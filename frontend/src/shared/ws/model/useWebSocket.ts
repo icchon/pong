@@ -241,7 +241,7 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 
 			return () => clearTimeout(timer);
 		}
-	}, [reconnect, state.connectionStatus, state.isConnected, state.lastCloseCode, state.reconnectAttempts, reconnectInterval, connect, state.conn]);
+	}, [reconnect, state.connectionStatus, state.isConnected, state.lastCloseCode, state.reconnectAttempts, reconnectInterval, connect, state.conn, setState]);
 
 	// アンマウント時のクリーンアップ
 	useEffect(() => {

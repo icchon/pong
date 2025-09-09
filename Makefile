@@ -68,14 +68,12 @@ dbcui:
 	docker-compose --profile tools run --rm sqlite3_dev_cui transcendence.db
 
 format:
-	docker-compose up -d front_dev_server api
-	cd frontend && docker exec front_dev_server npm run format && docker exec front_dev_server npm run format:check
-	cd backend && docker exec api npm run format && docker exec api npm run format:check
+	docker run --rm pong-front_dev_server sh -c "npm run format && npm run format:check"
+	docker run --rm pong-api sh -c "npm run format && npm run format:check"
 
 lint:
-	docker-compose up -d front_dev_server api
-	cd frontend && docker exec front_dev_server npm run lint
-	cd backend && docker exec api npm run lint
+	docker run --rm pong-front_dev_server npm run lint
+	docker run --rm pong-api npm run lint
 
 test:
 	docker run --rm pong-api npm run test
