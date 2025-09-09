@@ -69,7 +69,10 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({
 		if (auth?.user && currentUser) {
 			const readyStatus = currentUser.ready ? "Ready" : "Waiting";
 			players.push(
-				<div className="player-item bg-[var(--background)] border border-[var(--primary)] m-2 p-3 rounded" key="player1">
+				<div
+					className="player-item bg-[var(--background)] border border-[var(--primary)] m-2 p-3 rounded"
+					key="player1"
+				>
 					<NameDisplay name={auth.user.name} />
 					<div className="text-sm mt-1 text-[var(--secondary)]">{readyStatus}</div>
 				</div>
@@ -78,14 +81,20 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({
 		if (opponent) {
 			const readyStatus = opponent.ready ? "Ready" : "Waiting";
 			players.push(
-				<div className="player-item bg-[var(--background)] border border-[var(--primary)] m-2 p-3 rounded" key="player2">
+				<div
+					className="player-item bg-[var(--background)] border border-[var(--primary)] m-2 p-3 rounded"
+					key="player2"
+				>
 					<NameDisplay name={opponent.name} />
 					<div className="text-sm mt-1 text-[var(--secondary)]">{readyStatus}</div>
 				</div>
 			);
 		} else {
 			players.push(
-				<div className="player-item bg-[var(--background)] border border-[var(--primary)] m-2 p-3 rounded" key="player2-waiting">
+				<div
+					className="player-item bg-[var(--background)] border border-[var(--primary)] m-2 p-3 rounded"
+					key="player2-waiting"
+				>
 					<NameDisplay name="Waiting for opponent..." />
 					<div className="text-sm mt-1 text-[var(--secondary)]">Waiting</div>
 				</div>

@@ -86,7 +86,9 @@ export const GameConfig = ({
 					</span>
 				)}
 				{!isOwner && !isRandom && (
-					<span className="text-sm text-[var(--primary)] opacity-70 block">(Only owner can change)</span>
+					<span className="text-sm text-[var(--primary)] opacity-70 block">
+						(Only owner can change)
+					</span>
 				)}
 				{currentSettings && (
 					<span className="text-sm block">

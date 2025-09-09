@@ -189,9 +189,9 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 			}
 
 			// Manual connection should reset reconnect attempts and clear any previous errors
-			setState({ 
+			setState({
 				reconnectAttempts: 0,
-				error: undefined 
+				error: undefined,
 			});
 
 			establishConnection(targetUrl, setState);
@@ -201,9 +201,9 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 
 	const disconnect = useCallback(() => {
 		// Reset reconnect attempts and clear errors when manually disconnecting
-		setState({ 
+		setState({
 			reconnectAttempts: 0,
-			error: undefined 
+			error: undefined,
 		});
 		closeConnection(setState, state.conn);
 	}, [setState, state.conn]);
@@ -275,7 +275,7 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 					);
 					return;
 				}
-				
+
 				// Double-check that we still need to reconnect
 				if (state.reconnectAttempts && state.reconnectAttempts >= 1) {
 					console.log(
@@ -283,7 +283,7 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 					);
 					return;
 				}
-				
+
 				console.log("[useWebSocket] Attempting auto-reconnect for reload");
 				setState({ reconnectAttempts: currentAttempts + 1 });
 				connect();

@@ -37,10 +37,10 @@ export function MfaSetup() {
 							Scan the QR code below with your Authenticator app.
 						</div>
 						<div className="flex justify-center">
-							<img 
-								src={qr} 
-								alt="TOTP QR" 
-								className="border-2 border-[var(--primary)] rounded-lg" 
+							<img
+								src={qr}
+								alt="TOTP QR"
+								className="border-2 border-[var(--primary)] rounded-lg"
 							/>
 						</div>
 						<details>
@@ -80,12 +80,15 @@ export function MfaSetup() {
 						{msg}
 					</div>
 				)}
-				
+
 				{enabled && (
 					<div className="text-[var(--secondary)] text-sm orbitron-400 p-4 bg-[var(--background)] border border-[var(--secondary)] rounded-lg">
 						<div className="flex items-center gap-2">
 							<span className="text-[var(--primary)]">✅</span>
-							<span>2FA is now enabled. You will need the 6-digit code for future operations.</span>
+							<span>
+								2FA is now enabled. You will need the 6-digit code for future
+								operations.
+							</span>
 						</div>
 					</div>
 				)}

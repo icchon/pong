@@ -37,7 +37,10 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({ setRenderState
 			const nickname = i === 0 ? auth?.user?.name : dummyUsers[i - 1] || "";
 
 			return (
-				<div className="player-item bg-[var(--background)] border border-[var(--primary)] m-2 p-3 rounded" key={i}>
+				<div
+					className="player-item bg-[var(--background)] border border-[var(--primary)] m-2 p-3 rounded"
+					key={i}
+				>
 					<input type="text" value={nickname} readOnly />
 				</div>
 			);

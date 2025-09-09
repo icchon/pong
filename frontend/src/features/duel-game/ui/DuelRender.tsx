@@ -373,11 +373,35 @@ export const DuelRender = ({
 						fontSize: "14px",
 					}}
 				>
-					<div style={{ color: "var(--secondary)", fontWeight: "bold", marginBottom: "8px" }}>GAME STATUS</div>
-					Connection: {isConnected ? <span style={{ color: "var(--primary)" }}>ONLINE</span> : <span style={{ color: "#ff4444" }}>OFFLINE</span>} <br />
-					<div style={{ color: "var(--secondary)", fontWeight: "bold", margin: "8px 0 4px 0" }}>SCORE</div>
-					{topPlayer.name}: <span style={{ color: "var(--secondary)" }}>{topPlayer.score}</span> <br />
-					{bottomPlayer.name} (You): <span style={{ color: "var(--secondary)" }}>{bottomPlayer.score}</span> <br />
+					<div
+						style={{
+							color: "var(--secondary)",
+							fontWeight: "bold",
+							marginBottom: "8px",
+						}}
+					>
+						GAME STATUS
+					</div>
+					Connection:{" "}
+					{isConnected ? (
+						<span style={{ color: "var(--primary)" }}>ONLINE</span>
+					) : (
+						<span style={{ color: "#ff4444" }}>OFFLINE</span>
+					)}{" "}
+					<br />
+					<div
+						style={{
+							color: "var(--secondary)",
+							fontWeight: "bold",
+							margin: "8px 0 4px 0",
+						}}
+					>
+						SCORE
+					</div>
+					{topPlayer.name}:{" "}
+					<span style={{ color: "var(--secondary)" }}>{topPlayer.score}</span> <br />
+					{bottomPlayer.name} (You):{" "}
+					<span style={{ color: "var(--secondary)" }}>{bottomPlayer.score}</span> <br />
 				</div>
 				{/* {isFinished && <DuelGameFinishPopup />} */}
 			</div>

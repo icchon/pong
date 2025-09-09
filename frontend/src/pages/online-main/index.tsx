@@ -73,7 +73,7 @@ const OnlineMain = () => {
 			{duelPopup && <DuelJoinPopup onClose={handleCloseDuelPopup} />}
 
 			{tournamentPopup && <TournamentJoinPopup onClose={handleCloseTournamentPopup} />}
-			
+
 			<button
 				className="border-1 hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)] py-2 px-4 rounded-md mt-8 orbitron-400"
 				onClick={() => navigate("/settings/security")}
