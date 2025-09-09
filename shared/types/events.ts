@@ -1,5 +1,6 @@
 import type { RoomStatusData, RoomEndData, RoomSettingsUpdateData } from './room';
 import type { GameStartData, GameRenderData, GameEndData, GameEventData } from './game';
+import type { TournamentStatusData, TournamentStartData } from './tournament';
 
 // WebSocketメッセージの基本構造
 export interface WebSocketMessage<T = any> {
