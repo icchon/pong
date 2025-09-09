@@ -24,12 +24,12 @@ export function Popup({
 	showCloseButton = true,
 }: PopupProps) {
 	return (
-		<div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-gray-200 p-4 shadow-lg rounded-md">
+		<div className="bg-[var(--background)] absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 p-4 border-1 rounded-md">
 			<div className="flex justify-between items-center mb-4">
 				<span className="font-bold">{title}</span>
 				{showCloseButton && (
 					<button onClick={onClose} className="text-red-500 font-bold">
-						×
+						✕
 					</button>
 				)}
 			</div>
@@ -40,7 +40,7 @@ export function Popup({
 					{buttons.map((btn, index) => (
 						<button
 							key={index}
-							className="bg-gray-300 px-4 py-2 w-full hover:bg-gray-400 disabled:bg-gray-400 disabled:cursor-not-allowed"
+							className="border-1 hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)] py-2 px-4 w-full rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
 							onClick={btn.onClick}
 							disabled={btn.disabled}
 						>

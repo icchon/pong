@@ -275,8 +275,8 @@ export const DuelRender = ({
 					height: 800,
 					position: "relative",
 					overflow: "hidden",
-					backgroundColor: "#2a4d3a",
-					border: "4px solid #1a3d2a",
+					backgroundColor: "var(--background)",
+					border: "4px solid var(--primary)",
 					borderRadius: "8px",
 				}}
 			>
@@ -290,17 +290,17 @@ export const DuelRender = ({
 						width: `${PADDLE_WIDTH}px`,
 						height: `${PADDLE_HEIGHT}px`,
 						position: "absolute",
-						backgroundColor: "red",
-						border: "3px solid white",
+						backgroundColor: "var(--secondary)",
+						border: "3px solid var(--primary)",
 						borderRadius: "4px",
 						zIndex: 10,
-						boxShadow: "0 0 10px rgba(255,0,0,0.5)",
+						boxShadow: "0 0 15px var(--secondary)",
 					}}
 					title={`${topPlayer.name}: (${topPlayer.x}, ${topPlayer.y})`}
 				>
 					<div
 						style={{
-							color: "white",
+							color: "var(--background)",
 							fontSize: "10px",
 							textAlign: "center",
 							fontWeight: "bold",
@@ -320,17 +320,17 @@ export const DuelRender = ({
 						width: `${PADDLE_WIDTH}px`,
 						height: `${PADDLE_HEIGHT}px`,
 						position: "absolute",
-						backgroundColor: "blue",
-						border: "3px solid white",
+						backgroundColor: "var(--primary)",
+						border: "3px solid var(--secondary)",
 						borderRadius: "4px",
 						zIndex: 10,
-						boxShadow: "0 0 10px rgba(0,0,255,0.5)",
+						boxShadow: "0 0 15px var(--primary)",
 					}}
 					title={`${bottomPlayer.name} (You): (${bottomPlayer.x}, ${bottomPlayer.y})`}
 				>
 					<div
 						style={{
-							color: "white",
+							color: "var(--background)",
 							fontSize: "10px",
 							textAlign: "center",
 							fontWeight: "bold",
@@ -350,102 +350,65 @@ export const DuelRender = ({
 						width: `${BALL_SIZE}px`,
 						height: `${BALL_SIZE}px`,
 						position: "absolute",
-						backgroundColor: "black",
+						backgroundColor: "var(--secondary)",
 						borderRadius: "50%",
-						border: "1px solid gray",
+						border: "2px solid var(--primary)",
+						boxShadow: "0 0 10px var(--secondary)",
 					}}
 					title={`Ball: (${transformedBallPos.x}, ${transformedBallPos.y}) [Original: (${gameData.ball.pos.x}, ${gameData.ball.pos.y})]`}
 				/>
-				{/* Test Paddles at Fixed Positions */}
-				<div
-					style={{
-						position: "absolute",
-						top: "50px",
-						left: "10px",
-						width: "100px",
-						height: "15px",
-						backgroundColor: "yellow",
-						border: "2px solid black",
-						zIndex: 15,
-					}}
-				>
-					TEST P1
-				</div>
-				<div
-					style={{
-						position: "absolute",
-						top: "100px",
-						left: "10px",
-						width: "100px",
-						height: "15px",
-						backgroundColor: "purple",
-						border: "2px solid black",
-						zIndex: 15,
-					}}
-				>
-					TEST P2
-				</div>
 
 				<div
 					style={{
 						position: "absolute",
 						top: 10,
 						left: 10,
-						color: "white",
+						color: "var(--primary)",
 						zIndex: 20,
-						backgroundColor: "rgba(0,0,0,0.8)",
-						padding: "8px",
-						borderRadius: "4px",
+						backgroundColor: "rgba(10, 10, 24, 0.9)",
+						padding: "12px",
+						borderRadius: "8px",
+						border: "1px solid var(--primary)",
+						fontFamily: "Orbitron, sans-serif",
+						fontSize: "14px",
 					}}
 				>
-					WebSocket: {isConnected ? "Connected" : "Disconnected"} <br />
-					Game Score <br />
-					{topPlayer.name}: {topPlayer.score} <br />
-					{bottomPlayer.name} (You): {bottomPlayer.score} <br />
-					Top Pos: ({topPlayer.x}, {topPlayer.y}) <br />
-					Bottom Pos: ({bottomPlayer.x}, {bottomPlayer.y}) <br />
+					<div style={{ color: "var(--secondary)", fontWeight: "bold", marginBottom: "8px" }}>GAME STATUS</div>
+					Connection: {isConnected ? <span style={{ color: "var(--primary)" }}>ONLINE</span> : <span style={{ color: "#ff4444" }}>OFFLINE</span>} <br />
+					<div style={{ color: "var(--secondary)", fontWeight: "bold", margin: "8px 0 4px 0" }}>SCORE</div>
+					{topPlayer.name}: <span style={{ color: "var(--secondary)" }}>{topPlayer.score}</span> <br />
+					{bottomPlayer.name} (You): <span style={{ color: "var(--secondary)" }}>{bottomPlayer.score}</span> <br />
 				</div>
 				{/* {isFinished && <DuelGameFinishPopup />} */}
 			</div>
 			<div className="mt-4 flex flex-col gap-4">
 				<div className="flex gap-4">
 					<Button
-						text="降参"
+						text="Surrender"
 						onClick={() => {
 							console.log("SURRENDER BUTTON WRAPPER CLICKED");
 							handleSurrender();
 						}}
 					/>
-					<Button
-						text="ホームに戻る"
-						onClick={() => {
-							console.log("HOME BUTTON CLICKED");
-							// WebSocket切断でサーバー側のDisconnectionHandlerが呼ばれる
-							if (disconnect) {
-								disconnect();
-							}
-							navigate("/home");
-						}}
-					/>
 				</div>
 				<div className="flex gap-4 justify-center">
 					<Button
-						text="← 左"
+						text="← Left"
 						onClick={() => {
 							console.log("LEFT BUTTON WRAPPER CLICKED");
 							handleLeftClick();
 						}}
 					/>
 					<Button
-						text="右 →"
+						text="Right →"
 						onClick={() => {
 							console.log("RIGHT BUTTON WRAPPER CLICKED");
 							handleRightClick();
 						}}
 					/>
 				</div>
-				<div className="text-center text-sm text-gray-600">
-					矢印キー または ボタンでパドルを操作
+				<div className="text-center text-sm text-[var(--primary)] orbitron-400">
+					Use Arrow Keys or Buttons to Control Paddle
 				</div>
 			</div>
 		</>

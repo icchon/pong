@@ -79,54 +79,42 @@ export const GameConfig = ({
 	return (
 		<div className="p-4">
 			<h3 className="text-xl font-bold mb-4">
-				ゲーム速度設定
+				Ball Speed
 				{isRandom && (
-					<span className="text-sm text-gray-500 block">
-						（ランダムマッチでは変更不可）
+					<span className="text-sm text-[var(--primary)] opacity-70 block">
+						(Cannot change in random match)
 					</span>
 				)}
 				{!isOwner && !isRandom && (
-					<span className="text-sm text-gray-500 block">（オーナーのみ変更可能）</span>
+					<span className="text-sm text-[var(--primary)] opacity-70 block">(Only owner can change)</span>
 				)}
 				{currentSettings && (
-					<span className="text-sm text-blue-600 block">
-						現在の速度: {currentSettings.ballSpeed}
+					<span className="text-sm block">
+						Current speed: {currentSettings.ballSpeed}
 					</span>
 				)}
 			</h3>
 			<div className="flex justify-center space-x-4 mb-6">
 				<button
-					className={`px-6 py-3 rounded-lg text-lg font-semibold transition-colors ${
-						selectedSpeed === "slow"
-							? "bg-blue-600 text-white"
-							: "bg-gray-700 text-gray-300 hover:bg-gray-600"
-					} ${!isOwner || isRandom ? "opacity-50 cursor-not-allowed" : "hover:bg-blue-700"}`}
+					className={`border-1 px-6 py-3 rounded-lg text-lg font-semibold ${selectedSpeed === "slow" ? "bg-[var(--buttonHover)] text-[var(--secondary)]" : ""} ${!isOwner || isRandom ? "opacity-50 cursor-not-allowed" : "hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)]"}`}
 					onClick={() => handleSpeedSelect("slow")}
 					disabled={!isOwner || isRandom}
 				>
-					遅い
+					Slow
 				</button>
 				<button
-					className={`px-6 py-3 rounded-lg text-lg font-semibold transition-colors ${
-						selectedSpeed === "normal"
-							? "bg-blue-600 text-white"
-							: "bg-gray-700 text-gray-300 hover:bg-gray-600"
-					} ${!isOwner || isRandom ? "opacity-50 cursor-not-allowed" : "hover:bg-blue-700"}`}
+					className={`border-1 px-6 py-3 rounded-lg text-lg font-semibold ${selectedSpeed === "normal" ? "bg-[var(--buttonHover)] text-[var(--secondary)]" : ""} ${!isOwner || isRandom ? "opacity-50 cursor-not-allowed" : "hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)]"}`}
 					onClick={() => handleSpeedSelect("normal")}
 					disabled={!isOwner || isRandom}
 				>
-					普通
+					Normal
 				</button>
 				<button
-					className={`px-6 py-3 rounded-lg text-lg font-semibold transition-colors ${
-						selectedSpeed === "fast"
-							? "bg-blue-600 text-white"
-							: "bg-gray-700 text-gray-300 hover:bg-gray-600"
-					} ${!isOwner || isRandom ? "opacity-50 cursor-not-allowed" : "hover:bg-blue-700"}`}
+					className={`border-1 px-6 py-3 rounded-lg text-lg font-semibold ${selectedSpeed === "fast" ? "bg-[var(--buttonHover)] text-[var(--secondary)]" : ""} ${!isOwner || isRandom ? "opacity-50 cursor-not-allowed" : "hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)]"}`}
 					onClick={() => handleSpeedSelect("fast")}
 					disabled={!isOwner || isRandom}
 				>
-					速い
+					Fast
 				</button>
 			</div>
 		</div>

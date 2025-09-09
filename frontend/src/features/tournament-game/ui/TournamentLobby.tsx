@@ -16,7 +16,7 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({ setRenderState
 	const { send } = useWebSocket();
 
 	const handleReadyClick = () => {
-		console.log("準備完了ボタンがクリックされました");
+		console.log("Ready button clicked");
 		// Tournament Lobby doesn't have roomId prop, need to get it from somewhere
 		// For now, assuming it's available in the URL state or context
 		// For demonstration, I'll use a placeholder roomId
@@ -37,7 +37,7 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({ setRenderState
 			const nickname = i === 0 ? auth?.user?.name : dummyUsers[i - 1] || "";
 
 			return (
-				<div className="player-item bg-gray-200 m-2" key={i}>
+				<div className="player-item bg-[var(--background)] border border-[var(--primary)] m-2 p-3 rounded" key={i}>
 					<input type="text" value={nickname} readOnly />
 				</div>
 			);
@@ -47,8 +47,8 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({ setRenderState
 
 	return (
 		<>
-			<Title text="超越Pong" />
-			<div className="bg-green-200 flex flex-col md:flex-row justify-center items-center h-full p-4">
+			<Title text="TOURNAMENT PONG" />
+			<div className="bg-[var(--background)] border border-[var(--primary)] rounded-lg flex flex-col md:flex-row justify-center items-center h-full p-4">
 				{/* 左側: 対戦カード */}
 				<div className="flex-1 flex flex-col items-center justify-center p-4 rounded-lg shadow-lg m-2">
 					{playerList()}
@@ -58,12 +58,12 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({ setRenderState
 				<div className="flex-1 flex flex-col items-center justify-center p-4  m-2">
 					<GameConfig />
 					<button
-						className="mt-8 px-8 py-4 bg-green-600 text-white text-xl font-bold rounded-lg shadow-md hover:bg-green-700 transition duration-300"
+						className="mt-8 px-8 py-4 bg-[var(--primary)] text-[var(--background)] text-xl font-bold rounded-lg shadow-md hover:bg-[var(--buttonHover)] hover:text-[var(--secondary)] transition duration-300"
 						onClick={handleReadyClick}
 					>
-						準備完了
+						Ready
 					</button>
-					<Button text="ホームに戻る" onClick={() => navigate("/home")} />
+					<Button text="Leave Tournament" onClick={() => navigate("/home")} />
 				</div>
 			</div>
 		</>

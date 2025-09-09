@@ -1,9 +1,8 @@
 import { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
-import { Title } from "../../shared/ui/Title";
-import { Button } from "../../shared/ui/Button";
 import { AuthByGoogle } from "../../features/auth-by-google";
 import { AuthContext } from "../../app/index";
+import { MenuContainer } from "../../widgets/menu-container";
 
 const Home = () => {
 	const navigate = useNavigate();
@@ -20,11 +19,13 @@ const Home = () => {
 
 	return (
 		<div className="flex flex-col justify-center items-center h-screen">
-			<Title text="超越Pong" variant="primary" />
-			<div className="flex flex-col space-y-4 mt-8">
-				<Button text="ローカル対戦" onClick={() => alert("ローカル対戦未対応です")} />
-				<Button text="オンライン対戦" onClick={handleOnlineMatchClick} />
-			</div>
+			<MenuContainer
+				title="PONG"
+				buttons={[
+					{ text: "LOCAL MATCH", onClick: () => alert("ローカル対戦未対応です") },
+					{ text: "ONLINE MATCH", onClick: handleOnlineMatchClick },
+				]}
+			/>
 			{isLoginPopupOpen && <AuthByGoogle />}
 		</div>
 	);

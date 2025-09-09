@@ -2,13 +2,13 @@ import { NameDisplay } from "../../entities/user/ui/NameDisplay";
 
 export const UserProfile = ({ name }: { name: string }) => {
 	return (
-		<div className="bg-gray-200 flex flex-col items-center p-4">
+		<div className="bg-[var(--background)] border border-[var(--primary)] flex flex-col items-center p-4 rounded-md">
 			<svg
 				xmlns="http://www.w3.org/2000/svg"
 				fill="none"
 				viewBox="0 0 24 24"
 				strokeWidth="1.5"
-				stroke="currentColor"
+				stroke="var(--primary)"
 				className="size-20 "
 			>
 				<path

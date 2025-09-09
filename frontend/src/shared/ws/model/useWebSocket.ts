@@ -130,11 +130,12 @@ const closeConnection = (
 		return;
 	}
 
-	conn.close(1000);
+	conn.close(1000, "Manual disconnect");
 	setState({
 		isConnected: false,
 		conn: null,
 		connectionStatus: "disconnected",
+		lastCloseCode: 1000, // Ensure close code is set for manual disconnect
 	});
 };
 
@@ -187,12 +188,23 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 				state.conn.close();
 			}
 
+			// Manual connection should reset reconnect attempts and clear any previous errors
+			setState({ 
+				reconnectAttempts: 0,
+				error: undefined 
+			});
+
 			establishConnection(targetUrl, setState);
 		},
 		[url, setState, state.conn]
 	);
 
 	const disconnect = useCallback(() => {
+		// Reset reconnect attempts and clear errors when manually disconnecting
+		setState({ 
+			reconnectAttempts: 0,
+			error: undefined 
+		});
 		closeConnection(setState, state.conn);
 	}, [setState, state.conn]);
 
@@ -229,6 +241,14 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 				return;
 			}
 
+			// Normal disconnect (code 1000) from manual leave should not auto-reconnect
+			if (state.lastCloseCode === 1000) {
+				console.log(
+					"[useWebSocket] Skipping auto-reconnect due to normal disconnect (manual leave)"
+				);
+				return;
+			}
+
 			// 再接続は1回だけ（リロード対応）
 			const currentAttempts = state.reconnectAttempts || 0;
 
@@ -255,6 +275,15 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 					);
 					return;
 				}
+				
+				// Double-check that we still need to reconnect
+				if (state.reconnectAttempts && state.reconnectAttempts >= 1) {
+					console.log(
+						"[useWebSocket] Reconnect attempts exceeded during timeout, canceling"
+					);
+					return;
+				}
+				
 				console.log("[useWebSocket] Attempting auto-reconnect for reload");
 				setState({ reconnectAttempts: currentAttempts + 1 });
 				connect();
