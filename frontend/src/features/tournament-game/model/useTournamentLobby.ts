@@ -91,9 +91,9 @@ export const useTournamentLobby = (roomId?: string): UseTournamentLobbyReturn =>
 			return;
 		}
 
-		console.log("Starting tournament for room:", tournamentRoomId);
+		console.log("Requesting tournament start for room:", tournamentRoomId);
 		send({
-			type: "tournament.start",
+			type: "tournament.request_start",
 			data: { roomId: tournamentRoomId }
 		});
 	}, [send]);

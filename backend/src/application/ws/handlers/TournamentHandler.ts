@@ -33,8 +33,8 @@ export class TournamentHandler implements MessageHandler {
 		const { type } = data;
 
 		switch (type) {
-			case "tournament.start":
-				await this.handleTournamentStart(socket, data, sendMessage);
+			case "tournament.request_start":
+				await this.handleTournamentRequestStart(socket, data, sendMessage);
 				break;
 			default:
 				console.warn(`Unknown tournament message type: ${type}`);
@@ -51,13 +51,13 @@ export class TournamentHandler implements MessageHandler {
 		}
 	}
 
-	private async handleTournamentStart(
+	private async handleTournamentRequestStart(
 		socket: WebSocket,
 		data: any,
 		sendMessage: (socket: WebSocket, message: string) => void
 	): Promise<void> {
 		try {
-			console.log("Handling tournament.start message:", data);
+			console.log("Handling tournament.request_start message:", data);
 
 			// data.roomId からルーム情報を取得
 			const roomId = data.data?.roomId;
@@ -121,19 +121,16 @@ export class TournamentHandler implements MessageHandler {
 	public static async broadcastTournamentStatus(
 		tournament: Tournament,
 		participants: User[],
-		currentDuel?: { player1: User; player2: User },
-		tournamentRepository?: ITournamentRepository
+		currentDuel?: { player1: User; player2: User }
 	): Promise<void> {
 		try {
-			// TODO: 実際のトーナメント履歴データの取得ロジックを実装
-			// tournamentRepositoryを使用してマッチ履歴を取得
 			const tournamentStatusData: TournamentStatusData = {
 				players: participants.map((participant, index) => ({
 					id: participant.user_id.toString(),
 					index: index,
 					name: participant.name,
-					eliminated: false, // TODO: 実際の除外状態を取得
-					history: [], // TODO: 実際の対戦履歴を取得
+					eliminated: false, // TODO: 実際の除外状態を実装時に更新
+					history: [], // TODO: 実際の対戦履歴を実装時に更新
 				})),
 				duel_ongoing: currentDuel !== undefined,
 				duel: currentDuel
@@ -203,12 +200,12 @@ export class TournamentHandler implements MessageHandler {
 
 			// 参加者情報を取得
 			const participants = await Promise.all(
-				tournament.participant_ids.map(async (userId) => {
+				tournament.participant_ids.map(async (userId: number) => {
 					const user = await userRepository.findById(userId);
 					return user;
 				})
 			);
-			const validParticipants = participants.filter((user): user is User => user !== null);
+			const validParticipants = participants.filter((user: User | null): user is User => user !== null);
 
 			// 現在の対戦相手情報
 			let currentDuel: { player1: User; player2: User } | undefined;
@@ -226,8 +223,7 @@ export class TournamentHandler implements MessageHandler {
 			await TournamentHandler.broadcastTournamentStatus(
 				tournament,
 				validParticipants,
-				currentDuel,
-				tournamentRepository
+				currentDuel
 			);
 		} catch (error) {
 			console.error("Error broadcasting tournament progress:", error);

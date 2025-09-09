@@ -1,7 +1,7 @@
 import { Tournament } from "../../../domain/entities/Tournament";
 import { TournamentMatch } from "../../../domain/entities/TournamentMatch";
 import { Status } from "../../../domain/entities/Room";
-import { ITournamentRepository } from "../../../domain/repositories/ITournamentRepository";
+import { ITournamentRepository, TournamentMatchWithDetails } from "../../../domain/repositories/ITournamentRepository";
 import { Database } from "better-sqlite3";
 
 type TournamentRow = {
@@ -189,7 +189,7 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 		return TournamentMatch.toInstance(tournamentMatchRow);
 	}
 
-	public async getAllMatchesForTournament(tournamentId: number): Promise<any[] | null> {
+	public async getAllMatchesForTournament(tournamentId: number): Promise<TournamentMatchWithDetails[] | null> {
 		const matchesStmt = this.db.prepare(`
 			SELECT 
 				m.*,
@@ -202,7 +202,21 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 			ORDER BY tm.round_number, tm.match_order_in_round
 		`);
 
-		const matchRows = matchesStmt.all(tournamentId) as any[];
+		const matchRows = matchesStmt.all(tournamentId) as (TournamentRow & {
+			round_number: number;
+			match_order_in_round: number;
+			is_bye: boolean;
+			match_id: number;
+			room_id: number;
+			status: string;
+			winner_id: number | null;
+			created_at: Date;
+			updated_at: Date;
+			finished_at: Date | null;
+			player1_score: number;
+			player2_score: number;
+			is_finished: boolean;
+		})[];
 		
 		if (!matchRows || matchRows.length === 0) {
 			return null;
@@ -210,7 +224,7 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 
 		// 各マッチの参加者IDを取得
 		const matchesWithParticipants = await Promise.all(
-			matchRows.map(async (matchRow) => {
+			matchRows.map(async (matchRow): Promise<TournamentMatchWithDetails> => {
 				const participantsStmt = this.db.prepare(`
 					SELECT user_id 
 					FROM match_participants 
@@ -219,8 +233,20 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 				const participants = participantsStmt.all(matchRow.match_id) as { user_id: number }[];
 				
 				return {
-					...matchRow,
+					match_id: matchRow.match_id,
+					room_id: matchRow.room_id,
+					status: matchRow.status,
+					winner_id: matchRow.winner_id,
+					created_at: matchRow.created_at,
+					updated_at: matchRow.updated_at,
+					finished_at: matchRow.finished_at,
 					participant_ids: participants.map(p => p.user_id),
+					player1_score: matchRow.player1_score || 0,
+					player2_score: matchRow.player2_score || 0,
+					is_finished: matchRow.is_finished || false,
+					round_number: matchRow.round_number,
+					match_order_in_round: matchRow.match_order_in_round,
+					is_bye: Boolean(matchRow.is_bye),
 					isFinished: () => matchRow.status === "finished"
 				};
 			})

@@ -3,7 +3,8 @@ import { Match } from "../../../domain/entities/Match";
 import { User } from "../../../domain/entities/User";
 import { StartTournament } from "../../usecases/game/StartTournament";
 import { HandleTournamentMatchResult } from "../../usecases/game/HandleTournamentMatchResult";
-import { ITournamentRepository } from "../../../domain/repositories/ITournamentRepository";
+import { ITournamentRepository, TournamentMatchWithDetails } from "../../../domain/repositories/ITournamentRepository";
+import { IMatchRepository } from "../../../domain/repositories/IMatchRepository";
 import { IUserRepository } from "../../../domain/repositories/IUserRepository";
 import { IRoomRepository } from "../../../domain/repositories/IRoomRepository";
 import { TournamentHandler } from "../../ws/handlers/TournamentHandler";
@@ -14,6 +15,7 @@ export class TournamentProgressService {
 		private readonly startTournament: StartTournament,
 		private readonly handleTournamentMatchResult: HandleTournamentMatchResult,
 		private readonly tournamentRepository: ITournamentRepository,
+		private readonly matchRepository: IMatchRepository,
 		private readonly userRepository: IUserRepository,
 		private readonly roomRepository: IRoomRepository
 	) {}
@@ -63,16 +65,19 @@ export class TournamentProgressService {
 
 	/**
 	 * トーナメントの現在状況をブロードキャスト
+	 * TournamentHandler.broadcastTournamentProgressへのプロキシ
 	 */
 	public async broadcastCurrentTournamentStatus(
 		tournamentId: number,
-		roomId: number
+		roomId: number,
+		currentMatch?: Match
 	): Promise<void> {
 		await TournamentHandler.broadcastTournamentProgress(
 			tournamentId,
 			roomId,
 			this.tournamentRepository,
-			this.userRepository
+			this.userRepository,
+			currentMatch
 		);
 	}
 
@@ -98,25 +103,17 @@ export class TournamentProgressService {
 			// 現在のマッチを取得（簡略化のため、最新のマッチを取得）
 			// TODO: より正確な現在マッチ取得ロジックを実装
 			const matches = await this.tournamentRepository.getAllMatchesForTournament(tournamentId);
-			const currentMatch = matches?.find((match: any) => !match.isFinished());
+			const currentMatch = matches?.find(match => !match.isFinished());
 
 			if (currentMatch) {
 				console.log(`Starting match ${currentMatch.match_id} for tournament ${tournamentId}`);
 
-				// 現在のマッチ情報をブロードキャスト
-				const participants = await Promise.all([
-					this.userRepository.findById(currentMatch.participant_ids[0]),
-					this.userRepository.findById(currentMatch.participant_ids[1])
-				]);
-
-				if (participants[0] && participants[1]) {
-					await TournamentHandler.broadcastTournamentProgress(
-						tournamentId,
-						roomId,
-						this.tournamentRepository,
-						this.userRepository,
-						currentMatch
-					);
+				// 実際のMatchエンティティを取得してブロードキャスト
+				const matchEntity = await this.matchRepository.findById(currentMatch.match_id);
+				if (matchEntity) {
+					await this.broadcastCurrentTournamentStatus(tournamentId, roomId, matchEntity);
+				} else {
+					await this.broadcastCurrentTournamentStatus(tournamentId, roomId);
 				}
 
 				// ランダム勝者決定で試合を自動終了（3-5秒後）
@@ -135,14 +132,21 @@ export class TournamentProgressService {
 	 */
 	private async finishMatchWithRandomWinner(
 		tournamentId: number,
-		match: Match
+		matchData: TournamentMatchWithDetails
 	): Promise<void> {
 		try {
-			console.log(`Finishing match ${match.match_id} with random winner`);
+			console.log(`Finishing match ${matchData.match_id} with random winner`);
+
+			// 実際のMatchエンティティを取得
+			const match = await this.matchRepository.findById(matchData.match_id);
+			if (!match) {
+				console.error(`Match not found: ${matchData.match_id}`);
+				return;
+			}
 
 			// ランダムに勝者を決定
-			const randomWinnerIndex = Math.floor(Math.random() * match.participant_ids.length);
-			const winnerId = match.participant_ids[randomWinnerIndex];
+			const randomWinnerIndex = Math.floor(Math.random() * matchData.participant_ids.length);
+			const winnerId = matchData.participant_ids[randomWinnerIndex];
 
 			// スコアを設定（勝者10点、敗者0-9点）
 			const winnerScore = 10;

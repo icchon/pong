@@ -1,6 +1,24 @@
 import { Tournament } from "../entities/Tournament";
 import { TournamentMatch } from "../entities/TournamentMatch";
 
+export interface TournamentMatchWithDetails {
+	match_id: number;
+	room_id: number;
+	status: string;
+	winner_id: number | null;
+	created_at: Date;
+	updated_at: Date;
+	finished_at: Date | null;
+	participant_ids: number[];
+	player1_score: number;
+	player2_score: number;
+	is_finished: boolean;
+	round_number: number;
+	match_order_in_round: number;
+	is_bye: boolean;
+	isFinished(): boolean;
+}
+
 export interface ITournamentRepository {
 	/**
 	 * データベースに新しいトーナメントを作成します。
@@ -64,5 +82,5 @@ export interface ITournamentRepository {
 	 * @returns トーナメントに関連するマッチの配列
 	 * @throws エラーが発生した場合はErrorをスローします。
 	 */
-	getAllMatchesForTournament(tournamentId: number): Promise<any[] | null>;
+	getAllMatchesForTournament(tournamentId: number): Promise<TournamentMatchWithDetails[] | null>;
 }
