@@ -29,7 +29,7 @@ export const useTournamentJoinPopup = ({
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const navigate = useNavigate();
-	const { user, authFetch, isAuthenticated, accessToken } = useContext(AuthContext);
+	const { authFetch, isAuthenticated, accessToken } = useContext(AuthContext);
 
 	const resetError = useCallback(() => {
 		setError(null);

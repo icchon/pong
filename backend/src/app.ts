@@ -6,6 +6,8 @@ import { SqliteRoomRepository } from "./infrastructure/database/repositories/Sql
 import { SqliteSessionRepository } from "./infrastructure/database/repositories/SqliteSessionRepository";
 import { SqliteMfaRepository } from "./infrastructure/database/repositories/SqliteMfaRepository";
 import { SqliteGameSettingsRepository } from "./infrastructure/database/repositories/SqliteGameSettingsRepository";
+import { SqliteRatingHistoryRepository } from "./infrastructure/database/repositories/SqliteRatingHistoryRepository";
+import { SqliteUserGameStatsRepository } from "./infrastructure/database/repositories/SqliteUserGameStatsRepository";
 import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvider";
 import { SqliteUnitOfWork } from "./infrastructure/database/SqliteUnitOfWork";
 import { AuthProviderType } from "./application/services/IAuthService";
@@ -17,6 +19,12 @@ import { AuthService } from "./application/services/AuthService";
 import { RoomService } from "./application/services/game/RoomService";
 import { GameStartService } from "./application/services/game/GameStartService";
 import { MfaSetupService } from "./application/services/auth/MfaSetupService";
+import { UserStats } from "./application/usecases/user/GetUserStats";
+import { UserMatchHistory } from "./application/usecases/user/GetUserMatchHitory";
+import { StartMfaSetup } from "./application/usecases/auth/StartMfaSetup";
+import { VerifyMfaSetup } from "./application/usecases/auth/VerifyMfaSetup";
+import { VerifyMfaAndIssueToken } from "./application/usecases/auth/VerifyMfaAndIssueToken";
+import { OtplibTotpService } from "./infrastructure/security/OtplibTotpService";
 import { RoomHandler } from "./application/ws/handlers/RoomHandler";
 import { GameHandler } from "./application/ws/handlers/GameHandler";
 import { GameManager } from "./application/services/game/GameManager";
@@ -50,6 +58,8 @@ async function main() {
 	const sessionRepository = new SqliteSessionRepository(db);
 	const mfaRepository = new SqliteMfaRepository(db);
 	const gameSettingsRepository = new SqliteGameSettingsRepository(db);
+	const ratingHistoryRepository = new SqliteRatingHistoryRepository(db);
+	const userGameStatsRepository = new SqliteUserGameStatsRepository(db);
 	const uow = new SqliteUnitOfWork(db);
 
 	// WebSocket関連のインスタンス生成
@@ -87,9 +97,19 @@ async function main() {
 	);
 	const mfaSetupService = new MfaSetupService(mfaRepository);
 
-	// コントローラーとルート登録
+	// インフラストラクチャサービス
+	const totpService = new OtplibTotpService();
+	
+	// ユースケースのインスタンス化
 	const findOrCreateUser = new FindOrCreateUser(userRepository);
-	const userController = new UserController(authService, findOrCreateUser);
+	const getUserStats = new UserStats(userGameStatsRepository, ratingHistoryRepository, userRepository);
+	const getUserMatchHistory = new UserMatchHistory(matchRepository, userRepository);
+	const startMfaSetup = new StartMfaSetup(mfaRepository);
+	const verifyMfaSetup = new VerifyMfaSetup(mfaRepository, uow, totpService);
+	const verifyMfaAndIssueToken = new VerifyMfaAndIssueToken(mfaRepository, totpService, 300);
+	
+	// コントローラーとルート登録
+	const userController = new UserController(authService, findOrCreateUser, getUserStats, getUserMatchHistory);
 	const authController = new AuthController(sessionRepository, userRepository);
 	const matchController = new MatchController(roomService, gameStartService, userRepository);
 	const tournamentController = new TournamentController(
@@ -97,7 +117,7 @@ async function main() {
 		gameStartService,
 		userRepository
 	);
-	const mfaController = new MfaController(mfaSetupService);
+	const mfaController = new MfaController(startMfaSetup, verifyMfaSetup, verifyMfaAndIssueToken);
 
 	// WebSocketハンドラ登録
 	const gameHandler = new GameHandler(gameManager, roomService);

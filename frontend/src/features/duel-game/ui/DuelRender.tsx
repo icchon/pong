@@ -1,5 +1,4 @@
 import { useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
 import { Button } from "../../../shared/ui/Button";
 import type { GameRenderData } from "@pong/shared/types/game";
 import type { ClientMessage } from "@pong/shared/types/events";
@@ -24,9 +23,6 @@ export const DuelRender = ({
 	currentUserId,
 	disconnect,
 }: DuelRenderProps) => {
-	// 全ての React Hooks をコンポーネントの最上位で呼ぶ
-	const navigate = useNavigate();
-
 	const handleKeyDown = useCallback(
 		(event: KeyboardEvent) => {
 			console.log("KEY PRESSED:", event.key);

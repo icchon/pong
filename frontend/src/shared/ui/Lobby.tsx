@@ -1,10 +1,10 @@
-import type { PlayersStatusData } from "../../../../shared/types/room";
+import type { RoomStatusData } from "../../../../shared/types/room";
 import { NameDisplay } from "../../entities/user/ui/NameDisplay";
 import { Title } from "../../shared/ui/Title";
 import { GameConfig } from "./GameConfig";
 
 type LobbyProps = {
-	playersInfo: PlayersStatusData;
+	playersInfo: RoomStatusData;
 	handleStartGameClick: () => void;
 };
 
@@ -15,7 +15,7 @@ export const Lobby = ({ playersInfo, handleStartGameClick }: LobbyProps) => {
 			<div className="flex flex-col border-1 rounded-md md:flex-row justify-center items-center p-4">
 				{/* 左側: 対戦カード */}
 				<div className="flex-1 flex flex-col items-center justify-center p-4 rounded-lg shadow-lg m-2">
-					{playersInfo.players.map((player) => (
+					{playersInfo.players.map((player: { id: string; name: string; ready: boolean }) => (
 						<div className="player-item" key={player.id}>
 							<NameDisplay name={player.name} />
 						</div>
