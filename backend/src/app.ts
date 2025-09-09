@@ -99,17 +99,26 @@ async function main() {
 
 	// インフラストラクチャサービス
 	const totpService = new OtplibTotpService();
-	
+
 	// ユースケースのインスタンス化
 	const findOrCreateUser = new FindOrCreateUser(userRepository);
-	const getUserStats = new UserStats(userGameStatsRepository, ratingHistoryRepository, userRepository);
+	const getUserStats = new UserStats(
+		userGameStatsRepository,
+		ratingHistoryRepository,
+		userRepository
+	);
 	const getUserMatchHistory = new UserMatchHistory(matchRepository, userRepository);
 	const startMfaSetup = new StartMfaSetup(mfaRepository);
 	const verifyMfaSetup = new VerifyMfaSetup(mfaRepository, uow, totpService);
 	const verifyMfaAndIssueToken = new VerifyMfaAndIssueToken(mfaRepository, totpService, 300);
-	
+
 	// コントローラーとルート登録
-	const userController = new UserController(authService, findOrCreateUser, getUserStats, getUserMatchHistory);
+	const userController = new UserController(
+		authService,
+		findOrCreateUser,
+		getUserStats,
+		getUserMatchHistory
+	);
 	const authController = new AuthController(sessionRepository, userRepository);
 	const matchController = new MatchController(roomService, gameStartService, userRepository);
 	const tournamentController = new TournamentController(
