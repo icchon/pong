@@ -29,7 +29,7 @@ export const useTournamentJoinPopup = ({
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const navigate = useNavigate();
-	const { user } = useContext(AuthContext);
+	const { user, authFetch, isAuthenticated, accessToken } = useContext(AuthContext);
 
 	const resetError = useCallback(() => {
 		setError(null);
@@ -45,7 +45,7 @@ export const useTournamentJoinPopup = ({
 			try {
 				const gameSession = await apiFunction();
 				console.log("API call successful, navigating to tournament:", gameSession);
-				navigate("/tournament", { state: { gameSession } });
+				navigate("/tournament", { state: { gameSession, accessToken } });
 				onClose();
 			} catch (e) {
 				const errorMessage = e instanceof Error ? e.message : "An unknown error occurred";
@@ -55,51 +55,53 @@ export const useTournamentJoinPopup = ({
 				setIsLoading(false);
 			}
 		},
-		[navigate, onClose, isLoading]
+		[navigate, onClose, isLoading, accessToken]
 	);
 
 	// 1. トーナメントに参加する
 	const handleJoinMatch = useCallback(
 		async (matchId: string) => {
-			if (!user) return;
+			if (!isAuthenticated) {
+				throw new Error("User not authenticated. Please log in.");
+			}
 			await apiCall(async () => {
-				const res = await fetch(`/api/tournament/room/${matchId}/join`, {
+				const res = await authFetch(`/api/tournament/room/${matchId}/join`, {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
-					credentials: "include",
-					body: JSON.stringify({ user_id: user!.user_id }),
+					body: JSON.stringify({}),
 				});
+				const resJson = await res.json();
 				if (!res.ok) {
-					const errorData = await res.json().catch(() => ({}));
 					throw new Error(
-						errorData.message || `Failed to join tournament. Status: ${res.status}`
+						resJson.message || `Failed to join tournament. Status: ${res.status}`
 					);
 				}
-				return res.json();
+				return { matchingId: resJson.roomMatchingId };
 			});
 		},
-		[apiCall, user]
+		[apiCall, authFetch, isAuthenticated]
 	);
 
 	// 2. トーナメントを作成する
 	const handleCreateMatch = useCallback(async () => {
-		if (!user) return;
+		if (!isAuthenticated) {
+			throw new Error("User not authenticated. Please log in.");
+		}
 		await apiCall(async () => {
-			const res = await fetch("/api/tournament/room/create", {
+			const res = await authFetch("/api/tournament/room/create", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				credentials: "include",
-				body: JSON.stringify({ user_id: user!.user_id }),
+				body: JSON.stringify({}),
 			});
+			const resJson = await res.json();
 			if (!res.ok) {
-				const errorData = await res.json().catch(() => ({}));
 				throw new Error(
-					errorData.message || `Failed to create tournament. Status: ${res.status}`
+					resJson.message || `Failed to create tournament. Status: ${res.status}`
 				);
 			}
-			return res.json();
+			return { matchingId: resJson.roomMatchingId };
 		});
-	}, [apiCall, user]);
+	}, [apiCall, authFetch, isAuthenticated]);
 
 	return {
 		tournamentPopupType,
