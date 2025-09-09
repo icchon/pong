@@ -13,10 +13,11 @@ export const Button = ({
 	disabled = false,
 	icon,
 }: ButtonProps) => {
-	const baseClasses = "text-black rounded-md items-center flex justify-center text-base";
+	const baseClasses = "rounded-md items-center flex justify-center text-base my-3";
 	const variantClasses = {
-		primary: "bg-gray-300 hover:bg-gray-400 shadow py-2 px-8 text-lg",
-		secondary: "bg-gray-300 hover:bg-gray-400 shadow w-12 h-12",
+		primary:
+			"border-1 hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)] py-2 px-8 text-lg",
+		secondary: "border-1 hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)] w-12 h-12",
 		ghost: "text-sm",
 	};
 

@@ -28,16 +28,15 @@ export const CustomMatchPopup = ({
 		case "initial":
 			return (
 				<Popup
-					title="カスタムマッチ"
-					message="マッチに参加するか、新しく作成します"
+					title="Custom Match"
 					onClose={onClose}
 					buttons={[
 						{
-							label: "マッチ参加",
+							label: "Join Match",
 							onClick: () => setPopupType("inputPending"),
 							disabled: isLoading,
 						},
-						{ label: "マッチ作成", onClick: onCreate, disabled: isLoading }, // Propsで受け取った関数を呼ぶ
+						{ label: "Create Match", onClick: onCreate, disabled: isLoading }, // Propsで受け取った関数を呼ぶ
 					]}
 				/>
 			);
@@ -45,12 +44,12 @@ export const CustomMatchPopup = ({
 		case "inputPending":
 			return (
 				<Popup
-					title="カスタムマッチ参加"
-					message="マッチIDを入力してください。"
+					title="Custom Match"
+					message="Match ID"
 					onClose={() => setPopupType("initial")}
 					buttons={[
 						{
-							label: "参加",
+							label: "Join",
 							onClick: handleJoinClick,
 							disabled: isLoading || matchId.trim() === "",
 						},
@@ -59,7 +58,7 @@ export const CustomMatchPopup = ({
 					<TextInput
 						value={matchId}
 						onChange={(e) => setMatchId(e.target.value)}
-						placeholder="マッチIDを入力"
+						placeholder="Enter Match ID"
 						disabled={isLoading}
 					/>
 				</Popup>

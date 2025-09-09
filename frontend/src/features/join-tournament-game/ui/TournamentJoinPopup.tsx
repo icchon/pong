@@ -22,10 +22,10 @@ export const TournamentJoinPopup = ({
 	if (error) {
 		return (
 			<Popup
-				title="エラー"
+				title="Error"
 				message={error}
 				onClose={resetError} // エラーをリセットして閉じる
-				buttons={[{ label: "閉じる", onClick: resetError }]}
+				buttons={[{ label: "Close", onClick: resetError }]}
 			/>
 		);
 	}

@@ -37,7 +37,11 @@ export function GoogleLoginPopup({ onClose, onLoginSuccess }: Props) {
 	}, [onLoginSuccess]);
 
 	return (
-		<Popup title="Google Login" message="ログインしてください" onClose={onClose}>
+		<Popup
+			title="Google Login"
+			message="Please log in with your Google account."
+			onClose={onClose}
+		>
 			<div id="google-login-button" />
 		</Popup>
 	);

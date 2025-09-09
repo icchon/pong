@@ -28,10 +28,10 @@ export const DuelJoinPopup = ({
 	if (error) {
 		return (
 			<Popup
-				title="エラー"
+				title="Error"
 				message={error}
 				onClose={resetError} // エラーをリセットして閉じる
-				buttons={[{ label: "閉じる", onClick: resetError }]}
+				buttons={[{ label: "Close", onClick: resetError }]}
 			/>
 		);
 	}
@@ -41,16 +41,16 @@ export const DuelJoinPopup = ({
 			return (
 				<Popup
 					title="Duel"
-					message="ランダムマッチかカスタムマッチを選択してください"
+					message="Please select either Random Match or Custom Match."
 					onClose={onClose}
 					buttons={[
 						{
-							label: "ランダムマッチ",
+							label: "Random Match",
 							onClick: () => onSetPopupType("random"),
 							disabled: isLoading,
 						},
 						{
-							label: "カスタムマッチ",
+							label: "Custom Match",
 							onClick: () => onSetPopupType("custom"),
 							disabled: isLoading,
 						},
@@ -60,12 +60,12 @@ export const DuelJoinPopup = ({
 		case "random":
 			return (
 				<Popup
-					title="ランダムマッチ検索中..."
+					title="Searching for Random Match..."
 					message={
-						isLoading ? "サーバーと通信中..." : "マッチが見つかるまでお待ちください。"
+						isLoading ? "Connecting to server..." : "Please wait while we find a match."
 					}
 					onClose={onClose}
-					buttons={[{ label: "キャンセル", onClick: onClose, disabled: isLoading }]}
+					buttons={[{ label: "Cancel", onClick: onClose, disabled: isLoading }]}
 				/>
 			);
 		case "custom":
