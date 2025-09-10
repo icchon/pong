@@ -3,6 +3,8 @@ import { Match } from "../../../domain/entities/Match";
 import { GameSetting } from "../../../domain/game/GameSetting";
 import { GameRenderData, Ball, GameEndData, GameStartData } from "@pong/shared/types/game";
 import { ServerMessage } from "@pong/shared/types/events";
+import { StatsService } from "../../../domain/services/StatsService";
+import { IMatchRepository } from "../../../domain/repositories/IMatchRepository";
 
 import { WsService } from "../../ws/wsService";
 
@@ -44,7 +46,9 @@ export class GameService {
 		players: User[],
 		gameSetting: GameSetting,
 		private wsService: WsService, // WebSocketメッセージを送信
-		private onGameEnd: () => void
+		private onGameEnd: () => void,
+		private statsService?: StatsService,
+		private matchRepository?: IMatchRepository
 	) {
 		this.match = match;
 		this.players = players;
@@ -76,9 +80,9 @@ export class GameService {
 
 		this.notifyGameStart(); // ゲーム開始を通知
 
-		this.gameLoop = setInterval(() => {
+		this.gameLoop = setInterval(async () => {
 			if (this.match.status === "in_progress") {
-				this.updateState(1000 / 60);
+				await this.updateState(1000 / 60);
 				this.notifyGameRender(); // ゲーム状態を通知
 			} else {
 				this.stopGame();
@@ -93,7 +97,7 @@ export class GameService {
 		}
 	}
 
-	public handleDisconnect(disconnectingUserId: number): void {
+	public async handleDisconnect(disconnectingUserId: number): Promise<void> {
 		console.log(
 			`[GameService] handleDisconnect: disconnectingUserId=${disconnectingUserId}, match.status=${this.match.status}`
 		);
@@ -101,9 +105,7 @@ export class GameService {
 		const remainingPlayer = this.players.find((p) => p.user_id !== disconnectingUserId);
 		console.log(`[GameService] handleDisconnect: remainingPlayer=${remainingPlayer?.user_id}`);
 		if (remainingPlayer) {
-			this.match.finish(remainingPlayer);
-			this.notifyEndGame("disconnect");
-			this.onGameEnd();
+			await this.finishGame(remainingPlayer, "disconnect");
 		}
 		this.stopGame();
 	}
@@ -128,7 +130,7 @@ export class GameService {
 		}
 	}
 
-	public handleSurrender(surrenderingUserId: number): void {
+	public async handleSurrender(surrenderingUserId: number): Promise<void> {
 		console.log(
 			`[GameService] handleSurrender: surrenderingUserId=${surrenderingUserId}, match.status=${this.match.status}`
 		);
@@ -137,9 +139,7 @@ export class GameService {
 		const winner = this.players.find((p) => p.user_id !== surrenderingUserId);
 		console.log(`[GameService] handleSurrender: winner=${winner?.user_id}`);
 		if (winner) {
-			this.match.finish(winner);
-			this.notifyEndGame("surrender");
-			this.onGameEnd();
+			await this.finishGame(winner, "surrender");
 		}
 		this.stopGame();
 	}
@@ -202,7 +202,7 @@ export class GameService {
 		);
 	}
 
-	public updateState(deltaTime: number): void {
+	public async updateState(deltaTime: number): Promise<void> {
 		const dt = deltaTime / (1000 / 60);
 
 		// デバッグ: 現在のボール位置とパドル位置を毎秒1回ログ出力
@@ -324,7 +324,7 @@ export class GameService {
 			console.log(
 				`[GameService] Player 1 scored! Score: ${this.player1Score}-${this.player2Score}`
 			);
-			this.checkForWinner();
+			await this.checkForWinner();
 			if (this.match.status !== "finished") {
 				this.resetBall();
 			}
@@ -337,7 +337,7 @@ export class GameService {
 			console.log(
 				`[GameService] Player 2 scored! Score: ${this.player1Score}-${this.player2Score}`
 			);
-			this.checkForWinner();
+			await this.checkForWinner();
 			if (this.match.status !== "finished") {
 				this.resetBall();
 			}
@@ -345,21 +345,17 @@ export class GameService {
 		}
 	}
 
-	private checkForWinner(): void {
+	private async checkForWinner(): Promise<void> {
 		if (this.player1Score >= GameService.WINNING_SCORE) {
 			console.log(
 				`[GameService] Player 1 wins! Final Score: ${this.player1Score}-${this.player2Score}`
 			);
-			this.match.finish(this.players[0]);
-			this.notifyEndGame();
-			this.onGameEnd();
+			await this.finishGame(this.players[0], "score");
 		} else if (this.player2Score >= GameService.WINNING_SCORE) {
 			console.log(
 				`[GameService] Player 2 wins! Final Score: ${this.player1Score}-${this.player2Score}`
 			);
-			this.match.finish(this.players[1]);
-			this.notifyEndGame();
-			this.onGameEnd();
+			await this.finishGame(this.players[1], "score");
 		}
 	}
 
@@ -452,5 +448,77 @@ export class GameService {
 				},
 			],
 		};
+	}
+
+	private async finishGame(winner: User, reason: "score" | "surrender" | "disconnect"): Promise<void> {
+		console.log(`[GameService] Game finishing - Winner: ${winner.name}, Reason: ${reason}`);
+		
+		// マッチを終了状態にする
+		this.match.finish(winner);
+		
+		// Matchをデータベースに保存
+		if (this.matchRepository) {
+			try {
+				console.log(`[GameService] Attempting to update match - ID: ${this.match.match_id}, Winner: ${this.match.winner_id}, Status: ${this.match.status}`);
+				
+				// match_id が 0 の場合は新規作成として扱う
+				if (this.match.match_id === 0) {
+					console.log(`[GameService] Match ID is 0, creating new match instead of updating`);
+					// 現状では update のみ実装されているため、ログを出力してスキップ
+					console.warn(`[GameService] ⚠️ Cannot save match with ID 0 - need proper match creation flow`);
+				} else {
+					await this.matchRepository.update(this.match);
+					console.log(`[GameService] ✅ Match ${this.match.match_id} updated in database`);
+				}
+			} catch (error) {
+				console.error(`[GameService] ❌ Failed to update match in database:`, error);
+			}
+		} else {
+			console.warn(`[GameService] ⚠️ MatchRepository not available, match not saved to database`);
+		}
+		
+		// 統計情報を更新
+		await this.recordGameResult();
+		
+		// 終了通知
+		this.notifyEndGame(reason);
+		
+		// ゲーム終了コールバック
+		this.onGameEnd();
+	}
+
+	private async recordGameResult(): Promise<void> {
+		console.log(`[GameService] recordGameResult called - statsService: ${!!this.statsService}, winner_id: ${this.match.winner_id}`);
+		
+		if (!this.statsService) {
+			console.error("[GameService] StatsService not available!");
+			return;
+		}
+		
+		if (!this.match.winner_id) {
+			console.error("[GameService] No winner_id set!");
+			return;
+		}
+
+		const winner = this.players.find(p => p.user_id === this.match.winner_id);
+		const loser = this.players.find(p => p.user_id !== this.match.winner_id);
+
+		console.log(`[GameService] Players - Winner: ${winner?.name} (${winner?.user_id}), Loser: ${loser?.name} (${loser?.user_id})`);
+
+		if (!winner || !loser) {
+			console.error("[GameService] Winner or loser not found!");
+			return;
+		}
+
+		try {
+			// StatsServiceを使用してゲーム統計を更新
+			const room = { game_type: "duel" }; // 仮のroomオブジェクト
+			console.log(`[GameService] Calling updateUsersStats for match ${this.match.match_id}`);
+			await this.statsService.updateUsersStats(this.match, room as any);
+			
+			console.log(`[GameService] ✅ Game stats updated successfully: ${winner.name} beat ${loser.name}`);
+		} catch (error) {
+			console.error("[GameService] ❌ Failed to update game stats:", error);
+		}
 	}
 }

@@ -61,7 +61,7 @@ export class SqliteUserGameStatsRepository implements IUserGameStatsRepository {
                 current_rating = ?,
                 highest_rating = ?,
                 total_wins = ?,
-                total_loses = ?,
+                total_losses = ?,
                 last_played_at = ?,
                 updated_at = ?
             WHERE

@@ -8,8 +8,10 @@ import { User } from "../../../domain/entities/User";
 
 import { IRoomRepository } from "../../../domain/repositories/IRoomRepository";
 import { IGameSettingsRepository } from "../../../domain/repositories/IGameSettingsRepository";
+import { IMatchRepository } from "../../../domain/repositories/IMatchRepository";
 import { Room } from "../../../domain/entities/Room";
 import { RoomStatusData } from "@pong/shared/types/room";
+import { StatsService } from "../../../domain/services/StatsService";
 
 export class GameManager {
 	private activeGames: Map<number, GameService> = new Map();
@@ -18,7 +20,9 @@ export class GameManager {
 		private readonly userRepository: IUserRepository,
 		private readonly wsService: WsService,
 		private readonly roomRepository: IRoomRepository,
-		private readonly gameSettingsRepository: IGameSettingsRepository
+		private readonly gameSettingsRepository: IGameSettingsRepository,
+		private readonly statsService?: StatsService,
+		private readonly matchRepository?: IMatchRepository
 	) {}
 
 	public async startNewGame(match: Match, gameSetting: GameSetting): Promise<void> {
@@ -37,8 +41,14 @@ export class GameManager {
 			return;
 		}
 
-		const gameService = new GameService(match, validPlayers, gameSetting, this.wsService, () =>
-			this.onGameFinished(match.room_id)
+		const gameService = new GameService(
+			match, 
+			validPlayers, 
+			gameSetting, 
+			this.wsService, 
+			() => this.onGameFinished(match.room_id),
+			this.statsService,
+			this.matchRepository
 		);
 
 		this.activeGames.set(match.room_id, gameService);
@@ -59,17 +69,17 @@ export class GameManager {
 		}
 	}
 
-	public handleSurrender(roomId: number, userId: number): void {
+	public async handleSurrender(roomId: number, userId: number): Promise<void> {
 		const game = this.activeGames.get(roomId);
 		if (game) {
-			game.handleSurrender(userId);
+			await game.handleSurrender(userId);
 		}
 	}
 
-	public handleDisconnect(roomId: number, userId: number): void {
+	public async handleDisconnect(roomId: number, userId: number): Promise<void> {
 		const game = this.activeGames.get(roomId);
 		if (game) {
-			game.handleDisconnect(userId);
+			await game.handleDisconnect(userId);
 		}
 	}
 

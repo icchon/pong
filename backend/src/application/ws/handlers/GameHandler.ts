@@ -97,7 +97,7 @@ export class GameHandler implements MessageHandler {
 					`[GameHandler] Found actual room_id ${room.room_id} for surrender from matchingId ${roomId}`
 				);
 				// ゲームマネージャーに降参を通知
-				this.gameManager.handleSurrender(room.room_id, userId);
+				await this.gameManager.handleSurrender(room.room_id, userId);
 				break;
 			}
 			default:

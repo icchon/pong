@@ -68,8 +68,7 @@ CREATE TABLE IF NOT EXISTS "rating_history" (
     "rating" INTEGER NOT NULL,
     "match_id" INTEGER NOT NULL,
     "created_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    FOREIGN KEY("user_id") REFERENCES "users"("user_id") ON DELETE CASCADE,
-    FOREIGN KEY("match_id") REFERENCES "matches"("id")
+    FOREIGN KEY("user_id") REFERENCES "users"("user_id") ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS "user_app_settings" (

@@ -2,6 +2,7 @@ import { Room } from "../../../domain/entities/Room";
 import { User } from "../../../domain/entities/User";
 import { IRoomRepository } from "../../../domain/repositories/IRoomRepository";
 import { IGameSettingsRepository } from "../../../domain/repositories/IGameSettingsRepository";
+import { IMatchRepository } from "../../../domain/repositories/IMatchRepository";
 import { JoinRoom } from "../../usecases/user/JoinRoom";
 import { IUnitOfWork } from "../../IUnitOfWork";
 import { ok, err, Result } from "neverthrow";
@@ -25,7 +26,8 @@ export class RoomService {
 		private roomRepository: IRoomRepository,
 		private gameSettingsRepository: IGameSettingsRepository,
 		private wsService: WsService,
-		private gameManager: GameManager
+		private gameManager: GameManager,
+		private matchRepository: IMatchRepository
 	) {
 		this.joinRoom = new JoinRoom(this.roomRepository);
 	}
@@ -432,33 +434,33 @@ export class RoomService {
 		const allReady = updatedRoom.participants.every((p) => p.is_ready);
 		if (allReady && updatedRoom.participants.length === updatedRoom.max_participants) {
 			// All players are ready, trigger game start
-			// Create match from room
+			// Create match in database first to get proper match_id
 			const participantIds = updatedRoom.participants.map((p) => p.user_id);
-			const match = new Match(
-				0, // match_id will be set when saved to DB
-				updatedRoom.room_id,
-				"waiting",
-				null,
-				new Date(),
-				new Date(),
-				null,
-				participantIds
-			);
-
-			// ゲーム設定をDBから取得
-			const gameSettingsData = await this.gameSettingsRepository.findByRoomId(
-				updatedRoom.room_id
-			);
-			const ballSpeed = gameSettingsData?.ball_speed || 10; // デフォルト値として10を使用
-			console.log(
-				`[RoomService] Room ${updatedRoom.room_id}: DB ball_speed = ${gameSettingsData?.ball_speed}, final ballSpeed = ${ballSpeed}`
-			);
-			const gameSetting = new GameSetting(updatedRoom.room_id, ballSpeed);
-
+			
 			try {
+				console.log(`[RoomService] Creating match for room ${updatedRoom.room_id} with participants: ${participantIds}`);
+				
+				// Create match in database and get proper match_id
+				const match = await this.matchRepository.create(
+					updatedRoom.room_id,
+					[participantIds[0], participantIds[1] || null] as [number, number | null]
+				);
+				
+				console.log(`[RoomService] ✅ Match created with ID: ${match.match_id}`);
+
+				// ゲーム設定をDBから取得
+				const gameSettingsData = await this.gameSettingsRepository.findByRoomId(
+					updatedRoom.room_id
+				);
+				const ballSpeed = gameSettingsData?.ball_speed || 10; // デフォルト値として10を使用
+				console.log(
+					`[RoomService] Room ${updatedRoom.room_id}: DB ball_speed = ${gameSettingsData?.ball_speed}, final ballSpeed = ${ballSpeed}`
+				);
+				const gameSetting = new GameSetting(updatedRoom.room_id, ballSpeed);
+
 				await this.gameManager.startNewGame(match, gameSetting);
 			} catch (error) {
-				// Game start failed, but continue
+				console.error(`[RoomService] ❌ Failed to create match or start game:`, error);
 			}
 		}
 

@@ -109,7 +109,8 @@ export class UserController {
 			return this.errorHandler.handle(matchHistory.error, rep);
 		}
 
-		return rep.status(200).send(matchHistory);
+		console.log(`[UserController] Match history response:`, JSON.stringify(matchHistory.value, null, 2));
+		return rep.status(200).send(matchHistory.value);
 	}
 
 	private validateUserId(userId: number | undefined): Result<void, Error> {

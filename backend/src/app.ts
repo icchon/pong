@@ -25,6 +25,7 @@ import { StartMfaSetup } from "./application/usecases/auth/StartMfaSetup";
 import { VerifyMfaSetup } from "./application/usecases/auth/VerifyMfaSetup";
 import { VerifyMfaAndIssueToken } from "./application/usecases/auth/VerifyMfaAndIssueToken";
 import { OtplibTotpService } from "./infrastructure/security/OtplibTotpService";
+import { StatsService } from "./domain/services/StatsService";
 import { RoomHandler } from "./application/ws/handlers/RoomHandler";
 import { GameHandler } from "./application/ws/handlers/GameHandler";
 import { GameManager } from "./application/services/game/GameManager";
@@ -75,18 +76,27 @@ async function main() {
 		},
 		undefined
 	);
+	// インフラストラクチャサービス
+	const totpService = new OtplibTotpService();
+
+	// ドメインサービスのインスタンス化
+	const statsService = new StatsService(userGameStatsRepository, ratingHistoryRepository);
+
 	const gameManager = new GameManager(
 		userRepository,
 		wsService,
 		roomRepository,
-		gameSettingsRepository
+		gameSettingsRepository,
+		statsService,
+		matchRepository
 	);
 	const roomService = new RoomService(
 		uow,
 		roomRepository,
 		gameSettingsRepository,
 		wsService,
-		gameManager
+		gameManager,
+		matchRepository
 	);
 	const gameStartService = new GameStartService(
 		uow,
@@ -96,9 +106,6 @@ async function main() {
 		gameSettingsRepository
 	);
 	const mfaSetupService = new MfaSetupService(mfaRepository);
-
-	// インフラストラクチャサービス
-	const totpService = new OtplibTotpService();
 
 	// ユースケースのインスタンス化
 	const findOrCreateUser = new FindOrCreateUser(userRepository);
