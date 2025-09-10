@@ -18,7 +18,11 @@ const RightSidebar = () => {
 	return (
 		<div className="right-sidebar">
 			<h2>Right Sidebar</h2>
-			{auth?.user ? <UserProfile name={auth.user.name} userId={auth.user.user_id} /> : <p>Please log in</p>}
+			{auth?.user ? (
+				<UserProfile name={auth.user.name} userId={auth.user.user_id} />
+			) : (
+				<p>Please log in</p>
+			)}
 			{auth?.user ? <FriendList friends={[]} /> : <p>Please log in to see your friends</p>}
 		</div>
 	);

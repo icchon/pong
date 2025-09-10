@@ -42,10 +42,10 @@ export class GameManager {
 		}
 
 		const gameService = new GameService(
-			match, 
-			validPlayers, 
-			gameSetting, 
-			this.wsService, 
+			match,
+			validPlayers,
+			gameSetting,
+			this.wsService,
 			() => this.onGameFinished(match.room_id),
 			this.statsService,
 			this.matchRepository

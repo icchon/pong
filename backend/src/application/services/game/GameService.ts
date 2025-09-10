@@ -450,60 +450,77 @@ export class GameService {
 		};
 	}
 
-	private async finishGame(winner: User, reason: "score" | "surrender" | "disconnect"): Promise<void> {
+	private async finishGame(
+		winner: User,
+		reason: "score" | "surrender" | "disconnect"
+	): Promise<void> {
 		console.log(`[GameService] Game finishing - Winner: ${winner.name}, Reason: ${reason}`);
-		
+
 		// マッチを終了状態にする
 		this.match.finish(winner);
-		
+
 		// Matchをデータベースに保存
 		if (this.matchRepository) {
 			try {
-				console.log(`[GameService] Attempting to update match - ID: ${this.match.match_id}, Winner: ${this.match.winner_id}, Status: ${this.match.status}`);
-				
+				console.log(
+					`[GameService] Attempting to update match - ID: ${this.match.match_id}, Winner: ${this.match.winner_id}, Status: ${this.match.status}`
+				);
+
 				// match_id が 0 の場合は新規作成として扱う
 				if (this.match.match_id === 0) {
-					console.log(`[GameService] Match ID is 0, creating new match instead of updating`);
+					console.log(
+						`[GameService] Match ID is 0, creating new match instead of updating`
+					);
 					// 現状では update のみ実装されているため、ログを出力してスキップ
-					console.warn(`[GameService] ⚠️ Cannot save match with ID 0 - need proper match creation flow`);
+					console.warn(
+						`[GameService] ⚠️ Cannot save match with ID 0 - need proper match creation flow`
+					);
 				} else {
 					await this.matchRepository.update(this.match);
-					console.log(`[GameService] ✅ Match ${this.match.match_id} updated in database`);
+					console.log(
+						`[GameService] ✅ Match ${this.match.match_id} updated in database`
+					);
 				}
 			} catch (error) {
 				console.error(`[GameService] ❌ Failed to update match in database:`, error);
 			}
 		} else {
-			console.warn(`[GameService] ⚠️ MatchRepository not available, match not saved to database`);
+			console.warn(
+				`[GameService] ⚠️ MatchRepository not available, match not saved to database`
+			);
 		}
-		
+
 		// 統計情報を更新
 		await this.recordGameResult();
-		
+
 		// 終了通知
 		this.notifyEndGame(reason);
-		
+
 		// ゲーム終了コールバック
 		this.onGameEnd();
 	}
 
 	private async recordGameResult(): Promise<void> {
-		console.log(`[GameService] recordGameResult called - statsService: ${!!this.statsService}, winner_id: ${this.match.winner_id}`);
-		
+		console.log(
+			`[GameService] recordGameResult called - statsService: ${!!this.statsService}, winner_id: ${this.match.winner_id}`
+		);
+
 		if (!this.statsService) {
 			console.error("[GameService] StatsService not available!");
 			return;
 		}
-		
+
 		if (!this.match.winner_id) {
 			console.error("[GameService] No winner_id set!");
 			return;
 		}
 
-		const winner = this.players.find(p => p.user_id === this.match.winner_id);
-		const loser = this.players.find(p => p.user_id !== this.match.winner_id);
+		const winner = this.players.find((p) => p.user_id === this.match.winner_id);
+		const loser = this.players.find((p) => p.user_id !== this.match.winner_id);
 
-		console.log(`[GameService] Players - Winner: ${winner?.name} (${winner?.user_id}), Loser: ${loser?.name} (${loser?.user_id})`);
+		console.log(
+			`[GameService] Players - Winner: ${winner?.name} (${winner?.user_id}), Loser: ${loser?.name} (${loser?.user_id})`
+		);
 
 		if (!winner || !loser) {
 			console.error("[GameService] Winner or loser not found!");
@@ -515,8 +532,10 @@ export class GameService {
 			const room = { game_type: "duel" }; // 仮のroomオブジェクト
 			console.log(`[GameService] Calling updateUsersStats for match ${this.match.match_id}`);
 			await this.statsService.updateUsersStats(this.match, room as any);
-			
-			console.log(`[GameService] ✅ Game stats updated successfully: ${winner.name} beat ${loser.name}`);
+
+			console.log(
+				`[GameService] ✅ Game stats updated successfully: ${winner.name} beat ${loser.name}`
+			);
 		} catch (error) {
 			console.error("[GameService] ❌ Failed to update game stats:", error);
 		}

@@ -1,11 +1,13 @@
 import { RoomService } from "../RoomService";
 import { IRoomRepository } from "../../../../domain/repositories/IRoomRepository";
 import { IGameSettingsRepository } from "../../../../domain/repositories/IGameSettingsRepository";
+import { IMatchRepository } from "../../../../domain/repositories/IMatchRepository";
 import { IUnitOfWork } from "../../../IUnitOfWork";
 import { WsService } from "../../../ws/wsService";
 import { GameManager } from "../GameManager";
 import { Room } from "../../../../domain/entities/Room";
 import { User } from "../../../../domain/entities/User";
+import { Match } from "../../../../domain/entities/Match";
 import { ok, err } from "neverthrow";
 
 describe("RoomService", () => {
@@ -13,6 +15,7 @@ describe("RoomService", () => {
 	let mockUow: jest.Mocked<IUnitOfWork>;
 	let mockRoomRepository: jest.Mocked<IRoomRepository>;
 	let mockGameSettingsRepository: jest.Mocked<IGameSettingsRepository>;
+	let mockMatchRepository: jest.Mocked<IMatchRepository>;
 	let mockWsService: jest.Mocked<WsService>;
 	let mockGameManager: jest.Mocked<GameManager>;
 
@@ -37,6 +40,25 @@ describe("RoomService", () => {
 			update: jest.fn().mockResolvedValue(true),
 			create: jest.fn().mockResolvedValue(true),
 		} as any;
+		mockMatchRepository = {
+			create: jest.fn().mockResolvedValue(
+				new Match(
+					1, // match_id
+					1, // room_id
+					"waiting", // status
+					null, // winner_id
+					new Date(), // created_at
+					new Date(), // updated_at
+					null, // finished_at
+					[1, 2], // participant_ids
+					0, // player1_score
+					0 // player2_score
+				)
+			),
+			update: jest.fn().mockResolvedValue(true),
+			findById: jest.fn(),
+			paginate: jest.fn(),
+		} as any;
 		mockWsService = {
 			isUserConnected: jest.fn().mockReturnValue(false),
 			sendMessageToUser: jest.fn().mockReturnValue(true), // WebSocket接続が成功することをシミュレート
@@ -55,7 +77,8 @@ describe("RoomService", () => {
 			mockRoomRepository,
 			mockGameSettingsRepository,
 			mockWsService,
-			mockGameManager
+			mockGameManager,
+			mockMatchRepository
 		);
 	});
 

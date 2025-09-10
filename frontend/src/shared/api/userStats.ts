@@ -1,4 +1,4 @@
-import { useContext, useState, useEffect } from "react";
+import { useContext, useState, useEffect, useCallback } from "react";
 import { AuthContext } from "../../app";
 
 export interface RatingDataPoint {
@@ -48,7 +48,7 @@ export const useUserStats = (userId?: number) => {
 
 	const targetUserId = userId || user?.user_id;
 
-	const fetchStats = async () => {
+	const fetchStats = useCallback(async () => {
 		if (!targetUserId || !authFetch) return;
 
 		setLoading(true);
@@ -57,7 +57,7 @@ export const useUserStats = (userId?: number) => {
 		try {
 			const url = `/api/users/${targetUserId}/stats?game_type=duel`;
 			console.log(`[useUserStats] Fetching: ${url}`);
-			
+
 			const response = await authFetch(url);
 			if (!response.ok) {
 				throw new Error(`Failed to fetch user stats: ${response.status}`);
@@ -70,11 +70,11 @@ export const useUserStats = (userId?: number) => {
 		} finally {
 			setLoading(false);
 		}
-	};
+	}, [targetUserId, authFetch]);
 
 	useEffect(() => {
 		fetchStats();
-	}, [targetUserId]);
+	}, [fetchStats]);
 
 	return { stats, loading, error, refetch: fetchStats };
 };
@@ -87,7 +87,7 @@ export const useUserMatchHistory = (userId?: number, gameType = "duel", page = 1
 
 	const targetUserId = userId || user?.user_id;
 
-	const fetchMatchHistory = async () => {
+	const fetchMatchHistory = useCallback(async () => {
 		if (!targetUserId || !authFetch) return;
 
 		setLoading(true);
@@ -96,7 +96,7 @@ export const useUserMatchHistory = (userId?: number, gameType = "duel", page = 1
 		try {
 			const url = `/api/users/${targetUserId}/matches?game_type=${gameType}&page=${page}&limit=${limit}`;
 			console.log(`[useUserMatchHistory] Fetching: ${url}`);
-			
+
 			const response = await authFetch(url);
 			if (!response.ok) {
 				throw new Error(`Failed to fetch match history: ${response.status}`);
@@ -109,12 +109,11 @@ export const useUserMatchHistory = (userId?: number, gameType = "duel", page = 1
 		} finally {
 			setLoading(false);
 		}
-	};
+	}, [targetUserId, authFetch, gameType, page, limit]);
 
 	useEffect(() => {
 		fetchMatchHistory();
-	}, [targetUserId, gameType, page, limit]);
+	}, [fetchMatchHistory]);
 
 	return { matchHistory, loading, error, refetch: fetchMatchHistory };
 };
-

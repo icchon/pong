@@ -118,9 +118,11 @@ export class SqliteMatchRepository implements IMatchRepository {
 				winner_id: match.winner_id,
 				participant_ids: match.participant_ids,
 				player1_score: match.player1_score,
-				player2_score: match.player2_score
+				player2_score: match.player2_score,
 			});
-			throw new Error(`Failed to update match: ${error instanceof Error ? error.message : String(error)}`);
+			throw new Error(
+				`Failed to update match: ${error instanceof Error ? error.message : String(error)}`
+			);
 		}
 		return true;
 	}

@@ -436,16 +436,18 @@ export class RoomService {
 			// All players are ready, trigger game start
 			// Create match in database first to get proper match_id
 			const participantIds = updatedRoom.participants.map((p) => p.user_id);
-			
+
 			try {
-				console.log(`[RoomService] Creating match for room ${updatedRoom.room_id} with participants: ${participantIds}`);
-				
-				// Create match in database and get proper match_id
-				const match = await this.matchRepository.create(
-					updatedRoom.room_id,
-					[participantIds[0], participantIds[1] || null] as [number, number | null]
+				console.log(
+					`[RoomService] Creating match for room ${updatedRoom.room_id} with participants: ${participantIds}`
 				);
-				
+
+				// Create match in database and get proper match_id
+				const match = await this.matchRepository.create(updatedRoom.room_id, [
+					participantIds[0],
+					participantIds[1] || null,
+				] as [number, number | null]);
+
 				console.log(`[RoomService] ✅ Match created with ID: ${match.match_id}`);
 
 				// ゲーム設定をDBから取得

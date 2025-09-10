@@ -12,8 +12,10 @@ export class StatsService {
 	) {}
 
 	public async updateUsersStats(match: Match, room: Room): Promise<void> {
-		console.log(`[StatsService] updateUsersStats called for match ${match.match_id}, game_type: ${room.game_type}`);
-		
+		console.log(
+			`[StatsService] updateUsersStats called for match ${match.match_id}, game_type: ${room.game_type}`
+		);
+
 		const winnerId: number = match.winner_id as number;
 		const loserId: number = match.participant_ids.find((id) => id !== winnerId) as number;
 
@@ -25,20 +27,26 @@ export class StatsService {
 			room.game_type
 		);
 
-		console.log(`[StatsService] Current stats - Winner: ${winnerStats.currentRating}, Loser: ${loserStats.currentRating}`);
+		console.log(
+			`[StatsService] Current stats - Winner: ${winnerStats.currentRating}, Loser: ${loserStats.currentRating}`
+		);
 
 		const { newWinnerRating, newLoserRating } = this.calculateEloRating({
 			winnerStats,
 			loserStats,
 		});
 
-		console.log(`[StatsService] New ratings - Winner: ${newWinnerRating}, Loser: ${newLoserRating}`);
+		console.log(
+			`[StatsService] New ratings - Winner: ${newWinnerRating}, Loser: ${newLoserRating}`
+		);
 
 		// entitieを更新
 		winnerStats.updateWins(newWinnerRating);
 		loserStats.updateLosses(newLoserRating);
 
-		console.log(`[StatsService] Updated entities - Winner wins: ${winnerStats.totalWins}, Loser losses: ${loserStats.totalLosses}`);
+		console.log(
+			`[StatsService] Updated entities - Winner wins: ${winnerStats.totalWins}, Loser losses: ${loserStats.totalLosses}`
+		);
 
 		// user_game_statsを更新
 		await this.userGameStatsRepository.update(winnerStats);
