@@ -1,6 +1,7 @@
-import { useState, useEffect, useContext, useMemo, useCallback, useRef } from "react";
+import { useState, useEffect, useContext, useMemo, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { AuthContext } from "../../app/index";
+import { useUser } from "../../app/model/UserContext";
 import { DuelLobby, DuelRender } from "../../features/duel-game/index";
 import { useWebSocket, useWebSocketMessage } from "../../shared/ws";
 import { Popup } from "../../shared/ui/Popup";
@@ -12,6 +13,7 @@ const Duel = () => {
 	const navigate = useNavigate();
 	const location = useLocation();
 	const auth = useContext(AuthContext);
+	const { user } = useUser();
 	const [renderingState, setRenderState] = useState<"lobby" | "playing">("lobby");
 	const [gameData, setGameData] = useState<GameRenderData | null>(null);
 	const [gameResult, setGameResult] = useState<{
@@ -67,16 +69,10 @@ const Duel = () => {
 	}, [roomId, accessToken]);
 
 	const { send, isConnected, connect, disconnect } = useWebSocket(wsUrl, {
-		autoConnect: true, // wsUrlが設定されれば自動接続
-		reconnect: true, // 切断時自動再接続を有効
-		reconnectInterval: 1000, // 1秒間隔で再接続を試行（無限再接続を防ぐ）
+		autoConnect: false, // 手動接続に変更
+		reconnect: false, // 意図的な切断後の自動再接続を無効化
+		reconnectInterval: 1000,
 	});
-
-	// connectをrefに保存して安定した参照を保持
-	const connectRef = useRef(connect);
-	useEffect(() => {
-		connectRef.current = connect;
-	}, [connect]);
 
 	// 認証初期化完了後に認証状態をチェック
 	useEffect(() => {
@@ -184,7 +180,7 @@ const Duel = () => {
 	// WebSocket接続状態の監視（サーバーが自動で状態を送信）
 	useEffect(() => {
 		// 接続状態の変更を監視（必要に応じてログ出力可能）
-	}, [isConnected, roomId, auth?.user?.user_id]);
+	}, [isConnected, roomId, user?.user_id]);
 
 	// WebSocketで受け取ったメッセージタイプに応じてレンダリング状態を更新
 	const duelRendering = () => {
@@ -197,6 +193,8 @@ const Duel = () => {
 						isRandom={isRandom}
 						send={send}
 						disconnect={disconnect}
+						connect={connect}
+						isConnected={isConnected}
 					/>
 				);
 			case "playing":
@@ -205,7 +203,7 @@ const Duel = () => {
 						gameData={gameData}
 						send={send}
 						isConnected={isConnected}
-						currentUserId={auth?.user?.user_id}
+						currentUserId={user?.user_id}
 						disconnect={disconnect}
 					/>
 				);

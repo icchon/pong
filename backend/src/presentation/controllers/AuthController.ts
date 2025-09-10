@@ -1,12 +1,9 @@
 import { FastifyRequest, FastifyReply } from "fastify";
 import { ISessionRepository } from "../../domain/repositories/ISessionRepository";
-import { IUserRepository } from "../../domain/repositories/IUserRepository";
 
 export class AuthController {
-	constructor(
-		private sessionRepository: ISessionRepository,
-		private userRepository: IUserRepository
-	) {}
+	constructor(private sessionRepository: ISessionRepository) {}
+	// APIリクエスト後の認証回りの確認のためのテスト実装
 	// GET /api/auth/me JWTペイロードからuserIdを返すだけ
 	async getMe(req: FastifyRequest, rep: FastifyReply) {
 		const { userId } = req.user as { userId: number };
@@ -23,10 +20,9 @@ export class AuthController {
 			}
 
 			const session = await this.sessionRepository.findByRefreshToken(refreshToken);
-			if (!session || !session.user_id) {
+			if (!session) {
 				return rep.code(401).send({ error: "Invalid session" });
 			}
-
 			// 有効期限切れチェック
 			const now = new Date();
 			if (session.expiresAt <= now) {
@@ -34,16 +30,11 @@ export class AuthController {
 				return rep.code(401).send({ error: "Refresh token expired" });
 			}
 
-			const user = await this.userRepository.findById(session.user_id);
-			if (!user) {
-				return rep.code(401).send({ error: "User not found" });
-			}
-
 			const accessToken = req.server.jwt.sign(
 				{ userId: session.user_id },
 				{ expiresIn: "60m" }
 			);
-			return rep.send({ accessToken, user });
+			return rep.send({ accessToken });
 		} catch (error) {
 			rep.code(500).send({ error: "Refresh faild " });
 		}
@@ -52,18 +43,15 @@ export class AuthController {
 	// セッション削除＋クッキー消去
 	async handleLogout(req: FastifyRequest, rep: FastifyReply) {
 		try {
-			const refreshToken = req.cookies.refreshToken;
-			if (refreshToken) {
-				const session = await this.sessionRepository.findByRefreshToken(refreshToken);
-				if (session) {
-					// DBからセッションを削除
-					await this.sessionRepository.deleteSessionById(session.id);
-				}
+			const sessionId = req.cookies.sessionId;
+			if (sessionId) {
+				// DBからセッションを削除
+				await this.sessionRepository.deleteSessionById(sessionId);
 			}
 			rep.setCookie("refreshToken", "", {
 				httpOnly: true,
 				secure: true,
-				sameSite: "lax",
+				sameSite: "strict",
 				path: "/",
 				maxAge: 0,
 			})

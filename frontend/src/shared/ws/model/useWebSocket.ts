@@ -86,6 +86,7 @@ const registerMessageHandler = (conn: WebSocket) => {
 			const handler = moduleHandlers.get(type);
 			if (!handler) {
 				console.error(`Unhandled message type: ${type}`);
+				console.error(`Available handlers:`, Array.from(moduleHandlers.keys()));
 				return;
 			}
 

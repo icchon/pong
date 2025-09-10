@@ -1,4 +1,4 @@
-import { WsService } from "../wsService";
+import { WsService } from "../WsService";
 import { WebSocket } from "ws";
 
 describe("WsService", () => {

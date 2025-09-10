@@ -1,6 +1,7 @@
 import { useState, useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../app/index";
+import { useUser } from "../../app/model/UserContext";
 import { NicknamePopup } from "../../features/online-menu/ui/NicknamePopup";
 import { TournamentJoinPopup } from "../../features/join-tournament-game";
 import { DuelJoinPopup } from "../../features/join-duel-game";
@@ -8,6 +9,7 @@ import { MenuContainer } from "../../widgets/menu-container";
 
 const OnlineMain = () => {
 	const auth = useContext(AuthContext);
+	const { user } = useUser();
 	const navigate = useNavigate();
 
 	const [nicknamePopup, setNicknamePopup] = useState(false);
@@ -23,17 +25,18 @@ const OnlineMain = () => {
 
 	// ニックネームが設定されていない場合はポップアップを表示
 	useEffect(() => {
-		if (auth?.isAuthenticated && (!auth.user || auth.user.name === "")) {
+		if (auth?.isAuthenticated && (!user || user.name === "")) {
 			setNicknamePopup(true);
 		}
-	}, [auth?.isAuthenticated, auth?.user]);
+	}, [auth?.isAuthenticated, user]);
 
 	const handleSaveNickname = (nickname: string) => {
 		// TODO: ニックネームをバックエンドに保存する処理
 		console.log("Saving nickname:", nickname);
-		if (auth?.user) {
-			auth.user.name = nickname; // 仮でAuthContextのuserオブジェクトを更新
-		}
+		// TODO: UserContextでユーザー名更新処理を実装
+		// if (user) {
+		//     user.name = nickname; // UserContextで更新する必要がある
+		// }
 		setNicknamePopup(false);
 	};
 

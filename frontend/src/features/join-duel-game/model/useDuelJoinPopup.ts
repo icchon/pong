@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../../app/model/AuthContext";
+import { useUser } from "../../../app/model/UserContext";
 
 // APIから返されるゲームセッションの型（仮）
 type GameSession = {
@@ -29,7 +30,8 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const navigate = useNavigate();
-	const { user, authFetch, accessToken, isAuthenticated } = useContext(AuthContext);
+	const { authFetch, accessToken, isAuthenticated } = useContext(AuthContext);
+	const { user } = useUser();
 
 	console.log(
 		"useDuelJoinPopup rendered. isLoading:",
@@ -71,6 +73,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 					roomId: gameSession.roomId.toString(),
 					isRandom: (gameSession.isRandom || false).toString(),
 				});
+
 				navigate(`/duel?${params.toString()}`, { state: { gameSession, accessToken } });
 				onClose();
 			} catch (e) {
@@ -168,6 +171,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 			const gameSession = { roomId: resJson.roomMatchingId, isRandom: true };
 
 			console.log("[useDuelJoinPopup] API call successful, gameSession:", gameSession);
+
 			// URLパラメータも設定してページリロード時にも対応
 			const params = new URLSearchParams({
 				roomId: gameSession.roomId.toString(),

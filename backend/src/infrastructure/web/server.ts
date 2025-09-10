@@ -1,25 +1,16 @@
 import type { JWT } from "@fastify/jwt";
 import "fastify";
-import { WsController } from "../../application/ws/wsController";
-import { WsService } from "../../application/ws/wsService";
-import { GameManager } from "../../application/services/game/GameManager";
-import { RoomService } from "../../application/services/game/RoomService";
 
 declare module "fastify" {
 	interface FastifyInstance {
 		jwt: JWT;
 		authenticate: (request: any, reply: any) => Promise<void>;
-		wsController: WsController;
-		wsService: WsService;
-		gameManager: GameManager;
-		roomService: RoomService;
 	}
 }
 
 import fastify, { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import jwt from "@fastify/jwt";
 import websocket from "@fastify/websocket";
-
 import fastifyCookie from "@fastify/cookie";
 
 type RegisterRoutesCallback = (fastify: FastifyInstance) => void;
@@ -62,20 +53,9 @@ export function createServer(registerRoutes: RegisterRoutesCallback): FastifyIns
 			return;
 		}
 		try {
-			// Try to verify from Authorization header or cookie first
 			await request.jwtVerify();
 		} catch (err) {
-			// If not found in header/cookie, try from query parameter
-			const token = (request.query as { token?: string }).token;
-			if (token) {
-				try {
-					request.user = request.server.jwt.verify(token);
-					return;
-				} catch (queryErr) {
-					console.error("JWT verification from query failed:", queryErr);
-				}
-			}
-			// If still not authenticated, send 401
+			// fastify-jwtが自動で401を返す
 			reply.send(err);
 		}
 	});

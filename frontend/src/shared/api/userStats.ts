@@ -1,5 +1,6 @@
 import { useContext, useState, useEffect, useCallback } from "react";
 import { AuthContext } from "../../app";
+import { useUser } from "../../app/model/UserContext";
 
 export interface RatingDataPoint {
 	rating: number;
@@ -41,7 +42,8 @@ export interface MatchHistoryResponse {
 }
 
 export const useUserStats = (userId?: number) => {
-	const { authFetch, user } = useContext(AuthContext);
+	const { authFetch } = useContext(AuthContext);
+	const { user } = useUser();
 	const [stats, setStats] = useState<UserStatsResponse | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -80,7 +82,8 @@ export const useUserStats = (userId?: number) => {
 };
 
 export const useUserMatchHistory = (userId?: number, gameType = "duel", page = 1, limit = 5) => {
-	const { authFetch, user } = useContext(AuthContext);
+	const { authFetch } = useContext(AuthContext);
+	const { user } = useUser();
 	const [matchHistory, setMatchHistory] = useState<MatchHistoryResponse | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);

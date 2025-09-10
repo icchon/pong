@@ -12,7 +12,7 @@ import {
 	RoomInvalidStateError,
 	RoomFullError,
 } from "../../../domain/errors";
-import { WsService } from "../../ws/wsService";
+import { WsService } from "../../ws/WsService";
 import type { RoomStatusData, GameSettingsData } from "@pong/shared/types/room";
 import { GameManager } from "./GameManager";
 import { Match } from "../../../domain/entities/Match";

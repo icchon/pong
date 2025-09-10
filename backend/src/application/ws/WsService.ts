@@ -6,7 +6,7 @@ export class WsService {
 	private clients: Set<WebSocket> = new Set();
 	private userConnections: Map<User["user_id"], WebSocket> = new Map();
 
-	public addClient(client: WebSocket, userId?: User["user_id"]): void {
+	public addClient(client: WebSocket, userId: User["user_id"]): void {
 		// まず既存の接続をクリーンアップ
 		if (userId && this.userConnections.has(userId)) {
 			const oldSocket = this.userConnections.get(userId);

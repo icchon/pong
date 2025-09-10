@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { GameConfig } from "../../../shared/ui/GameConfig";
-import { AuthContext } from "../../../app/index";
+import { useUser } from "../../../app/model/UserContext";
 import { Title } from "../../../shared/ui/Title";
 import { Button } from "../../../shared/ui/Button";
 import { useWebSocket } from "../../../shared/ws";
@@ -11,7 +11,7 @@ interface TournamentLobbyProps {
 }
 
 export const TournamentLobby: React.FC<TournamentLobbyProps> = ({ setRenderState }) => {
-	const auth = React.useContext(AuthContext);
+	const { user } = useUser();
 	const navigate = useNavigate();
 	const { send } = useWebSocket();
 
@@ -21,10 +21,10 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({ setRenderState
 		// For now, assuming it's available in the URL state or context
 		// For demonstration, I'll use a placeholder roomId
 		const roomId = 1; // Placeholder, replace with actual roomId
-		if (auth?.user?.user_id && roomId) {
+		if (user?.user_id && roomId) {
 			send({
 				type: "game.ready",
-				data: { roomId: roomId, userId: auth.user.user_id },
+				data: { roomId: roomId, userId: user?.user_id },
 			});
 		}
 	};
@@ -34,7 +34,7 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({ setRenderState
 		const players = Array.from({ length: 8 }, (_, i) => {
 			// 最初のプレイヤーはログインユーザーのニックネーム、それ以外は空欄
 			const dummyUsers = ["いっちょん", "ゆった", "きたごうです", "oshuhei", "シュッ"];
-			const nickname = i === 0 ? auth?.user?.name : dummyUsers[i - 1] || "";
+			const nickname = i === 0 ? user?.name : dummyUsers[i - 1] || "";
 
 			return (
 				<div

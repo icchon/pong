@@ -1,6 +1,6 @@
-import { useState, useContext } from "react";
+import { useState } from "react";
 import { useWebSocketMessage } from "../../../shared/ws/model/useWebSocket";
-import { AuthContext } from "../../../app/index";
+import { useUser } from "../../../app/model/UserContext";
 import type { RoomStatusData, GameSettingsData } from "../../../../../shared/types/room";
 
 type Player = {
@@ -18,7 +18,7 @@ type UseDuelLobbyReturn = {
 };
 
 export const useDuelLobby = (): UseDuelLobbyReturn => {
-	const auth = useContext(AuthContext);
+	const { user } = useUser();
 	const [players, setPlayers] = useState<Player[]>([]);
 	const [ownerId, setOwnerId] = useState<string | undefined>();
 	const [isRandom, setIsRandom] = useState<boolean>(false);
@@ -47,14 +47,10 @@ export const useDuelLobby = (): UseDuelLobbyReturn => {
 	});
 
 	// 対戦相手を取得（自分以外のプレイヤー）
-	const opponent = players.find(
-		(player: Player) => player.id !== auth?.user?.user_id?.toString()
-	);
+	const opponent = players.find((player: Player) => player.id !== user?.user_id?.toString());
 
 	// 自分を取得
-	const currentUser = players.find(
-		(player: Player) => player.id === auth?.user?.user_id?.toString()
-	);
+	const currentUser = players.find((player: Player) => player.id === user?.user_id?.toString());
 
 	return {
 		opponent,

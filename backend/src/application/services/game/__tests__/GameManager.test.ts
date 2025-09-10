@@ -2,7 +2,7 @@ import { GameManager } from "../GameManager";
 import { IUserRepository } from "../../../../domain/repositories/IUserRepository";
 import { IRoomRepository } from "../../../../domain/repositories/IRoomRepository";
 import { IGameSettingsRepository } from "../../../../domain/repositories/IGameSettingsRepository";
-import { WsService } from "../../../ws/wsService";
+import { WsService } from "../../../ws/WsService";
 import { Room } from "../../../../domain/entities/Room";
 import { User } from "../../../../domain/entities/User"; // Import User
 

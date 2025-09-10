@@ -3,7 +3,7 @@ import { GameService, PlayerInput } from "./GameService";
 
 import { IUserRepository } from "../../../domain/repositories/IUserRepository";
 import { GameSetting } from "../../../domain/game/GameSetting";
-import { WsService } from "../../ws/wsService";
+import { WsService } from "../../ws/WsService";
 import { User } from "../../../domain/entities/User";
 
 import { IRoomRepository } from "../../../domain/repositories/IRoomRepository";

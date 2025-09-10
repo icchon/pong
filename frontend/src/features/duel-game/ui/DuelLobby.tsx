@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { GameConfig } from "../../../shared/ui/GameConfig";
-import { AuthContext } from "../../../app/index";
+import { useUser } from "../../../app/model/UserContext";
 import { Title } from "../../../shared/ui/Title";
 import { useDuelLobby } from "../model/useDuelLobby";
 import { Button } from "../../../shared/ui/Button";
@@ -14,6 +14,8 @@ interface DuelLobbyProps {
 	isRandom?: boolean;
 	send: (message: ClientMessage) => boolean;
 	disconnect: () => void;
+	connect: () => void;
+	isConnected: boolean;
 }
 
 export const DuelLobby: React.FC<DuelLobbyProps> = ({
@@ -22,18 +24,28 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({
 	isRandom,
 	send,
 	disconnect,
+	connect,
+	isConnected,
 }) => {
-	const auth = React.useContext(AuthContext);
+	const { user } = useUser();
 	const navigate = useNavigate();
 
-	// WebSocketロジックをカスタムフックに委譲
+	// WebSocketロジックをカスタムフックに委譲（ハンドラー登録）
 	const { opponent, currentUser, ownerId, isRandom: roomIsRandom, gameSettings } = useDuelLobby();
-	// WebSocket接続は親コンポーネント（Duel Page）で管理されるため削除
+
+	// ハンドラー登録完了後に接続
+	React.useEffect(() => {
+		if (roomId && !isConnected) {
+			console.log("[DuelLobby] Connecting to room");
+			// 次のレンダリングサイクルで接続（ハンドラー登録後）
+			setTimeout(() => connect(), 0);
+		}
+	}, []);
 
 	const handleReadyClick = () => {
 		console.log("Ready button clicked");
-		console.log("DEBUG: userId =", auth?.user?.user_id, ", roomId =", roomId);
-		if (auth?.user?.user_id && roomId) {
+		console.log("DEBUG: userId =", user?.user_id, ", roomId =", roomId);
+		if (user?.user_id && roomId) {
 			const sent = send({
 				type: "game.ready",
 				data: {},
@@ -41,18 +53,20 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({
 			console.log("DEBUG: Message sent status:", sent);
 		} else {
 			console.warn("Cannot send ready message: userId or roomId is missing.");
-			console.warn("DEBUG: Missing values - userId:", auth?.user?.user_id, "roomId:", roomId);
+			console.warn("DEBUG: Missing values - userId:", user?.user_id, "roomId:", roomId);
 		}
 	};
 
 	const handleLeaveRoom = () => {
 		console.log("[DuelLobby] Leave room button clicked");
-		// Send explicit leave message before disconnecting
-		send({
-			type: "room.leave",
-			data: { reason: "navigation" },
-		});
-		// Disconnect WebSocket
+		// Send explicit leave message if connected
+		if (isConnected) {
+			send({
+				type: "room.leave",
+				data: { reason: "navigation" },
+			});
+		}
+		// Disconnect WebSocket explicitly
 		disconnect();
 		// Navigate to home
 		navigate("/home");
@@ -66,14 +80,14 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({
 	// プレイヤーリストを表示する関数
 	const playerList = () => {
 		const players = [];
-		if (auth?.user && currentUser) {
+		if (user && currentUser) {
 			const readyStatus = currentUser.ready ? "Ready" : "Waiting";
 			players.push(
 				<div
 					className="player-item bg-[var(--background)] border border-[var(--primary)] m-2 p-3 rounded"
 					key="player1"
 				>
-					<NameDisplay name={auth.user.name} />
+					<NameDisplay name={user?.name || "Unknown"} />
 					<div className="text-sm mt-1 text-[var(--secondary)]">{readyStatus}</div>
 				</div>
 			);
@@ -128,7 +142,7 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({
 					{!(roomIsRandom || isRandom) && (
 						<GameConfig
 							currentSettings={gameSettings}
-							isOwner={ownerId === auth?.user?.user_id?.toString()}
+							isOwner={ownerId === user?.user_id?.toString()}
 							isRandom={roomIsRandom || isRandom}
 							onSettingsChange={handleSettingsChange}
 						/>

@@ -1,10 +1,11 @@
 import type { AuthContextType, Session, User } from "./types";
-import { createContext, useState, useEffect, useMemo, useCallback } from "react";
+import { createContext, useState, useEffect, useMemo, useCallback, useContext } from "react";
 import type { ReactNode } from "react";
 
 // アプリ全体で誰がどんな認証状態か一元管理＆セッション管理をする
 export const AuthContext = createContext<AuthContextType>({
 	isAuthenticated: false,
+	// AuthContextでuserを管理したくないので参照しない
 	user: null,
 	accessToken: null,
 	isInitialized: false,
@@ -151,3 +152,7 @@ export function APIAuthProvider({ children }: Props) {
 
 	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+
+export const useAuth = () => {
+	return useContext(AuthContext);
+};

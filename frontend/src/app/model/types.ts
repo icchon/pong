@@ -6,6 +6,7 @@ export type Friend = User;
 
 export type Session = {
 	accessToken: string;
+	// Sessionでuserを管理したくないので参照しない
 	user: User;
 };
 

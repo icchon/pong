@@ -1,10 +1,10 @@
 import { WebSocket, RawData } from "ws";
+import { GameManager } from "../services/game/GameManager";
+import { RoomService } from "../services/game/RoomService";
+import { IUserRepository } from "../../domain/repositories/IUserRepository";
+import { DisconnectionHandler } from "./handlers/DisconnectionHandler";
+import { AuthenticatedWebSocket } from "./WsPlugin";
 // import type { ClientMessage } from "@pong/shared/types/events";
-
-interface AuthenticatedWebSocket extends WebSocket {
-	userId?: number;
-	roomId?: number;
-}
 
 interface MessageHandler {
 	handle(
@@ -12,10 +12,6 @@ interface MessageHandler {
 		data: any,
 		sendMessage: (socket: WebSocket, message: string) => void
 	): Promise<void>;
-}
-
-interface DisconnectionHandler {
-	handleDisconnection(socket: AuthenticatedWebSocket): Promise<void>;
 }
 
 export class WsController {
@@ -39,10 +35,10 @@ export class WsController {
 	public async onConnection(
 		socket: WebSocket,
 		sendMessage: (socket: WebSocket, message: string) => void,
-		roomService?: any,
-		gameManager?: any,
-		disconnectionHandler?: any,
-		userRepository?: any
+		roomService: RoomService,
+		gameManager: GameManager,
+		disconnectionHandler: DisconnectionHandler,
+		userRepository: IUserRepository
 	): Promise<void> {
 		sendMessage(
 			socket,
@@ -54,14 +50,8 @@ export class WsController {
 
 		// WebSocket接続時に現在のルーム状態を送信
 		const authSocket = socket as AuthenticatedWebSocket;
-		if (authSocket.roomId && roomService) {
-			// 再接続時に遅延切断処理をキャンセル
-			if (disconnectionHandler && authSocket.userId) {
-				const room = await roomService.findRoomByMatchingId(authSocket.roomId, "duel");
-				if (room) {
-					disconnectionHandler.cancelPendingDisconnect(authSocket.userId, room.room_id);
-				}
-			}
+		if (authSocket.roomId) {
+			// 遅延処理は削除済み - 即座に処理するためキャンセル不要
 
 			try {
 				// まず duel タイプで検索、見つからない場合は tournament で検索
@@ -71,22 +61,8 @@ export class WsController {
 				}
 
 				if (room) {
-					// ナビゲーション退出したユーザーは再接続を拒否
 					console.log(
-						`[wsController] Checking navigation leave for user ${authSocket.userId}, room ${room.room_id}`
-					);
-					if (
-						disconnectionHandler &&
-						disconnectionHandler.isNavigationLeave(authSocket.userId, room.room_id)
-					) {
-						console.log(
-							`[wsController] User ${authSocket.userId} attempted to reconnect after navigation leave - connection rejected`
-						);
-						socket.close(4004, "Reconnection not allowed after navigation leave");
-						return;
-					}
-					console.log(
-						`[wsController] User ${authSocket.userId} navigation check passed, proceeding with connection`
+						`[wsController] User ${authSocket.userId} found in room ${room.room_id}, proceeding with connection`
 					);
 
 					// ユーザーがルームに参加しているかチェック
@@ -97,7 +73,7 @@ export class WsController {
 					if (!isUserInRoom) {
 						// ユーザーがルームに参加していない場合の処理
 						// 待機中の場合のみ自動参加を許可、ゲーム中は参加を拒否
-						if (room.status === "waiting" && userRepository && !room.isFull()) {
+						if (room.status === "waiting" && !room.isFull()) {
 							const user = await userRepository.findById(authSocket.userId);
 							if (user) {
 								try {
@@ -168,7 +144,7 @@ export class WsController {
 								};
 								sendMessage(socket, JSON.stringify(gameRenderMessage));
 								console.log(
-									`[wsController] Sent current game.render data for room ${room.room_id}`
+									`[wsController] Sent current game.render data for room ${room?.room_id}`
 								);
 							}, 100);
 						} else {

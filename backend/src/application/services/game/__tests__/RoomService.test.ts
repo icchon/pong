@@ -3,7 +3,7 @@ import { IRoomRepository } from "../../../../domain/repositories/IRoomRepository
 import { IGameSettingsRepository } from "../../../../domain/repositories/IGameSettingsRepository";
 import { IMatchRepository } from "../../../../domain/repositories/IMatchRepository";
 import { IUnitOfWork } from "../../../IUnitOfWork";
-import { WsService } from "../../../ws/wsService";
+import { WsService } from "../../../ws/WsService";
 import { GameManager } from "../GameManager";
 import { Room } from "../../../../domain/entities/Room";
 import { User } from "../../../../domain/entities/User";
