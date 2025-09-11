@@ -1,5 +1,5 @@
 import { WebSocket } from "ws";
-import { wsService } from "../wsService";
+import { WsService } from "../WsService";
 import { Tournament } from "../../../domain/entities/Tournament";
 import { User } from "../../../domain/entities/User";
 import { Match } from "../../../domain/entities/Match";
@@ -153,7 +153,8 @@ export class TournamentHandler implements MessageHandler {
 			};
 
 			console.log(`Broadcasting tournament.status for tournament ${tournament.tournament_id}:`, tournamentStatusData);
-			wsService.broadcast(JSON.stringify(message));
+			// TODO: wsServiceのインスタンスを適切に取得する方法を実装
+			// wsService.broadcast(JSON.stringify(message));
 		} catch (error) {
 			console.error("Error broadcasting tournament status:", error);
 		}
@@ -177,7 +178,8 @@ export class TournamentHandler implements MessageHandler {
 			};
 
 			console.log(`Broadcasting tournament.start for tournament ${tournament.tournament_id}:`, tournamentStartData);
-			wsService.broadcast(JSON.stringify(message));
+			// TODO: wsServiceのインスタンスを適切に取得する方法を実装  
+			// wsService.broadcast(JSON.stringify(message));
 		} catch (error) {
 			console.error("Error broadcasting tournament start:", error);
 		}

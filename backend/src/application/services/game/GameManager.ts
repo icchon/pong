@@ -12,6 +12,8 @@ import { IMatchRepository } from "../../../domain/repositories/IMatchRepository"
 import { Room } from "../../../domain/entities/Room";
 import { RoomStatusData } from "@pong/shared/types/room";
 import { StatsService } from "../../../domain/services/StatsService";
+import { TournamentProgressService } from "../tournament/TournamentProgressService";
+import { ITournamentRepository } from "../../../domain/repositories/ITournamentRepository";
 
 export class GameManager {
 	private activeGames: Map<number, GameService> = new Map();
@@ -22,7 +24,9 @@ export class GameManager {
 		private readonly roomRepository: IRoomRepository,
 		private readonly gameSettingsRepository: IGameSettingsRepository,
 		private readonly statsService?: StatsService,
-		private readonly matchRepository?: IMatchRepository
+		private readonly matchRepository?: IMatchRepository,
+		private readonly tournamentProgressService?: TournamentProgressService,
+		private readonly tournamentRepository?: ITournamentRepository
 	) {}
 
 	public async startNewGame(match: Match, gameSetting: GameSetting): Promise<void> {
@@ -46,7 +50,7 @@ export class GameManager {
 			validPlayers,
 			gameSetting,
 			this.wsService,
-			() => this.onGameFinished(match.room_id),
+			(match: Match) => this.onGameFinished(match.room_id, match),
 			this.statsService,
 			this.matchRepository
 		);
@@ -92,10 +96,17 @@ export class GameManager {
 		return this.activeGames.has(roomId);
 	}
 
-	private async onGameFinished(roomId: number): Promise<void> {
+	private async onGameFinished(roomId: number, match: Match): Promise<void> {
 		this.endGame(roomId);
 		const room = await this.roomRepository.findByRoomId(roomId);
 		if (room) {
+			// トーナメントルームの場合はトーナメント進行を処理
+			if (room.game_type === "tournament" && this.tournamentProgressService && this.tournamentRepository) {
+				await this.handleTournamentGameFinished(room.room_id, match);
+				return;
+			}
+
+			// 通常のデュエルルームの場合
 			// Reset room to waiting state (both random and custom rooms)
 			room.status = "waiting";
 			room.finished_at = null;
@@ -137,6 +148,37 @@ export class GameManager {
 					this.wsService.sendMessageToUser(participant.user_id, messageString);
 				}
 			}
+		}
+	}
+
+	/**
+	 * トーナメントゲーム終了時の処理
+	 */
+	private async handleTournamentGameFinished(roomId: number, match: Match): Promise<void> {
+		try {
+			console.log(`[GameManager] Tournament game finished for room ${roomId}, match ${match.match_id}, winner: ${match.winner_id}`);
+
+			// トーナメントIDを取得
+			const tournament = await this.tournamentRepository!.findByRoomId(roomId);
+			if (!tournament) {
+				console.error(`[GameManager] Tournament not found for room ${roomId}`);
+				return;
+			}
+
+			// TournamentProgressServiceに実際のマッチ結果を通知
+			const result = await this.tournamentProgressService!.handleGameResult(
+				tournament.tournament_id,
+				match
+			);
+
+			if (result.isErr()) {
+				console.error(`[GameManager] Error handling tournament game result:`, result.error);
+				return;
+			}
+
+			console.log(`[GameManager] Tournament game result processed successfully`);
+		} catch (error) {
+			console.error(`[GameManager] Error in tournament game finished handler:`, error);
 		}
 	}
 }

@@ -8,6 +8,7 @@ import { SqliteMfaRepository } from "./infrastructure/database/repositories/Sqli
 import { SqliteGameSettingsRepository } from "./infrastructure/database/repositories/SqliteGameSettingsRepository";
 import { SqliteRatingHistoryRepository } from "./infrastructure/database/repositories/SqliteRatingHistoryRepository";
 import { SqliteUserGameStatsRepository } from "./infrastructure/database/repositories/SqliteUserGameStatsRepository";
+import { SqliteTournamentRepository } from "./infrastructure/database/repositories/SqliteTournamentRepository";
 import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvider";
 import { OtplibTotpService } from "./infrastructure/security/OtplibTotpService";
 import { SqliteUnitOfWork } from "./infrastructure/database/SqliteUnitOfWork";
@@ -26,7 +27,12 @@ import { StartMfaSetup } from "./application/usecases/auth/StartMfaSetup";
 import { VerifyMfaSetup } from "./application/usecases/auth/VerifyMfaSetup";
 import { VerifyMfaAndIssueToken } from "./application/usecases/auth/VerifyMfaAndIssueToken";
 import { StatsService } from "./domain/services/StatsService";
+import { TournamentService } from "./domain/services/TournamentService";
 import { GameManager } from "./application/services/game/GameManager";
+import { TournamentProgressService } from "./application/services/tournament/TournamentProgressService";
+import { StartTournament } from "./application/usecases/game/StartTournament";
+import { HandleTournamentMatchResult } from "./application/usecases/game/HandleTournamentMatchResult";
+import { FinishTournament } from "./application/usecases/game/FinishTournament";
 
 // ws
 import { WsService } from "./application/ws/WsService";
@@ -62,6 +68,7 @@ async function main() {
 	const gameSettingsRepository = new SqliteGameSettingsRepository(db);
 	const ratingHistoryRepository = new SqliteRatingHistoryRepository(db);
 	const userGameStatsRepository = new SqliteUserGameStatsRepository(db);
+	const tournamentRepository = new SqliteTournamentRepository(db);
 	const uow = new SqliteUnitOfWork(db);
 
 	const totp = new OtplibTotpService([1, 1]);
@@ -75,13 +82,30 @@ async function main() {
 		google: new GoogleAuthProvider(),
 	});
 	const statsService = new StatsService(userGameStatsRepository, ratingHistoryRepository);
+	
+	// Tournament関連のユースケース
+	const tournamentService = new TournamentService(tournamentRepository, matchRepository, userRepository);
+	const startTournament = new StartTournament(tournamentRepository, tournamentService, uow);
+	const finishTournament = new FinishTournament(tournamentService, uow);
+	const handleTournamentMatchResult = new HandleTournamentMatchResult(matchRepository, tournamentService, finishTournament, uow);
+	const tournamentProgressService = new TournamentProgressService(
+		startTournament,
+		handleTournamentMatchResult,
+		tournamentRepository,
+		matchRepository,
+		userRepository,
+		roomRepository
+	);
+	
 	const gameManager = new GameManager(
 		userRepository,
 		wsService,
 		roomRepository,
 		gameSettingsRepository,
 		statsService,
-		matchRepository
+		matchRepository,
+		tournamentProgressService,
+		tournamentRepository
 	);
 	const roomService = new RoomService(
 		uow,

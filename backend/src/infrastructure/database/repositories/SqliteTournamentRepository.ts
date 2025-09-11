@@ -116,6 +116,37 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 		return Tournament.toInstance(tournamentRow, participantRows);
 	}
 
+	public async findByRoomId(roomId: number): Promise<Tournament | null> {
+		const tournamentFindStmt = this.db.prepare(`
+            SELECT
+                *
+            FROM
+                tournaments
+            WHERE
+                room_id = ?
+        `);
+
+		const tournamentRow: TournamentRow | null = tournamentFindStmt.get(
+			roomId
+		) as TournamentRow;
+		if (!tournamentRow) {
+			return null;
+		}
+
+		const participantFindStmt = this.db.prepare(`
+            SELECT
+                user_id
+            FROM
+                room_participants
+            WHERE
+                room_id = ?
+        `);
+
+		const participantRows = participantFindStmt.pluck().all(roomId) as number[];
+
+		return Tournament.toInstance(tournamentRow, participantRows);
+	}
+
 	/**
 	 * 以下はTournamentMatchに関するメソッド
 	 */

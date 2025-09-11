@@ -17,7 +17,8 @@ export type ClientMessage =
     | WebSocketMessage<{}> & { type: "game.surrender" }
     | WebSocketMessage<{}> & { type: "room.again" }
     | WebSocketMessage<{ reason: "navigation" | "page_unload" }> & { type: "room.leave" }
-    | WebSocketMessage<RoomSettingsUpdateData> & { type: "room.settings.update" };
+    | WebSocketMessage<RoomSettingsUpdateData> & { type: "room.settings.update" }
+    | WebSocketMessage<{ roomId: string }> & { type: "tournament.request_start" };
 
 // サーバー側でエラーが発生した場合
 export interface ErrorData {
@@ -33,7 +34,9 @@ export type ServerMessage =
     | WebSocketMessage<GameEndData> & { type: "game.end" }
     | WebSocketMessage<RoomEndData> & { type: "room.end" }
     | WebSocketMessage<ErrorData> & { type: "error" }
-    | WebSocketMessage<{ message: string }> & { type: "welcome" };
+    | WebSocketMessage<{ message: string }> & { type: "welcome" }
+    | WebSocketMessage<TournamentStartData> & { type: "tournament.start" }
+    | WebSocketMessage<TournamentStatusData> & { type: "tournament.status" };
 
 // 双方向通信のための統合型
 export type WebSocketEvent = ClientMessage | ServerMessage;

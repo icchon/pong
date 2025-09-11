@@ -43,6 +43,14 @@ export interface ITournamentRepository {
 	 * @throws エラーが発生した場合はErrorをスローします。
 	 */
 	findById(roomId: number, tournamentId: number): Promise<Tournament | null>;
+	
+	/**
+	 * ルームIDからトーナメント情報を検索する
+	 * @param roomId - 検索するルームのID
+	 * @returns トーナメントが見つかった場合はTournamentエンティティ、見つからなかった場合はnull
+	 * @throws エラーが発生した場合はErrorをスローします。
+	 */
+	findByRoomId(roomId: number): Promise<Tournament | null>;
 
 	/**
 	 * 以下はTournamentとMatchの中間テーブルであるTournamentMatchに関するメソッド

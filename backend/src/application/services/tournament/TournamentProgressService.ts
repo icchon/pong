@@ -3,7 +3,7 @@ import { Match } from "../../../domain/entities/Match";
 import { User } from "../../../domain/entities/User";
 import { StartTournament } from "../../usecases/game/StartTournament";
 import { HandleTournamentMatchResult } from "../../usecases/game/HandleTournamentMatchResult";
-import { ITournamentRepository, TournamentMatchWithDetails } from "../../../domain/repositories/ITournamentRepository";
+import { ITournamentRepository } from "../../../domain/repositories/ITournamentRepository";
 import { IMatchRepository } from "../../../domain/repositories/IMatchRepository";
 import { IUserRepository } from "../../../domain/repositories/IUserRepository";
 import { IRoomRepository } from "../../../domain/repositories/IRoomRepository";
@@ -112,59 +112,37 @@ export class TournamentProgressService {
 				const matchEntity = await this.matchRepository.findById(currentMatch.match_id);
 				if (matchEntity) {
 					await this.broadcastCurrentTournamentStatus(tournamentId, roomId, matchEntity);
+					
+					// 実際のゲームを開始（GameManagerを通じて）
+					// TODO: GameManagerとの連携を実装する必要がある場合はここで呼び出す
+					console.log(`[TournamentProgressService] Match ${matchEntity.match_id} is ready to start. Waiting for actual game result.`);
 				} else {
 					await this.broadcastCurrentTournamentStatus(tournamentId, roomId);
+					console.log(`[TournamentProgressService] Match entity not found for match ${currentMatch.match_id}`);
 				}
-
-				// ランダム勝者決定で試合を自動終了（3-5秒後）
-				const delay = Math.random() * 2000 + 3000; // 3-5秒のランダム遅延
-				setTimeout(async () => {
-					await this.finishMatchWithRandomWinner(tournamentId, currentMatch);
-				}, delay);
 			}
 		} catch (error) {
 			console.error("Error starting next match:", error);
 		}
 	}
 
+
 	/**
-	 * ランダム勝者でマッチを終了し、次のマッチを進行
+	 * ゲーム結果を受け取ってトーナメントを進行させる
+	 * GameManagerから呼び出される
 	 */
-	private async finishMatchWithRandomWinner(
+	public async handleGameResult(
 		tournamentId: number,
-		matchData: TournamentMatchWithDetails
-	): Promise<void> {
+		match: Match
+	): Promise<Result<any, Error>> {
 		try {
-			console.log(`Finishing match ${matchData.match_id} with random winner`);
-
-			// 実際のMatchエンティティを取得
-			const match = await this.matchRepository.findById(matchData.match_id);
-			if (!match) {
-				console.error(`Match not found: ${matchData.match_id}`);
-				return;
-			}
-
-			// ランダムに勝者を決定
-			const randomWinnerIndex = Math.floor(Math.random() * matchData.participant_ids.length);
-			const winnerId = matchData.participant_ids[randomWinnerIndex];
-
-			// スコアを設定（勝者10点、敗者0-9点）
-			const winnerScore = 10;
-			const loserScore = Math.floor(Math.random() * 10);
-
-			if (randomWinnerIndex === 0) {
-				match.endMatch(winnerId, winnerScore, loserScore);
-			} else {
-				match.endMatch(winnerId, loserScore, winnerScore);
-			}
-
-			console.log(`Match ${match.match_id} finished. Winner: ${winnerId}`);
+			console.log(`[TournamentProgressService] Handling game result for tournament ${tournamentId}, match ${match.match_id}, winner: ${match.winner_id}`);
 
 			// マッチ結果を処理
 			const result = await this.handleTournamentMatchResult.execute(tournamentId, match);
 			if (result.isErr()) {
 				console.error("Error handling match result:", result.error);
-				return;
+				return result;
 			}
 
 			const output = result.value;
@@ -196,8 +174,11 @@ export class TournamentProgressService {
 					}, 1000);
 					break;
 			}
+
+			return ok(output);
 		} catch (error) {
-			console.error("Error finishing match with random winner:", error);
+			console.error("Error handling game result:", error);
+			return err(new Error("Failed to handle game result"));
 		}
 	}
 

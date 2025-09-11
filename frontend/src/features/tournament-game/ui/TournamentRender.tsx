@@ -1,5 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Button } from "../../../shared/ui/Button";
+import { useTournamentLobby } from "../model/useTournamentLobby";
+import type { TournamentPlayer } from "@pong/shared/types/tournament";
 
 interface TournamentRenderProps {
 	roomId?: string;
@@ -43,7 +45,7 @@ export const TournamentRender = ({ roomId }: TournamentRenderProps = {}) => {
 			<div className="w-full max-w-4xl">
 				<h2 className="text-2xl font-semibold mb-4">Players Status</h2>
 				<div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-					{tournamentPlayers.map((player) => (
+					{tournamentPlayers.map((player: TournamentPlayer) => (
 						<div 
 							key={player.id} 
 							className={`p-4 rounded-lg border-2 ${
@@ -66,7 +68,7 @@ export const TournamentRender = ({ roomId }: TournamentRenderProps = {}) => {
 							{player.history && player.history.length > 0 && (
 								<div className="mt-2">
 									<div className="text-xs font-semibold">Match History:</div>
-									{player.history.slice(-2).map((match, matchIndex) => (
+									{player.history.slice(-2).map((match: any, matchIndex: number) => (
 										<div key={matchIndex} className="text-xs text-gray-300">
 											Round {match.round}: vs {match.opponent_name} 
 											({match.score === 10 ? "Won" : "Lost"} {match.score}-{10 - match.score})
@@ -83,9 +85,9 @@ export const TournamentRender = ({ roomId }: TournamentRenderProps = {}) => {
 			<div className="mt-8 text-center">
 				{!duelOngoing && tournamentPlayers.length > 0 && (
 					<div className="text-xl">
-						{tournamentPlayers.filter(p => !p.eliminated).length === 1 ? (
+						{tournamentPlayers.filter((p: TournamentPlayer) => !p.eliminated).length === 1 ? (
 							<div className="text-green-400 font-bold">
-								🏆 Tournament Winner: {tournamentPlayers.find(p => !p.eliminated)?.name}
+								🏆 Tournament Winner: {tournamentPlayers.find((p: TournamentPlayer) => !p.eliminated)?.name}
 							</div>
 						) : (
 							<div className="text-yellow-400">

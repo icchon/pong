@@ -46,7 +46,7 @@ export class GameService {
 		players: User[],
 		gameSetting: GameSetting,
 		private wsService: WsService, // WebSocketメッセージを送信
-		private onGameEnd: () => void,
+		private onGameEnd: (match: Match) => Promise<void>,
 		private statsService?: StatsService,
 		private matchRepository?: IMatchRepository
 	) {
@@ -497,7 +497,7 @@ export class GameService {
 		this.notifyEndGame(reason);
 
 		// ゲーム終了コールバック
-		this.onGameEnd();
+		await this.onGameEnd(this.match);
 	}
 
 	private async recordGameResult(): Promise<void> {
