@@ -11,3 +11,6 @@ instances:
   - name: filebeat
     dns: [ "filebeat", "localhost" ]
     ip: ["127.0.0.1"]
+  - name: prometheus
+    dns: [ "prometheus", "localhost" ]
+    ip: ["127.0.0.1"]

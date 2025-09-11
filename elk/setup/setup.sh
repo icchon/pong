@@ -27,8 +27,8 @@ fi
 
 echo "[setup] file permissions"
 chown -R root:root $CERT_DIR
-find $CERT_DIR -type d -exec chmod 750 {} \;
-find $CERT_DIR -type f -exec chmod 640 {} \;
+find $CERT_DIR -type d -exec chmod 755 {} \;
+find $CERT_DIR -type f -exec chmod 644 {} \;
 
 echo "[setup] waiting for Elasticsearch (>= yellow)"
 start=$(date +%s); timeout=600

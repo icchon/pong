@@ -287,14 +287,19 @@ services:
       - "9090:9090"
     volumes:
       - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/web.yml:/etc/prometheus/web.yml:ro
       - ./monitoring/prometheus/rules:/etc/prometheus/rules:ro
       - prometheus_data:/prometheus
+      - devops_certs:/usr/share/prometheus/certs
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--web.config.file=/etc/prometheus/web.yml'
       - '--storage.tsdb.path=/prometheus'
     networks:
       - transcendence_dev_network
     restart: unless-stopped
+    depends_on:
+      - setup_elk
 
   node_exporter:
     image: prom/node-exporter:v1.9.1
