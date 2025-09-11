@@ -142,3 +142,4 @@ backend/db/data/*.db
 **/certs/
 
 GEMINI.md
+.DS_Store

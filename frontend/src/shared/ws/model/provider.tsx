@@ -10,8 +10,18 @@ export function WebSocketProvider({ children }: Props) {
 	const [state, setStateInternal] = useState<WebSocketState>(emptyWebSocketState);
 
 	const setState = (newState: Partial<WebSocketState>) => {
-		setStateInternal((prev: WebSocketState) => ({ ...prev, ...newState }));
+		console.log("[WebSocketProvider] setState called with:", newState);
+		setStateInternal((prev: WebSocketState) => {
+			const next = {
+				...prev,
+				...newState,
+			};
+			console.log("[WebSocketProvider] State updated from:", prev, "to:", next);
+			return next;
+		});
 	};
+
+	console.log("[WebSocketProvider] Rendering with state:", state);
 
 	return (
 		<WebSocketContext.Provider value={{ state, setState }}>

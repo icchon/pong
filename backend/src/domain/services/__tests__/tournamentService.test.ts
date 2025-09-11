@@ -569,6 +569,7 @@ describe("TournamentService", () => {
 					created_at: new Date().toISOString(),
 					updated_at: new Date().toISOString(),
 					identifier: "test-identifier",
+					is_ready: false,
 				};
 
 				const finishSpy = jest.spyOn(tournament, "finish");

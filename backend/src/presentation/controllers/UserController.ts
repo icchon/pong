@@ -8,6 +8,8 @@ import { IAuthService } from "../../application/services/IAuthService";
 import { ControllerErrorHandler } from "./ControllerErrorHandler";
 import { UserIdRequiredError } from "../../domain/errors";
 import { Result, ok, err } from "neverthrow";
+import { IUserRepository } from "../../domain/repositories/IUserRepository";
+import { UserData } from "@pong/shared/types/userData";
 
 export class UserController {
 	private readonly errorHandler: ControllerErrorHandler;
@@ -16,7 +18,8 @@ export class UserController {
 		private authService: IAuthService,
 		private findOrCreateUser: FindOrCreateUser,
 		private getUserStats: UserStats,
-		private getUserMatchHistory: UserMatchHistory
+		private getUserMatchHistory: UserMatchHistory,
+		private userRepository: IUserRepository
 	) {
 		this.errorHandler = new ControllerErrorHandler();
 	}
@@ -48,7 +51,7 @@ export class UserController {
 			rep.setCookie("refreshToken", authOutput.refreshToken, {
 				httpOnly: true,
 				secure: true,
-				sameSite: "strict",
+				sameSite: "lax",
 				path: "/",
 				maxAge: 7 * 24 * 60 * 60,
 			});
@@ -109,7 +112,40 @@ export class UserController {
 			return this.errorHandler.handle(matchHistory.error, rep);
 		}
 
-		return rep.status(200).send(matchHistory);
+		console.log(
+			`[UserController] Match history response:`,
+			JSON.stringify(matchHistory.value, null, 2)
+		);
+		return rep.status(200).send(matchHistory.value);
+	}
+
+	public async handleGetCurrentUser(req: FastifyRequest, rep: FastifyReply) {
+		try {
+			// JWT認証で取得したユーザーIDを使用
+			const userId = (req as any).user?.userId;
+			if (!userId) {
+				return rep.status(401).send({ error: "Unauthorized" });
+			}
+
+			const user = await this.userRepository.findById(userId);
+			if (!user) {
+				return rep.status(404).send({ error: "User not found" });
+			}
+
+			// sharedのUserData型でレスポンスを構築
+			const userData: UserData = {
+				user_id: user.user_id,
+				name: user.name,
+				created_at: user.created_at,
+				updated_at: user.updated_at,
+				identifier: user.identifier,
+			};
+
+			return rep.status(200).send(userData);
+		} catch (error) {
+			console.error("Error in handleGetCurrentUser:", error);
+			return rep.status(500).send({ error: "Internal Server Error" });
+		}
 	}
 
 	private validateUserId(userId: number | undefined): Result<void, Error> {

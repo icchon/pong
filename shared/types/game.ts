@@ -42,4 +42,5 @@ export interface GameEndData {
         score: number;
         is_winner: boolean;
     }[];
+    reason?: "score" | "surrender" | "disconnect";
 }

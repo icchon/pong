@@ -11,7 +11,6 @@ declare module "fastify" {
 import fastify, { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import jwt from "@fastify/jwt";
 import websocket from "@fastify/websocket";
-import wsPlugin from "../../application/ws/wsPlugin";
 import fastifyCookie from "@fastify/cookie";
 
 type RegisterRoutesCallback = (fastify: FastifyInstance) => void;

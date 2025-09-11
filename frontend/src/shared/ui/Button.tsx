@@ -13,7 +13,7 @@ export const Button = ({
 	disabled = false,
 	icon,
 }: ButtonProps) => {
-	const baseClasses = "rounded-md items-center flex justify-center text-base my-3";
+	const baseClasses = "rounded-md items-center flex justify-center text-base my-3 orbitron-400";
 	const variantClasses = {
 		primary:
 			"border-1 hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)] py-2 px-8 text-lg",
