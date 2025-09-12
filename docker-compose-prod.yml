@@ -9,7 +9,7 @@ services:
       - ./nginx/prod/certs:/etc/nginx/certs:ro
       - frontend_build:/usr/share/nginx/html:ro
     environment:
-      - BACKEND=${BACKEND_PATH}
+      - BACKEND=http://api:3100
       # ModSecurity settings
       - PARANOIA=4
       - ANOMALY_INBOUND=5
