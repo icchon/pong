@@ -8,6 +8,7 @@ services:
       - ./nginx/prod/nginx.prod.conf:/etc/nginx/conf.d/nginx.prod.conf:ro
       - ./nginx/prod/certs:/etc/nginx/certs:ro
       - frontend_build:/usr/share/nginx/html:ro
+    user: "root"
     environment:
       - BACKEND=http://api:3100
       # ModSecurity settings
