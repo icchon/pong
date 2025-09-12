@@ -82,8 +82,8 @@ export class SqliteMatchRepository implements IMatchRepository {
 			matchUpdateStmt.run(
 				match.status,
 				match.winner_id,
-				match.updated_at,
-				match.finished_at,
+				match.updated_at ? match.updated_at.toISOString() : null,
+				match.finished_at ? match.finished_at.toISOString() : null,
 				match.match_id
 			);
 
@@ -95,13 +95,12 @@ export class SqliteMatchRepository implements IMatchRepository {
                         final_score = ?
                     WHERE match_id = ? AND user_id = ?`);
 
-				match.participant_ids.forEach((participant) => {
+				match.participant_ids.forEach((participant, index) => {
 					const isWinner = participant === match.winner_id ? 1 : 0;
+					const finalScore = index === 0 ? match.player1_score : match.player2_score;
 					matchParticipantsUpdateStmt.run(
 						isWinner,
-						isWinner && match.player1_score > match.player2_score
-							? match.player1_score
-							: match.player2_score,
+						finalScore,
 						match.match_id,
 						participant
 					);
@@ -112,7 +111,18 @@ export class SqliteMatchRepository implements IMatchRepository {
 		try {
 			updateMatchTransaction(match);
 		} catch (error) {
-			throw new Error("Failed to update match");
+			console.error(`[SqliteMatchRepository] Update error details:`, error);
+			console.error(`[SqliteMatchRepository] Match data:`, {
+				match_id: match.match_id,
+				status: match.status,
+				winner_id: match.winner_id,
+				participant_ids: match.participant_ids,
+				player1_score: match.player1_score,
+				player2_score: match.player2_score,
+			});
+			throw new Error(
+				`Failed to update match: ${error instanceof Error ? error.message : String(error)}`
+			);
 		}
 		return true;
 	}

@@ -1,67 +1,62 @@
-import { useState, useEffect, useCallback, useContext } from "react";
-import { useWebSocket } from "../../../shared/ws/model/useWebSocket";
-import { AuthContext } from "../../../app/index";
-import type { RoomStatusData } from "../../../../../shared/types/room";
+import { useState } from "react";
+import { useWebSocketMessage } from "../../../shared/ws/model/useWebSocket";
+import { useUser } from "../../../app/model/UserContext";
+import type { RoomStatusData, GameSettingsData } from "../../../../../shared/types/room";
 
 type Player = {
 	id: string;
 	name: string;
-};
-
-type WindowWithBuffer = Window & {
-	roomStatusBuffer?: {
-		latest: RoomStatusData | null;
-	};
+	ready: boolean;
 };
 
 type UseDuelLobbyReturn = {
 	opponent: Player | undefined;
+	currentUser: Player | undefined;
+	ownerId: string | undefined;
+	isRandom: boolean;
+	gameSettings: GameSettingsData | undefined;
 };
 
 export const useDuelLobby = (): UseDuelLobbyReturn => {
-	const auth = useContext(AuthContext);
+	const { user } = useUser();
 	const [players, setPlayers] = useState<Player[]>([]);
+	const [ownerId, setOwnerId] = useState<string | undefined>();
+	const [isRandom, setIsRandom] = useState<boolean>(false);
+	const [gameSettings, setGameSettings] = useState<GameSettingsData | undefined>();
 
-	// WebSocket接続を管理
-	useWebSocket();
-
-	// room.statusメッセージを受信
-	const handleRoomStatus = useCallback((data: RoomStatusData) => {
-		if (data.players) {
-			setPlayers(data.players);
+	// room.statusメッセージを直接受信
+	useWebSocketMessage<RoomStatusData>("room.status", (data: RoomStatusData | null) => {
+		// データが存在し、playersが配列の場合は更新
+		if (data && data.players && Array.isArray(data.players)) {
+			const playersArray: Player[] = data.players.map((p) => ({
+				id: p.id,
+				name: p.name,
+				ready: p.ready,
+			}));
+			setPlayers(playersArray);
+			setOwnerId(data.ownerId);
+			setIsRandom(data.isRandom || false);
+			setGameSettings(data.gameSettings);
+		} else {
+			// 無効なデータの場合は空配列にリセット
+			setPlayers([]);
+			setOwnerId(undefined);
+			setIsRandom(false);
+			setGameSettings(undefined);
 		}
-	}, []);
-
-	useEffect(() => {
-		// Check for buffered room.status message on mount
-		const buffer = (window as WindowWithBuffer).roomStatusBuffer;
-		if (buffer?.latest) {
-			handleRoomStatus(buffer.latest);
-			// Clear buffer after processing
-			buffer.latest = null;
-		}
-
-		// Listen for real-time room.status messages
-		const handleBufferedMessage = (event: CustomEvent) => {
-			handleRoomStatus(event.detail);
-		};
-
-		window.addEventListener("room.status.buffered", handleBufferedMessage as EventListener);
-
-		return () => {
-			window.removeEventListener(
-				"room.status.buffered",
-				handleBufferedMessage as EventListener
-			);
-		};
-	}, [handleRoomStatus]);
+	});
 
 	// 対戦相手を取得（自分以外のプレイヤー）
-	const opponent = players.find(
-		(player: Player) => player.id !== auth?.user?.user_id?.toString()
-	);
+	const opponent = players.find((player: Player) => player.id !== user?.user_id?.toString());
+
+	// 自分を取得
+	const currentUser = players.find((player: Player) => player.id === user?.user_id?.toString());
 
 	return {
 		opponent,
+		currentUser,
+		ownerId,
+		isRandom,
+		gameSettings,
 	};
 };

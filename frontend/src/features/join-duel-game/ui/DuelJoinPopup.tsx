@@ -41,7 +41,7 @@ export const DuelJoinPopup = ({
 			return (
 				<Popup
 					title="Duel"
-					message="Please select either Random Match or Custom Match."
+					message="Choose Random Match or Custom Match"
 					onClose={onClose}
 					buttons={[
 						{
@@ -62,7 +62,9 @@ export const DuelJoinPopup = ({
 				<Popup
 					title="Searching for Random Match..."
 					message={
-						isLoading ? "Connecting to server..." : "Please wait while we find a match."
+						isLoading
+							? "Connecting to server..."
+							: "Please wait until a match is found."
 					}
 					onClose={onClose}
 					buttons={[{ label: "Cancel", onClick: onClose, disabled: isLoading }]}

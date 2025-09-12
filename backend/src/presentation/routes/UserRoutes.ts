@@ -33,4 +33,11 @@ export function createUserRoutes(
 		{ preHandler: [fastify.authenticate] },
 		authController.getMe.bind(authController)
 	);
+
+	// 認証済みユーザーの情報取得
+	fastify.get(
+		"/api/users/me",
+		{ preHandler: [fastify.authenticate] },
+		userController.handleGetCurrentUser.bind(userController)
+	);
 }

@@ -121,7 +121,9 @@ export class UserMatchHistory {
 			result: match.winner_id === user.user_id ? "win" : "lose",
 			score: `${userScore} - ${opponentScore}`,
 			playedAt: match.finished_at
-				? match.finished_at.toISOString()
+				? match.finished_at instanceof Date
+					? match.finished_at.toISOString()
+					: new Date(match.finished_at).toISOString()
 				: new Date(0).toISOString(),
 		};
 	}

@@ -68,8 +68,7 @@ CREATE TABLE IF NOT EXISTS "rating_history" (
     "rating" INTEGER NOT NULL,
     "match_id" INTEGER NOT NULL,
     "created_at" DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    FOREIGN KEY("user_id") REFERENCES "users"("user_id") ON DELETE CASCADE,
-    FOREIGN KEY("match_id") REFERENCES "matches"("id")
+    FOREIGN KEY("user_id") REFERENCES "users"("user_id") ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS "user_app_settings" (
@@ -109,6 +108,7 @@ CREATE TABLE IF NOT EXISTS "rooms" (
 CREATE TABLE IF NOT EXISTS "room_participants" (
     "user_id" INTEGER NOT NULL,
     "room_id" INTEGER NOT NULL,
+    "is_ready" BOOLEAN NOT NULL DEFAULT 0,
     "final_rank" INTEGER,
     FOREIGN KEY("user_id") REFERENCES "users"("user_id") ON DELETE CASCADE,
     FOREIGN KEY("room_id") REFERENCES "rooms"("room_id") ON DELETE CASCADE

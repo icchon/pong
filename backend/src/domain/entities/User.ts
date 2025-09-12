@@ -18,12 +18,17 @@ export class User implements UserData {
 		public readonly name: string,
 		public readonly created_at: string,
 		public updated_at: string,
-		public readonly identifier: string
+		public readonly identifier: string,
+		public is_ready: boolean = false
 	) {}
 
 	static toInstance<T>(user: T): User | null {
 		if (!user) return null;
 		const userInstance: User = plainToInstance(User, user);
+		// is_readyフィールドのためのSQLite整数（1/0）をbooleanに変換
+		if (typeof (userInstance as any).is_ready === "number") {
+			userInstance.is_ready = Boolean((userInstance as any).is_ready);
+		}
 		return userInstance;
 	}
 
