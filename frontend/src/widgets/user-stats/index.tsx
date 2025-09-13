@@ -1,10 +1,5 @@
 import { useState } from "react";
-import type {
-	useUserStats,
-	useUserMatchHistory,
-	UserStatsResponse,
-	MatchHistoryResponse,
-} from "../../shared/api/userStats";
+import { useUserStats, useUserMatchHistory } from "../../shared/api/userStats";
 import { StatsGraph } from "../../shared/ui/StatsGraph";
 import { Popup } from "../../shared/ui/Popup";
 import { MatchHistory } from "./MatchHistory";
@@ -19,93 +14,15 @@ export const UserStatsPopup = ({ userId, onClose }: UserStatsPopupProps) => {
 	const [gameType, setGameType] = useState<"duel" | "tournament">("duel");
 	const [currentPage, setCurrentPage] = useState(1);
 
-	// サンプルデータの定義
-	const sampleRatingData: UserStatsResponse = {
-		currentRating: 1300,
-		highestRating: 1350,
-		totalWins: 30,
-		totalLosses: 20,
-		lastPlayedAt: new Date().toISOString(),
-		ratingHistory: [
-			{ recordedAt: new Date(Date.now() - 86400000 * 4).toISOString(), rating: 1200 },
-			{ recordedAt: new Date(Date.now() - 86400000 * 3).toISOString(), rating: 1250 },
-			{ recordedAt: new Date(Date.now() - 86400000 * 2).toISOString(), rating: 1230 },
-			{ recordedAt: new Date(Date.now() - 86400000).toISOString(), rating: 1280 },
-			{ recordedAt: new Date().toISOString(), rating: 1300 },
-		],
-	};
+	// APIからのデータ取得を有効化
+	const { stats, loading: statsLoading, error: statsError } = useUserStats(userId, gameType);
+	const {
+		matchHistory,
+		loading: historyLoading,
+		error: historyError,
+	} = useUserMatchHistory(userId, gameType, currentPage);
 
-	const sampleMatchData: MatchHistoryResponse = {
-		matches: [
-			{
-				matchId: "1",
-				me: { userId: "1", displayName: "You", rating: 1315 },
-				opponent: { userId: "2", displayName: "Opponent1", rating: 1285 },
-				result: "win",
-				score: "21-15",
-				playedAt: new Date().toISOString(),
-			},
-			{
-				matchId: "2",
-				me: { userId: "1", displayName: "You", rating: 1300 },
-				opponent: { userId: "3", displayName: "Opponent2", rating: 1320 },
-				result: "loss",
-				score: "18-21",
-				playedAt: new Date().toISOString(),
-			},
-			{
-				matchId: "3",
-				me: { userId: "1", displayName: "You", rating: 1310 },
-				opponent: { userId: "4", displayName: "Opponent3", rating: 1290 },
-				result: "win",
-				score: "21-19",
-				playedAt: new Date().toISOString(),
-			},
-			{
-				matchId: "4",
-				me: { userId: "1", displayName: "You", rating: 1325 },
-				opponent: { userId: "5", displayName: "Opponent4", rating: 1275 },
-				result: "win",
-				score: "21-10",
-				playedAt: new Date().toISOString(),
-			},
-			{
-				matchId: "5",
-				me: { userId: "1", displayName: "You", rating: 1310 },
-				opponent: { userId: "6", displayName: "Opponent5", rating: 1330 },
-				result: "loss",
-				score: "18-21",
-				playedAt: new Date().toISOString(),
-			},
-		],
-		pagination: {
-			currentPage: currentPage,
-			totalPages: 3,
-			totalMatches: 15,
-			hasNextPage: currentPage < 3,
-		},
-	};
-
-	// APIからのデータ取得をコメントアウトし、サンプルデータを使用
-	// const { stats, loading: statsLoading, error: statsError } = useUserStats(userId, gameType);
-	// const {
-	// 	matchHistory,
-	// 	loading: historyLoading,
-	// 	error: historyError,
-	// } = useUserMatchHistory(userId, gameType, currentPage);
-
-	const { stats, loading: statsLoading, error: statsError } = {
-		stats: sampleRatingData,
-		loading: false,
-		error: null,
-	};
-	const { matchHistory, loading: historyLoading, error: historyError } = {
-		matchHistory: sampleMatchData,
-		loading: false,
-		error: null,
-	};
-
-	const isLoading = statsLoading;
+	const isLoading = statsLoading || historyLoading;
 	const error = statsError || historyError;
 
 	const handleGameTypeChange = (type: "duel" | "tournament") => {
