@@ -35,8 +35,7 @@ services:
       - api_logs:/usr/src/app/backend/logs
     env_file:
       - ./backend/.env
-    depends_on:
-      - filebeat
+    depends_on: []
     platform: linux/amd64
     networks:
       - transcendence_dev_network
@@ -133,6 +132,8 @@ services:
 
   setup_elk:
     container_name: setup_elk
+    profiles:
+      - elk
     build:
         context: ./elk/setup
         dockerfile: Dockerfile
@@ -164,6 +165,8 @@ services:
 
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:9.1.2
+    profiles:
+      - elk
     container_name: elasticsearch
     restart: unless-stopped
     environment:
@@ -204,6 +207,8 @@ services:
 
   filebeat:
     image: docker.elastic.co/beats/filebeat:9.1.2
+    profiles:
+      - elk
     container_name: filebeat
     volumes:
       - ./elk/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
@@ -227,6 +232,8 @@ services:
 
   logstash:
     image: docker.elastic.co/logstash/logstash:9.1.2
+    profiles:
+      - elk
     container_name: logstash
     environment:
       - "LS_JAVA_OPTS=-Xms256m -Xmx256m"
@@ -256,6 +263,8 @@ services:
 
   kibana:
     image: docker.elastic.co/kibana/kibana:9.1.2
+    profiles:
+      - elk
     container_name: kibana
     environment:
       - TZ=Asia/Tokyo
