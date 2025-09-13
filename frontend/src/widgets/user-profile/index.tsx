@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NameDisplay } from "../../entities/user/ui/NameDisplay";
-import { UserStatsPopup } from "../../shared/ui/UserStatsPopup";
+import { UserStatsPopup } from "../user-stats";
 import { Button } from "../../shared/ui/Button";
 
 export const UserProfile = ({ name, userId }: { name: string; userId?: number }) => {
