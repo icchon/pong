@@ -21,10 +21,12 @@ export interface MatchHistory {
 	me: {
 		userId: string;
 		displayName: string;
+		rating: number;
 	};
 	opponent: {
 		userId: string;
 		displayName: string;
+		rating: number;
 	};
 	result: "win" | "lose";
 	score: string;
