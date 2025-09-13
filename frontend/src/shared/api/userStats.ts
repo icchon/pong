@@ -41,7 +41,7 @@ export interface MatchHistoryResponse {
 	};
 }
 
-export const useUserStats = (userId?: number) => {
+export const useUserStats = (userId?: number, gameType = "duel") => {
 	const { authFetch } = useContext(AuthContext);
 	const { user } = useUser();
 	const [stats, setStats] = useState<UserStatsResponse | null>(null);
@@ -57,7 +57,7 @@ export const useUserStats = (userId?: number) => {
 		setError(null);
 
 		try {
-			const url = `/api/users/${targetUserId}/stats?game_type=duel`;
+			const url = `/api/users/${targetUserId}/stats?game_type=${gameType}`;
 			console.log(`[useUserStats] Fetching: ${url}`);
 
 			const response = await authFetch(url);
@@ -72,7 +72,7 @@ export const useUserStats = (userId?: number) => {
 		} finally {
 			setLoading(false);
 		}
-	}, [targetUserId, authFetch]);
+	}, [targetUserId, authFetch, gameType]);
 
 	useEffect(() => {
 		fetchStats();

@@ -1,7 +1,7 @@
 export const DismissButton = ({ onClick }: { onClick: () => void }) => {
 	return (
 		<button
-			className="absolute top-2 right-2 p-2 hover:bg-[var(--buttonHover)] text-[var(--primary)] hover:text-[var(--secondary)] rounded"
+			className="cursor-pointer absolute top-2 right-2 p-2 hover:bg-[var(--buttonHover)] text-[var(--primary)] hover:text-[var(--secondary)] rounded"
 			onClick={onClick}
 		>
 			<svg
