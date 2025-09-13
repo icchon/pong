@@ -1,5 +1,6 @@
 import { Database } from "better-sqlite3";
 import { UserGameStats } from "../../../domain/entities/UserGameStats";
+import logger from "../../logging/logging";
 import { IUserGameStatsRepository } from "../../../domain/repositories/IUserGameStatsRepository";
 
 export class SqliteUserGameStatsRepository implements IUserGameStatsRepository {
@@ -48,7 +49,7 @@ export class SqliteUserGameStatsRepository implements IUserGameStatsRepository {
 		try {
 			return findOrCreateTransaction(userId, gameType);
 		} catch (error) {
-			console.error("Error finding or creating user game stats:", error);
+			logger.error("Error finding or creating user game stats:", error);
 			throw new Error("Failed to find or create user game stats");
 		}
 	}

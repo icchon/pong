@@ -12,12 +12,13 @@ import fastify, { FastifyInstance, FastifyReply, FastifyRequest } from "fastify"
 import jwt from "@fastify/jwt";
 import websocket from "@fastify/websocket";
 import fastifyCookie from "@fastify/cookie";
+import logger from "../logging/logging";
 
 type RegisterRoutesCallback = (fastify: FastifyInstance) => void;
 
 export function createServer(registerRoutes: RegisterRoutesCallback): FastifyInstance {
 	const server: FastifyInstance = fastify({ logger: true });
-	console.log("Creating Fastify server...");
+	logger.info("Creating Fastify server...");
 	// JWTプラグイン登録
 	server.register(jwt, {
 		secret: "supersecret",
@@ -49,7 +50,7 @@ export function createServer(registerRoutes: RegisterRoutesCallback): FastifyIns
 	// request.jwtVerify用の認証デコレータ、リクエストごとにトークン検証
 	server.decorate("authenticate", async (request: FastifyRequest, reply: FastifyReply) => {
 		if (process.env.DISABLE_AUTH === "true") {
-			console.log("skip auth decorator for test");
+			logger.debug("skip auth decorator for test");
 			return;
 		}
 		try {

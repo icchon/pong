@@ -7,6 +7,7 @@ import { WsService } from "./WsService";
 import { GameManager } from "../services/game/GameManager";
 import { RoomService } from "../services/game/RoomService";
 import { IUserRepository } from "../../domain/repositories/IUserRepository";
+import logger from "../../infrastructure/logging/logging";
 
 // userIdとroomIdを持つ拡張WebSocketインターフェース
 export interface AuthenticatedWebSocket extends WebSocket {
@@ -33,7 +34,7 @@ export function createWebSocketRoutes(
 			{ websocket: true },
 			async (connection: any, req: FastifyRequest) => {
 				try {
-					console.log("WebSocket connection established on /api/ws/tournament/room");
+					logger.info("WebSocket connection established on /api/ws/tournament/room");
 
 					const socket: AuthenticatedWebSocket = connection;
 
@@ -116,7 +117,7 @@ export function createWebSocketRoutes(
 						wsService.removeClient(socket);
 					});
 				} catch (error) {
-					console.error("[wsPlugin] Tournament - WebSocket handler error:", error);
+					logger.error("[wsPlugin] Tournament - WebSocket handler error:", error);
 				}
 			}
 		);
@@ -127,7 +128,7 @@ export function createWebSocketRoutes(
 			{ websocket: true },
 			async (connection: any, req: FastifyRequest) => {
 				try {
-					console.log("WebSocket connection established on /api/ws/duel/room");
+					logger.info("WebSocket connection established on /api/ws/duel/room");
 
 					const socket: AuthenticatedWebSocket = connection;
 

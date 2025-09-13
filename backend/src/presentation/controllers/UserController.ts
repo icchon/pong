@@ -6,6 +6,7 @@ import { UserMatchHistory } from "../../application/usecases/user/GetUserMatchHi
 import { AppCredentialDTO } from "../../application/services/dto/AuthServiceOutPut.dto";
 import { IAuthService } from "../../application/services/IAuthService";
 import { ControllerErrorHandler } from "./ControllerErrorHandler";
+import logger from "../../infrastructure/logging/logging";
 import { UserIdRequiredError } from "../../domain/errors";
 import { Result, ok, err } from "neverthrow";
 import { IUserRepository } from "../../domain/repositories/IUserRepository";
@@ -31,14 +32,14 @@ export class UserController {
 		try {
 			const { token } = req.body;
 			// google以外入らないので、この部分をいつか拡張する
-			console.log("process of handling find or create user");
+			logger.info("User authentication started", { provider: "google" });
 			const authOutput: AppCredentialDTO | null = await this.authService.authenticate(
 				"google",
 				token || ""
 			);
 
 			if (!authOutput) {
-				console.error("Authentication failed");
+				logger.error("Authentication failed", { provider: "google", hasToken: !!token });
 				return rep.status(401).send({ error: "Unauthorized" });
 			}
 
@@ -61,7 +62,7 @@ export class UserController {
 				accessToken: authOutput.accessToken,
 			});
 		} catch (error) {
-			console.log(error);
+			logger.error("User authentication error", { error: error instanceof Error ? error.message : error });
 			return rep.status(500).send({ error: "Internal Server Error" });
 		}
 	}
@@ -112,7 +113,7 @@ export class UserController {
 			return this.errorHandler.handle(matchHistory.error, rep);
 		}
 
-		console.log(
+		logger.debug(
 			`[UserController] Match history response:`,
 			JSON.stringify(matchHistory.value, null, 2)
 		);
@@ -143,7 +144,7 @@ export class UserController {
 
 			return rep.status(200).send(userData);
 		} catch (error) {
-			console.error("Error in handleGetCurrentUser:", error);
+			logger.error("Error in handleGetCurrentUser:", error);
 			return rep.status(500).send({ error: "Internal Server Error" });
 		}
 	}
