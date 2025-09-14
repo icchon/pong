@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { MatchHistoryResponse } from "../../shared/api/userStats";
+import type { MatchHistoryResponse } from "../../../shared/api/userStats";
 import { MatchDetailsPopup } from "./MatchDetailsPopup";
 
 // propsの型を定義
@@ -31,11 +31,16 @@ export const MatchHistory = ({ matchHistory, onPageChange }: MatchHistoryProps) 
 				<div className="my-4 text-sm">No matches found.</div>
 			) : (
 				<>
+					{/* 試合履歴リスト */}
 					<ul className="space-y-1 border border-[var(--border)] rounded-lg p-3">
 						{matches.map((match) => (
 							<li
 								key={match.matchId}
-								onClick={() => setSelectedMatchId(selectedMatchId === match.matchId ? null : match.matchId)}
+								onClick={() =>
+									setSelectedMatchId(
+										selectedMatchId === match.matchId ? null : match.matchId
+									)
+								}
 								className="relative grid grid-cols-[auto_1fr_auto] items-center gap-x-4 border-b border-[var(--border)] py-1.5 last:border-b-0 cursor-pointer hover:bg-[var(--buttonHover)] px-2"
 							>
 								<span
@@ -52,9 +57,11 @@ export const MatchHistory = ({ matchHistory, onPageChange }: MatchHistoryProps) 
 									{new Date(match.playedAt).toLocaleString()}
 								</span>
 
-
 								{selectedMatchId === match.matchId && (
-                                    <MatchDetailsPopup selectedMatchId={selectedMatchId} match={match} />
+									<MatchDetailsPopup
+										selectedMatchId={selectedMatchId}
+										match={match}
+									/>
 								)}
 							</li>
 						))}
@@ -85,4 +92,3 @@ export const MatchHistory = ({ matchHistory, onPageChange }: MatchHistoryProps) 
 		</div>
 	);
 };
-

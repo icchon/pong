@@ -240,8 +240,12 @@ export class SqliteMatchRepository implements IMatchRepository {
 					const match = Match.toInstance(row, participantIds);
 
 					if (match) {
-						const player1Info = participantsInfo.find((p) => p.user_id === match.participant_ids[0]);
-						const player2Info = participantsInfo.find((p) => p.user_id === match.participant_ids[1]);
+						const player1Info = participantsInfo.find(
+							(p) => p.user_id === match.participant_ids[0]
+						);
+						const player2Info = participantsInfo.find(
+							(p) => p.user_id === match.participant_ids[1]
+						);
 
 						match.player1_score = player1Info?.final_score ?? null;
 						match.player2_score = player2Info?.final_score ?? null;

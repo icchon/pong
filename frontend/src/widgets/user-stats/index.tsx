@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useUserStats, useUserMatchHistory } from "../../shared/api/userStats";
-import { StatsGraph } from "./StatsGraph";
+import { StatsGraph } from "./ui/StatsGraph";
 import { Popup } from "../../shared/ui/Popup";
-import { MatchHistory } from "./MatchHistory";
-import { CurrentRating } from "./CurrentRating";
+import { MatchHistory } from "./ui/MatchHistory";
+import { CurrentRating } from "./ui/CurrentRating";
 
 interface UserStatsPopupProps {
 	userId?: number;
@@ -43,7 +43,10 @@ export const UserStatsPopup = ({ userId, onClose }: UserStatsPopupProps) => {
 			<div className="mb-6">
 				<ul className="flex flex-wrap">
 					<li className="mr-2">
-						<a onClick={() => handleGameTypeChange("duel")} className={tabStyle("duel")}>
+						<a
+							onClick={() => handleGameTypeChange("duel")}
+							className={tabStyle("duel")}
+						>
 							Duel
 						</a>
 					</li>
@@ -83,7 +86,10 @@ export const UserStatsPopup = ({ userId, onClose }: UserStatsPopupProps) => {
 						{historyLoading ? (
 							<div>Loading history...</div>
 						) : matchHistory && matchHistory.matches.length > 0 ? (
-							<MatchHistory matchHistory={matchHistory} onPageChange={setCurrentPage} />
+							<MatchHistory
+								matchHistory={matchHistory}
+								onPageChange={setCurrentPage}
+							/>
 						) : (
 							<h1 className="my-4 text-sm">No match history found</h1>
 						)}

@@ -1,4 +1,4 @@
-import type { MatchHistory } from "../../shared/api/userStats";
+import type { MatchHistory } from "../../../shared/api/userStats";
 
 // 1. propsの型を定義
 interface MatchDetailsPopupProps {
@@ -26,7 +26,9 @@ export const MatchDetailsPopup = ({ selectedMatchId, match }: MatchDetailsPopupP
 						<div className="text-xs text-gray-400">Rating: {match.me.rating}</div>
 					</div>
 					{/* スコア */}
-					<div className="text-xl font-bold text-[var(--primary-text)]">{match.score}</div>
+					<div className="text-xl font-bold text-[var(--primary-text)]">
+						{match.score}
+					</div>
 					{/* 相手 */}
 					<div className="text-sm">
 						<div className="font-bold truncate">{match.opponent.displayName}</div>

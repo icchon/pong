@@ -107,7 +107,8 @@ export class UserMatchHistory {
 
 		const userScore = userIndex === 0 ? match.player1_score : match.player2_score;
 		const opponentScore = userIndex === 0 ? match.player2_score : match.player1_score;
-		const userRating = userIndex === 0 ? match.player1_rating_after : match.player2_rating_after;
+		const userRating =
+			userIndex === 0 ? match.player1_rating_after : match.player2_rating_after;
 		const opponentRating =
 			userIndex === 0 ? match.player2_rating_after : match.player1_rating_after;
 
