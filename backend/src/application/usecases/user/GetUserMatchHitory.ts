@@ -107,19 +107,24 @@ export class UserMatchHistory {
 
 		const userScore = userIndex === 0 ? match.player1_score : match.player2_score;
 		const opponentScore = userIndex === 0 ? match.player2_score : match.player1_score;
+		const userRating = userIndex === 0 ? match.player1_rating_after : match.player2_rating_after;
+		const opponentRating =
+			userIndex === 0 ? match.player2_rating_after : match.player1_rating_after;
 
 		return {
 			matchId: String(match.match_id),
 			me: {
 				userId: String(user.user_id),
 				displayName: user.name,
+				rating: userRating ?? 0,
 			},
 			opponent: {
 				userId: String(opponent.user_id),
 				displayName: opponent.name,
+				rating: opponentRating ?? 0,
 			},
 			result: match.winner_id === user.user_id ? "win" : "lose",
-			score: `${userScore} - ${opponentScore}`,
+			score: `${userScore ?? 0} - ${opponentScore ?? 0}`,
 			playedAt: match.finished_at
 				? match.finished_at instanceof Date
 					? match.finished_at.toISOString()
