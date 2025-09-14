@@ -165,7 +165,9 @@ async function main() {
 			"Server is running on http://localhost:8080/api(dev, prod) http://localhost:3100/api(dev)"
 		);
 	} catch (error) {
-		logger.error("Server startup failed", { error: error instanceof Error ? error.message : error });
+		logger.error("Server startup failed", {
+			error: error instanceof Error ? error.message : error,
+		});
 	}
 	// server.log.info(`[diag] hasDecorator(jwt)=${Boolean(server.hasDecorator?.('jwt'))}`);
 	// server.log.info(`[diag] typeof server.jwt?.sign = ${typeof (server as any).jwt?.sign}`);

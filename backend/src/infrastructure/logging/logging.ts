@@ -57,10 +57,7 @@ const logger = createLogger({
 		}),
 		// コンソール出力
 		new winston.transports.Console({
-			format: winston.format.combine(
-				winston.format.colorize(),
-				winston.format.simple()
-			),
+			format: winston.format.combine(winston.format.colorize(), winston.format.simple()),
 		}),
 	],
 });

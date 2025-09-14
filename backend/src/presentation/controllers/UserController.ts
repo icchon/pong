@@ -62,7 +62,9 @@ export class UserController {
 				accessToken: authOutput.accessToken,
 			});
 		} catch (error) {
-			logger.error("User authentication error", { error: error instanceof Error ? error.message : error });
+			logger.error("User authentication error", {
+				error: error instanceof Error ? error.message : error,
+			});
 			return rep.status(500).send({ error: "Internal Server Error" });
 		}
 	}
