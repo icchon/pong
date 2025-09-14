@@ -74,12 +74,16 @@ export class Tournament {
 	}
 
 	public finish(winner: User): boolean {
+		console.log(`[Tournament.finish] Called with winner: ${winner.name} (${winner.user_id}), current status: ${this.status}`);
 		if (this.status !== "in_progress") {
+			console.log(`[Tournament.finish] Failed - status is '${this.status}', expected 'in_progress'`);
 			return false;
 		}
+		console.log(`[Tournament.finish] Setting winner_id to ${winner.user_id} and status to 'finished'`);
 		this.winner_id = winner.user_id;
 		this.status = "finished";
 		this.finished_at = new Date();
+		console.log(`[Tournament.finish] Success - tournament finished with winner ${winner.user_id}`);
 		return true;
 	}
 

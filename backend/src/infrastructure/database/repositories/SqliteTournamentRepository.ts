@@ -59,6 +59,9 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 	}
 
 	public async update(tournament: Tournament): Promise<void> {
+		console.log(`[SqliteTournamentRepository] Updating tournament ${tournament.tournament_id}`);
+		console.log(`[SqliteTournamentRepository] Tournament values - winner_id: ${tournament.winner_id}, status: ${tournament.status}, finished_at: ${tournament.finished_at}`);
+		
 		const tournamentUpdateStmt = this.db.prepare(`
             UPDATE
                 tournaments
@@ -74,10 +77,12 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 		const result = tournamentUpdateStmt.run(
 			tournament.winner_id,
 			tournament.status,
-			tournament.updated_at, // 引数じゃない方が良いかも
-			tournament.finished_at,
+			tournament.updated_at ? tournament.updated_at.toISOString() : null,
+			tournament.finished_at ? tournament.finished_at.toISOString() : null,
 			tournament.tournament_id
 		);
+		
+		console.log(`[SqliteTournamentRepository] Update result - changes: ${result.changes}, lastInsertRowid: ${result.lastInsertRowid}`);
 
 		if (result.changes > 0) {
 			return;

@@ -39,6 +39,7 @@ export type ServerMessage =
     | WebSocketMessage<TournamentMatchStartData> & { type: "tournament.match.start" }
     | WebSocketMessage<GameRenderData> & { type: "tournament.match.render" }
     | WebSocketMessage<GameEndData> & { type: "tournament.match.end" }
+    | WebSocketMessage<TournamentStatusData> & { type: "tournament.results" }
     | WebSocketMessage<ErrorData> & { type: "error" }
     | WebSocketMessage<{ message: string }> & { type: "welcome" };
 

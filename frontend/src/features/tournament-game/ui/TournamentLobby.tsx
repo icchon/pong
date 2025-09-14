@@ -280,20 +280,13 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 						<button
 							onClick={handleReadyClick}
 							disabled={!isConnected}
-							className={`w-full px-6 py-3 text-xl font-bold rounded-lg transition-all duration-200 orbitron-400 mb-4 ${
+							className={`w-full px-6 py-3 text-xl font-bold rounded-lg transition-all duration-200 orbitron-400 ${
 								!isConnected
 									? "bg-gray-600 text-gray-400 cursor-not-allowed"
 									: "bg-gradient-to-r from-[var(--primary)] to-[var(--secondary)] text-white hover:scale-105"
 							}`}
 						>
 							READY FOR MATCH
-						</button>
-
-						<button
-							onClick={handleLeaveRoom}
-							className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg transition-colors duration-200 orbitron-400"
-						>
-							LEAVE TOURNAMENT
 						</button>
 					</div>
 				</div>
@@ -324,13 +317,6 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 							</div>
 						)}
 					</div>
-
-					<button
-						onClick={handleLeaveRoom}
-						className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg transition-colors duration-200 orbitron-400"
-					>
-						LEAVE TOURNAMENT
-					</button>
 				</div>
 			</div>
 		);

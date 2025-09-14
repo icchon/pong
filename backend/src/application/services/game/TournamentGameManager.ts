@@ -473,33 +473,48 @@ export class TournamentGameManager {
         }
 
         console.log(`[TournamentGameManager] Calling tournamentService.finishTournament...`);
-        const finishResult = await this.tournamentService.finishTournament(
-            tournament.room_id,
-            tournamentId,
-            winnerId
-        );
-
-        if (finishResult.isOk()) {
-            const finishedTournament = finishResult.value;
-            console.log(`[TournamentGameManager] Tournament finished successfully: status=${finishedTournament.status}, winner_id=${finishedTournament.winner_id}`);
-            console.log(`[TournamentGameManager] Updating tournament ${tournamentId} with room_id=${finishedTournament.room_id} in activeTournaments (finishTournament method)`);
-            this.activeTournaments.set(tournamentId, finishedTournament);
-            
-            // トーナメント完了時に全体の統計を更新
-            await this.updateTournamentStats(tournamentId, finishedTournament);
-            
-            await this.broadcastTournamentStatus(tournamentId);
-            
-            console.log(`[TournamentGameManager] Tournament ${tournamentId} finished with winner ${winnerId}. Delaying cleanup to allow clients to receive final status.`);
-            
-            // 最終ステータスをクライアントが受信する時間を与えてからクリーンアップ
-            setTimeout(() => {
-                this.cleanupTournament(tournamentId);
-                console.log(`[TournamentGameManager] Cleaned up tournament ${tournamentId} after delay`);
-            }, 3000); // 3秒後にクリーンアップ
-        } else {
-            console.error(`[TournamentGameManager] Failed to finish tournament ${tournamentId}:`, finishResult.error);
+        console.log(`[TournamentGameManager] Tournament BEFORE finish call: status=${tournament.status}, winner_id=${tournament.winner_id}`);
+        
+        // Use the in-memory tournament object instead of fetching from database
+        // to ensure we have the correct "in_progress" status
+        console.log(`[TournamentGameManager] Using in-memory tournament object for finish operation`);
+        const winner = await this.userRepository.findById(winnerId);
+        if (!winner) {
+            console.error(`[TournamentGameManager] Winner user not found - winnerId: ${winnerId}`);
+            return;
         }
+        
+        console.log(`[TournamentGameManager] Calling tournament.finish(winner) directly on in-memory object...`);
+        const finishSuccess = tournament.finish(winner);
+        console.log(`[TournamentGameManager] Tournament.finish() returned: ${finishSuccess}`);
+        
+        if (!finishSuccess) {
+            console.error(`[TournamentGameManager] Failed to finish tournament ${tournamentId}`);
+            return;
+        }
+        
+        // Update the tournament in database
+        console.log(`[TournamentGameManager] Updating tournament in database...`);
+        await this.tournamentRepository.update(tournament);
+        console.log(`[TournamentGameManager] Tournament updated in database`);
+        
+        console.log(`[TournamentGameManager] Tournament AFTER finish call: status=${tournament.status}, winner_id=${tournament.winner_id}`);
+        console.log(`[TournamentGameManager] Tournament finished successfully: status=${tournament.status}, winner_id=${tournament.winner_id}`);
+        console.log(`[TournamentGameManager] Updating tournament ${tournamentId} with room_id=${tournament.room_id} in activeTournaments (finishTournament method)`);
+        this.activeTournaments.set(tournamentId, tournament);
+        
+        await this.broadcastTournamentStatus(tournamentId);
+        
+        // Send dedicated tournament results event to ensure all participants get the results
+        await this.broadcastTournamentResults(tournamentId);
+        
+        console.log(`[TournamentGameManager] Tournament ${tournamentId} finished with winner ${winnerId}. Delaying cleanup to allow clients to receive final status.`);
+        
+        // 最終ステータスをクライアントが受信する時間を与えてからクリーンアップ
+        setTimeout(() => {
+            this.cleanupTournament(tournamentId);
+            console.log(`[TournamentGameManager] Cleaned up tournament ${tournamentId} after delay`);
+        }, 3000); // 3秒後にクリーンアップ
     }
 
     private async onTournamentMatchEnd(tournamentId: number, match: Match): Promise<void> {
@@ -1049,36 +1064,81 @@ export class TournamentGameManager {
         }
     }
 
-    private async updateTournamentStats(tournamentId: number, tournament: Tournament): Promise<void> {
-        if (!this.statsService) {
-            console.log(`[TournamentGameManager] StatsService not available, skipping tournament stats update`);
+
+    private async broadcastTournamentResults(tournamentId: number): Promise<void> {
+        console.log(`[TournamentGameManager] Broadcasting tournament results for tournament ${tournamentId}`);
+        
+        const tournament = this.activeTournaments.get(tournamentId);
+        console.log(`[TournamentGameManager] Tournament found in activeTournaments: ${!!tournament}`);
+        if (tournament) {
+            console.log(`[TournamentGameManager] Tournament status: ${tournament.status}, winner_id: ${tournament.winner_id}`);
+        }
+        if (!tournament || tournament.status !== "finished") {
+            console.log(`[TournamentGameManager] Tournament ${tournamentId} not found or not finished, skipping results broadcast`);
+            console.log(`[TournamentGameManager] Tournament status check: tournament exists=${!!tournament}, status=${tournament?.status}`);
             return;
         }
 
-        try {
-            console.log(`[TournamentGameManager] Updating tournament stats for tournament ${tournamentId}`);
-            
-            // トーナメントの全マッチを取得
-            const tournamentMatches = await this.tournamentRepository.findTournamentMatchesByTournamentId(tournamentId);
-            console.log(`[TournamentGameManager] Found ${tournamentMatches.length} tournament matches`);
-
-            // 各マッチを処理して統計を更新
-            for (const tournamentMatch of tournamentMatches) {
-                const match = await this.matchRepository.findById(tournamentMatch.match_id);
-                if (match && match.status === 'finished' && match.winner_id) {
-                    console.log(`[TournamentGameManager] Processing match ${match.match_id} for tournament stats`);
-                    // トーナメントタイプのroomオブジェクトを作成
-                    const tournamentRoom = { game_type: "tournament" };
-                    await this.statsService.updateUsersStats(match, tournamentRoom as any);
-                } else {
-                    console.log(`[TournamentGameManager] Skipping match ${tournamentMatch.match_id} - not finished or no winner`);
-                }
+        // Build tournament status data (inline logic from broadcastTournamentStatus)
+        const currentMatch = this.currentMatches.get(tournamentId);
+        let currentMatchInfo: TournamentMatchInfo | null = null;
+        if (currentMatch) {
+            const tournamentMatchData = await this.tournamentRepository.findTournamentMatchByMatchId(currentMatch.match_id);
+            if (tournamentMatchData) {
+                currentMatchInfo = await this.buildMatchInfo(tournamentMatchData, currentMatch);
             }
-
-            console.log(`[TournamentGameManager] Tournament stats update completed for tournament ${tournamentId}`);
-        } catch (error) {
-            console.error(`[TournamentGameManager] Error updating tournament stats:`, error);
         }
+
+        const totalRounds = Math.ceil(Math.log2(tournament.participant_ids.length));
+        const currentRound = tournament.status === "finished" ? totalRounds : (currentMatchInfo?.round_number || 1);
+
+        // Get winner information
+        let winner: TournamentPlayer | null = null;
+        if (tournament.winner_id) {
+            const winnerUser = await this.userRepository.findById(tournament.winner_id);
+            if (winnerUser) {
+                winner = {
+                    id: winnerUser.user_id.toString(),
+                    name: winnerUser.name,
+                    ready: true, // Winner is always ready
+                };
+            }
+        }
+
+        const tournamentStatus: TournamentStatusData = {
+            tournament_id: tournamentId.toString(),
+            status: tournament.status as "waiting" | "in_progress" | "finished",
+            total_participants: tournament.participant_ids.length,
+            current_participants: tournament.participant_ids.length,
+            max_participants: tournament.participant_ids.length,
+            current_round: currentRound,
+            total_rounds: totalRounds,
+            current_match: currentMatchInfo,
+            next_matches: [], // For results display, we don't need next matches
+            winner,
+        };
+
+        const resultsMessage = JSON.stringify({
+            type: "tournament.results",
+            data: tournamentStatus,
+        });
+
+        console.log(`[TournamentGameManager] Broadcasting tournament results to all participants:`, tournament.participant_ids);
+        console.log(`[TournamentGameManager] Tournament results data:`, tournamentStatus);
+
+        // Send to all tournament participants
+        let successCount = 0;
+        for (const participantId of tournament.participant_ids) {
+            const sent = this.wsService.sendMessageToUser(participantId, resultsMessage);
+            if (sent) {
+                successCount++;
+                console.log(`[TournamentGameManager] Sent tournament.results to user ${participantId}: success`);
+            } else {
+                console.warn(`[TournamentGameManager] Failed to send tournament.results to user ${participantId}`);
+            }
+        }
+
+        console.log(`[TournamentGameManager] Tournament results broadcast completed: ${successCount}/${tournament.participant_ids.length} participants reached`);
     }
 
     // broadcastTournamentRoomStatus は不要 - tournament.ready が存在しないため削除

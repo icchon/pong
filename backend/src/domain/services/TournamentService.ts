@@ -176,23 +176,35 @@ export class TournamentService {
 		tournamentId: number,
 		winnerId: number
 	): Promise<Result<Tournament, Error>> {
+		console.log(`[TournamentService] finishTournament called - roomId: ${roomId}, tournamentId: ${tournamentId}, winnerId: ${winnerId}`);
+		
 		const tournament: Tournament | null = await this.tournamentRepository.findById(
 			roomId,
 			tournamentId
 		);
 		if (!tournament) {
+			console.error(`[TournamentService] Tournament not found - roomId: ${roomId}, tournamentId: ${tournamentId}`);
 			return err(new TournamentNotFoundError(tournamentId));
 		}
+		console.log(`[TournamentService] Tournament found - status: ${tournament.status}, current winner_id: ${tournament.winner_id}`);
 
 		const winner: User | null = await this.userRepository.findById(winnerId);
 		if (!winner) {
+			console.error(`[TournamentService] Winner user not found - winnerId: ${winnerId}`);
 			return err(new UserNotFoundError("Winner user not found"));
 		}
+		console.log(`[TournamentService] Winner user found - name: ${winner.name}, user_id: ${winner.user_id}`);
 
-		tournament.finish(winner);
+		console.log(`[TournamentService] Calling tournament.finish(winner)...`);
+		const finishResult = tournament.finish(winner);
+		console.log(`[TournamentService] Tournament.finish() returned: ${finishResult}`);
+		console.log(`[TournamentService] Tournament AFTER finish() call - status: ${tournament.status}, winner_id: ${tournament.winner_id}`);
 
+		console.log(`[TournamentService] Updating tournament in database...`);
 		await this.tournamentRepository.update(tournament);
+		console.log(`[TournamentService] Tournament updated in database`);
 
+		console.log(`[TournamentService] Returning tournament - status: ${tournament.status}, winner_id: ${tournament.winner_id}`);
 		return ok(tournament);
 	}
 
