@@ -456,7 +456,7 @@ export class GameService {
 	): Promise<void> {
 		console.log(`[GameService] Game finishing - Winner: ${winner.name}, Reason: ${reason}`);
 
-		// スコアをMatchエンティティにセット
+		// スコアをMatchに反映
 		this.match.updateScore(this.player1Score, this.player2Score);
 		console.log(
 			`[GameService] Updating match score before finish: ${this.match.player1_score}-${this.match.player2_score}`
