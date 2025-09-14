@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useUserStats, useUserMatchHistory } from "../../shared/api/userStats";
-import { StatsGraph } from "../../shared/ui/StatsGraph";
+import { StatsGraph } from "./StatsGraph";
 import { Popup } from "../../shared/ui/Popup";
 import { MatchHistory } from "./MatchHistory";
 import { CurrentRating } from "./CurrentRating";

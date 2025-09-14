@@ -2,6 +2,7 @@
 export interface IMatchHistoryUser {
   userId: string;
   displayName: string;
+  rating: number;
 }
 
 // 各対戦履歴のデータ
