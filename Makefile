@@ -87,9 +87,11 @@ ssl-prod: #一時的に自己証明書を用いる
 	$(call generate_ssl_cert,$(NGINX_PROD_SSL),prod)
 
 dev:
+	docker-compose build
 	docker-compose up -d
 
 dev-elk:
+	docker-compose build
 	docker-compose --profile elk up -d
 
 prod:
