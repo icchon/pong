@@ -1,6 +1,7 @@
 import { useState, useCallback, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../../app/model/AuthContext";
+import type { TournamentSize } from "../ui/TournamentSizeSelectionPopup";
 
 // APIから返されるゲームセッションの型（仮）
 type GameSession = {
@@ -9,13 +10,16 @@ type GameSession = {
 
 // フックが返す値の型
 type UseTournamentJoinPopupReturn = {
-	tournamentPopupType: "initial" | "custom";
-	setTournamentPopupType: (type: "initial" | "custom") => void;
+	tournamentPopupType: "initial" | "custom" | "sizeSelection";
+	setTournamentPopupType: (type: "initial" | "custom" | "sizeSelection") => void;
 	handleJoinMatch: (matchId: string) => Promise<void>;
-	handleCreateMatch: () => Promise<void>;
+	handleCreateMatch: (size?: TournamentSize) => Promise<void>;
+	handleSelectSize: (size: TournamentSize) => void;
+	handleBackToMain: () => void;
 	isLoading: boolean;
 	error: string | null;
 	resetError: () => void;
+	showSizeSelection: boolean;
 };
 
 type UseTournamentJoinPopupProps = {
@@ -25,9 +29,10 @@ type UseTournamentJoinPopupProps = {
 export const useTournamentJoinPopup = ({
 	onClose,
 }: UseTournamentJoinPopupProps): UseTournamentJoinPopupReturn => {
-	const [tournamentPopupType, setTournamentPopupType] = useState<"initial" | "custom">("initial");
+	const [tournamentPopupType, setTournamentPopupType] = useState<"initial" | "custom" | "sizeSelection">("initial");
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [, setSelectedSize] = useState<TournamentSize>(4);
 	const navigate = useNavigate();
 	const { authFetch, isAuthenticated, accessToken } = useContext(AuthContext);
 
@@ -45,7 +50,7 @@ export const useTournamentJoinPopup = ({
 			try {
 				const gameSession = await apiFunction();
 				console.log("API call successful, navigating to tournament:", gameSession);
-				navigate("/tournament", { state: { gameSession, accessToken } });
+				navigate(`/tournament?roomId=${gameSession.matchingId}`);
 				onClose();
 			} catch (e) {
 				const errorMessage = e instanceof Error ? e.message : "An unknown error occurred";
@@ -83,15 +88,22 @@ export const useTournamentJoinPopup = ({
 	);
 
 	// 2. トーナメントを作成する
-	const handleCreateMatch = useCallback(async () => {
+	const handleCreateMatch = useCallback(async (size?: TournamentSize) => {
 		if (!isAuthenticated) {
 			throw new Error("User not authenticated. Please log in.");
 		}
+		
+		// サイズが指定されていない場合は、サイズ選択画面に移行
+		if (!size) {
+			setTournamentPopupType("sizeSelection");
+			return;
+		}
+		
 		await apiCall(async () => {
 			const res = await authFetch("/api/tournament/room/create", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({}),
+				body: JSON.stringify({ maxParticipants: size }),
 			});
 			const resJson = await res.json();
 			if (!res.ok) {
@@ -103,13 +115,27 @@ export const useTournamentJoinPopup = ({
 		});
 	}, [apiCall, authFetch, isAuthenticated]);
 
+	// 3. トーナメントサイズを選択する
+	const handleSelectSize = useCallback((size: TournamentSize) => {
+		setSelectedSize(size);
+		handleCreateMatch(size);
+	}, [handleCreateMatch]);
+
+	// 4. メイン画面に戻る
+	const handleBackToMain = useCallback(() => {
+		setTournamentPopupType("initial");
+	}, []);
+
 	return {
 		tournamentPopupType,
 		setTournamentPopupType,
 		handleJoinMatch,
 		handleCreateMatch,
+		handleSelectSize,
+		handleBackToMain,
 		isLoading,
 		error,
 		resetError,
+		showSizeSelection: tournamentPopupType === "sizeSelection",
 	};
 };

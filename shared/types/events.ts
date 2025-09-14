@@ -1,5 +1,6 @@
 import type { RoomStatusData, RoomEndData, RoomSettingsUpdateData } from './room';
 import type { GameStartData, GameRenderData, GameEndData, GameEventData } from './game';
+import type { TournamentStatusData, TournamentMatchStartData, TournamentBracketData } from './tournament';
 
 // WebSocketメッセージの基本構造
 export interface WebSocketMessage<T = any> {
@@ -11,6 +12,8 @@ export interface WebSocketMessage<T = any> {
 export type ClientMessage = 
     | WebSocketMessage<{ roomId: string }> & { type: "room.join" }
     | WebSocketMessage<{ roomId: string }> & { type: "room.status_request" }
+    | WebSocketMessage<{}> & { type: "duel.ready" }
+    | WebSocketMessage<{}> & { type: "tournament.start" }
     | WebSocketMessage<{}> & { type: "game.ready" }
     | WebSocketMessage<GameEventData> & { type: "game.event" }
     | WebSocketMessage<{}> & { type: "game.surrender" }
@@ -31,6 +34,11 @@ export type ServerMessage =
     | WebSocketMessage<GameRenderData> & { type: "game.render" }
     | WebSocketMessage<GameEndData> & { type: "game.end" }
     | WebSocketMessage<RoomEndData> & { type: "room.end" }
+    | WebSocketMessage<TournamentStatusData> & { type: "tournament.status" }
+    | WebSocketMessage<TournamentBracketData> & { type: "tournament.bracket" }
+    | WebSocketMessage<TournamentMatchStartData> & { type: "tournament.match.start" }
+    | WebSocketMessage<GameRenderData> & { type: "tournament.match.render" }
+    | WebSocketMessage<GameEndData> & { type: "tournament.match.end" }
     | WebSocketMessage<ErrorData> & { type: "error" }
     | WebSocketMessage<{ message: string }> & { type: "welcome" };
 

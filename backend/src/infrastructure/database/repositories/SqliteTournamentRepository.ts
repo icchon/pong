@@ -54,7 +54,8 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 			tournamentInsertInfo.lastInsertRowid
 		) as TournamentRow;
 
-		return Tournament.toInstance(newTournament, participants) as Tournament;
+		const participantObjects = participants.map(id => ({ user_id: id }));
+		return Tournament.toInstance(newTournament, participantObjects) as Tournament;
 	}
 
 	public async update(tournament: Tournament): Promise<void> {
@@ -137,7 +138,7 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 			tournamentMatch.match_id,
 			tournamentMatch.round_number,
 			tournamentMatch.match_order_in_round,
-			tournamentMatch.is_bye
+			tournamentMatch.is_bye ? 1 : 0
 		);
 
 		if (result.changes > 0) {
@@ -187,5 +188,24 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 		) as TournamentRow;
 
 		return TournamentMatch.toInstance(tournamentMatchRow);
+	}
+
+	public async findTournamentMatchesByTournamentId(tournamentId: number): Promise<TournamentMatch[]> {
+		const tournamentMatchesFindStmt = this.db.prepare(`
+			SELECT
+				*
+			FROM
+				tournament_matches
+			WHERE
+				tournament_id = ?
+			ORDER BY
+				round_number ASC,
+				match_order_in_round ASC
+		`);
+
+		const tournamentMatchRows = tournamentMatchesFindStmt.all(tournamentId) as any[];
+		return tournamentMatchRows
+			.map((row) => TournamentMatch.toInstance(row))
+			.filter((match): match is TournamentMatch => match !== null);
 	}
 }

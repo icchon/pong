@@ -26,9 +26,15 @@ export class TournamentService {
 	 * @returns 作成された最初のラウンドのマッチの配列
 	 */
 	public async createInitialMatches(tournament: Tournament): Promise<Match[]> {
+		console.log(`[TournamentService] Creating initial matches for tournament ${tournament.tournament_id}`);
+		console.log(`[TournamentService] Tournament status: ${tournament.status}, participants: ${tournament.participant_ids.length}, max: ${tournament.max_participants}`);
+		
 		// tournament.status が 'in_progress' に変わる
 		const bracket = tournament.start();
+		console.log(`[TournamentService] Bracket created:`, bracket);
+		
 		if (bracket.length === 0) {
+			console.log(`[TournamentService] No bracket created - tournament.start() returned empty array`);
 			return [];
 		}
 
@@ -210,5 +216,34 @@ export class TournamentService {
 
 	private nextMatchOrder(currentOrder: number): number {
 		return currentOrder % 2 === 1 ? currentOrder + 1 : currentOrder - 1;
+	}
+
+	/**
+	 * トーナメントの未開始マッチ（status='waiting'）を取得する
+	 * @param tournamentId トーナメントID
+	 * @returns 未開始マッチの配列
+	 */
+	public async findPendingMatches(tournamentId: number): Promise<Result<Match[], Error>> {
+		try {
+			console.log(`[TournamentService] Finding pending matches for tournament ${tournamentId}`);
+			
+			// トーナメントのマッチを取得
+			const tournamentMatches = await this.tournamentRepository.findTournamentMatchesByTournamentId(tournamentId);
+			
+			const pendingMatches: Match[] = [];
+			for (const tm of tournamentMatches) {
+				// 各マッチの詳細を取得
+				const match = await this.matchRepository.findById(tm.match_id);
+				if (match && match.status === "waiting") {
+					pendingMatches.push(match);
+				}
+			}
+			
+			console.log(`[TournamentService] Found ${pendingMatches.length} pending matches`);
+			return ok(pendingMatches);
+		} catch (error) {
+			console.error(`[TournamentService] Error finding pending matches:`, error);
+			return err(error as Error);
+		}
 	}
 }

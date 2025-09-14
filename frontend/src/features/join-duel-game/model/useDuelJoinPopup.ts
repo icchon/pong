@@ -30,7 +30,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const navigate = useNavigate();
-	const { authFetch, accessToken, isAuthenticated } = useContext(AuthContext);
+	const { authFetch, isAuthenticated } = useContext(AuthContext);
 	const { user } = useUser();
 
 	console.log(
@@ -74,7 +74,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 					isRandom: (gameSession.isRandom || false).toString(),
 				});
 
-				navigate(`/duel?${params.toString()}`, { state: { gameSession, accessToken } });
+				navigate(`/duel?${params.toString()}`);
 				onClose();
 			} catch (e) {
 				const errorMessage = e instanceof Error ? e.message : "An unknown error occurred";
@@ -85,7 +85,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 				setIsLoading(false);
 			}
 		},
-		[navigate, onClose, accessToken, isLoading] // authFetch, isAuthenticatedは不要
+		[navigate, onClose, isLoading] // authFetch, isAuthenticated, accessTokenは不要
 	);
 
 	// 1. カスタムマッチに参加する
@@ -177,7 +177,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 				roomId: gameSession.roomId.toString(),
 				isRandom: (gameSession.isRandom || false).toString(),
 			});
-			navigate(`/duel?${params.toString()}`, { state: { gameSession, accessToken } });
+			navigate(`/duel?${params.toString()}`);
 			onClose();
 		} catch (e) {
 			const errorMessage = e instanceof Error ? e.message : "An unknown error occurred";
@@ -187,7 +187,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 			console.log("findRandomMatch finally block. Setting isLoading to false.");
 			setIsLoading(false);
 		}
-	}, [isAuthenticated, authFetch, accessToken, navigate, onClose, isLoading, user]); // userを追加
+	}, [isAuthenticated, authFetch, navigate, onClose, isLoading, user]);
 
 	useEffect(() => {
 		if (duelPopupType === "random") {

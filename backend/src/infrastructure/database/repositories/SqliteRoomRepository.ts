@@ -213,18 +213,15 @@ export class SqliteRoomRepository implements IRoomRepository {
 				const usersStmt = this.db.prepare(`
                     SELECT
                         u.*,
-                        ua.identifier,
-                        rp.is_ready
+                        ua.identifier
                     FROM
                         users AS u
                     INNER JOIN
                         user_auth AS ua ON u.user_id = ua.user_id
-                    INNER JOIN
-                        room_participants AS rp ON u.user_id = rp.user_id
                     WHERE
-                        u.user_id IN (${placeholders}) AND rp.room_id = ?`);
+                        u.user_id IN (${placeholders})`);
 
-				usersRow = usersStmt.all(...participantsIds, existRoomRow.room_id) as User[];
+				usersRow = usersStmt.all(...participantsIds) as User[];
 			}
 
 			// ルームエンティティを生成して返す
@@ -348,18 +345,15 @@ export class SqliteRoomRepository implements IRoomRepository {
 				const usersStmt = this.db.prepare(`
                     SELECT
                         u.*,
-                        ua.identifier,
-                        rp.is_ready
+                        ua.identifier
                     FROM
                         users AS u
                     INNER JOIN
                         user_auth AS ua ON u.user_id = ua.user_id
-                    INNER JOIN
-                        room_participants AS rp ON u.user_id = rp.user_id
                     WHERE
-                        u.user_id IN (${placeholders}) AND rp.room_id = ?`);
+                        u.user_id IN (${placeholders})`);
 
-				usersRow = usersStmt.all(...participantsIds, existRoomRow.room_id) as User[];
+				usersRow = usersStmt.all(...participantsIds) as User[];
 			}
 
 			// ルームエンティティを生成して返す
@@ -386,25 +380,6 @@ export class SqliteRoomRepository implements IRoomRepository {
 		return Promise.resolve(true);
 	}
 
-	public async updateParticipantReadyStatus(
-		roomId: number,
-		userId: number,
-		isReady: boolean
-	): Promise<boolean> {
-		const updateStmt = this.db.prepare(`
-            UPDATE room_participants
-            SET is_ready = ?
-            WHERE room_id = ? AND user_id = ?
-        `);
-		const info = updateStmt.run(isReady ? 1 : 0, roomId, userId);
-		if (info.changes === 0) {
-			console.warn(
-				`No participant found with userId: ${userId} in roomId: ${roomId} to update ready status.`
-			);
-			return false;
-		}
-		return true;
-	}
 
 	public async findActiveRoomByUserId(userId: number): Promise<Room | null> {
 		const findActiveRoomTransaction = this.db.transaction((userId: number) => {
@@ -447,18 +422,15 @@ export class SqliteRoomRepository implements IRoomRepository {
 				const usersStmt = this.db.prepare(`
                     SELECT
                         u.*,
-                        ua.identifier,
-                        rp.is_ready
+                        ua.identifier
                     FROM
                         users AS u
                     INNER JOIN
                         user_auth AS ua ON u.user_id = ua.user_id
-                    INNER JOIN
-                        room_participants AS rp ON u.user_id = rp.user_id
                     WHERE
-                        u.user_id IN (${placeholders}) AND rp.room_id = ?`);
+                        u.user_id IN (${placeholders})`);
 
-				usersRow = usersStmt.all(...participantsIds, existRoomRow.room_id) as User[];
+				usersRow = usersStmt.all(...participantsIds) as User[];
 			}
 
 			// ルームエンティティを生成して返す
@@ -472,4 +444,5 @@ export class SqliteRoomRepository implements IRoomRepository {
 			throw new Error("Failed to find active room by userId");
 		}
 	}
+
 }

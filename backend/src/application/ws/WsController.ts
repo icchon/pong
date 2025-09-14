@@ -32,6 +32,7 @@ export class WsController {
 		}
 	}
 
+
 	public async onConnection(
 		socket: WebSocket,
 		sendMessage: (socket: WebSocket, message: string) => void,
@@ -159,31 +160,14 @@ export class WsController {
 					} else {
 						// 待機中の場合、接続したクライアントに現在のルーム状態を送信
 						console.log(
-							`[wsController] Room ${room.room_id} is in waiting state, sending current room status`
+							`[wsController] Room ${room.room_id} is in waiting state, using broadcastRoomStatus to send proper ready states`
 						);
 
-						const roomStatusMessage = {
-							type: "room.status",
-							data: {
-								players: room.participants.map((p: any) => ({
-									id: p.user_id.toString(),
-									name: p.name,
-									ready: p.is_ready || false,
-								})),
-								ownerId: room.owner_id?.toString(),
-								isRandom: room.is_random,
-								gameSettings: {
-									ballSpeed: 5, // Default ball speed - should be loaded from database
-								},
-							},
-						};
-						// 即座に送信
-						sendMessage(socket, JSON.stringify(roomStatusMessage));
+						// トーナメントの場合の特別処理は、WsPluginで直接処理する方が適切
+						console.log(`[wsController] Game context: ${authSocket.gameContext}`);
 
-						// さらに少し遅延して再送信（クライアントのメッセージリスナーが確実に準備されるまで）
-						setTimeout(() => {
-							sendMessage(socket, JSON.stringify(roomStatusMessage));
-						}, 200);
+						// RoomService.broadcastRoomStatusを使って正しいready状態を送信
+						roomService.broadcastRoomStatus(room);
 					}
 				} else {
 					console.warn(
@@ -222,7 +206,24 @@ export class WsController {
 
 			console.log(`[wsController] Dispatching message type: ${type}`);
 			const messageTypePrefix = type.split(".")[0];
-			const handler = this.messageHandlers.get(messageTypePrefix);
+			
+			// game.* メッセージの場合、コンテキストに基づいてルーティング
+			let handler = this.messageHandlers.get(messageTypePrefix);
+			
+			if (messageTypePrefix === "game") {
+				const authSocket = socket as AuthenticatedWebSocket;
+				const gameContext = authSocket.gameContext;
+				
+				if (gameContext === "duel") {
+					handler = this.messageHandlers.get("duel");
+					console.log(`[wsController] Routing game.* message to duel handler`);
+				} else if (gameContext === "tournament") {
+					handler = this.messageHandlers.get("tournament");
+					console.log(`[wsController] Routing game.* message to tournament handler`);
+				} else {
+					console.warn(`[wsController] Unknown game context: ${gameContext}, falling back to prefix routing`);
+				}
+			}
 
 			if (!handler) {
 				console.error(`[wsController] No handler found for message type: ${type}`);

@@ -12,6 +12,7 @@ import { IUserRepository } from "../../domain/repositories/IUserRepository";
 export interface AuthenticatedWebSocket extends WebSocket {
 	userId: number;
 	roomId?: number;
+	gameContext?: "duel" | "tournament"; // コンテキスト情報を追加
 }
 
 export function createWebSocketRoutes(
@@ -43,6 +44,7 @@ export function createWebSocketRoutes(
 						const roomMatchingId = parseInt(roomIdStr, 10);
 						if (!isNaN(roomMatchingId)) {
 							socket.roomId = roomMatchingId; // Note: This is actually roomMatchingId
+							socket.gameContext = "tournament"; // Tournament WebSocketエンドポイント
 						} else {
 							console.log("WebSocket connection with invalid roomId");
 							return;
@@ -52,31 +54,54 @@ export function createWebSocketRoutes(
 						return;
 					}
 
-					const token = (req.query as { token?: string }).token;
+					// サブプロトコルからトークンを抽出
+					const protocols = (connection as any).protocol || (connection as any).protocols;
+					console.log("DEBUG: WebSocket protocols received:", protocols, typeof protocols);
+					let token: string | null = null;
+					
+					if (Array.isArray(protocols)) {
+						// 複数のプロトコルがある場合
+						console.log("DEBUG: Protocols is array:", protocols);
+						const bearerProtocol = protocols.find((p: string) => p.startsWith('Bearer.'));
+						if (bearerProtocol) {
+							token = bearerProtocol.substring('Bearer.'.length);
+							console.log("DEBUG: Found Bearer protocol:", bearerProtocol.substring(0, 20) + "...");
+						}
+					} else if (typeof protocols === 'string' && protocols.startsWith('Bearer.')) {
+						// 単一のプロトコル
+						console.log("DEBUG: Protocols is string:", protocols.substring(0, 20) + "...");
+						token = protocols.substring('Bearer.'.length);
+					} else {
+						console.log("DEBUG: No Bearer protocol found. Protocols:", protocols);
+					}
+					
 					if (token) {
 						try {
 							const decoded = fastify.jwt.verify(token) as { userId: number };
 							(req as any).user = decoded;
 							socket.userId = decoded.userId;
 							console.log(
-								"WebSocket authenticated user from query:",
+								"WebSocket authenticated user from subprotocol:",
 								socket.userId,
 								"roomId:",
 								socket.roomId
 							);
-						} catch (queryError) {
+						} catch (protocolError) {
 							console.log(
-								"WebSocket connection with invalid token in query:",
-								queryError
+								"WebSocket connection with invalid token in subprotocol:",
+								protocolError
 							);
 							return;
 						}
 					} else {
-						console.log("WebSocket connection without valid authentication:");
+						console.log("WebSocket connection without valid authentication in subprotocol");
 						return;
 					}
 
-					// まず接続処理を行ってからクライアントを追加
+					// まずクライアントを追加してから接続処理を行う
+					wsService.addClient(socket, socket.userId);
+
+					// クライアント追加後に接続処理を実行
 					await wsController.onConnection(
 						socket,
 						wsService.sendMessage,
@@ -86,8 +111,8 @@ export function createWebSocketRoutes(
 						userRepository
 					);
 
-					// 接続処理完了後にクライアントを追加
-					wsService.addClient(socket, socket.userId);
+					// トーナメント接続時の特別処理は削除
+					// (trounamentGameManager依存を排除)
 
 					socket.on("message", (message: RawData) => {
 						console.log(
@@ -139,6 +164,7 @@ export function createWebSocketRoutes(
 						const roomMatchingId = parseInt(roomIdStr, 10);
 						if (!isNaN(roomMatchingId)) {
 							socket.roomId = roomMatchingId; // Note: This is actually roomMatchingId
+							socket.gameContext = "duel"; // Duel WebSocketエンドポイント
 						} else {
 							console.log("WebSocket connection with invalid roomId");
 							return;
@@ -149,27 +175,47 @@ export function createWebSocketRoutes(
 					}
 
 					// JWT認証
-					const token = (req.query as { token?: string }).token;
+					// サブプロトコルからトークンを抽出
+					const protocols = (connection as any).protocol || (connection as any).protocols;
+					console.log("DEBUG: WebSocket protocols received:", protocols, typeof protocols);
+					let token: string | null = null;
+					
+					if (Array.isArray(protocols)) {
+						// 複数のプロトコルがある場合
+						console.log("DEBUG: Protocols is array:", protocols);
+						const bearerProtocol = protocols.find((p: string) => p.startsWith('Bearer.'));
+						if (bearerProtocol) {
+							token = bearerProtocol.substring('Bearer.'.length);
+							console.log("DEBUG: Found Bearer protocol:", bearerProtocol.substring(0, 20) + "...");
+						}
+					} else if (typeof protocols === 'string' && protocols.startsWith('Bearer.')) {
+						// 単一のプロトコル
+						console.log("DEBUG: Protocols is string:", protocols.substring(0, 20) + "...");
+						token = protocols.substring('Bearer.'.length);
+					} else {
+						console.log("DEBUG: No Bearer protocol found. Protocols:", protocols);
+					}
+					
 					if (token) {
 						try {
 							const decoded = fastify.jwt.verify(token) as { userId: number };
 							(req as any).user = decoded;
 							socket.userId = decoded.userId;
 							console.log(
-								"WebSocket authenticated user from query:",
+								"WebSocket authenticated user from subprotocol:",
 								socket.userId,
 								"roomId:",
 								socket.roomId
 							);
-						} catch (queryError) {
+						} catch (protocolError) {
 							console.log(
-								"WebSocket connection with invalid token in query:",
-								queryError
+								"WebSocket connection with invalid token in subprotocol:",
+								protocolError
 							);
 							return;
 						}
 					} else {
-						console.log("WebSocket connection without valid authentication:");
+						console.log("WebSocket connection without valid authentication in subprotocol");
 						return;
 					}
 

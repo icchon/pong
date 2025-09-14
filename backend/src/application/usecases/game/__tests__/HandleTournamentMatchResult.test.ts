@@ -12,7 +12,11 @@ const mockMatchRepository: jest.Mocked<IMatchRepository> = {
 	update: jest.fn<Promise<boolean>, [Match]>(),
 	create: jest.fn(),
 	findById: jest.fn(),
+	findByRoomId: jest.fn(),
 	paginate: jest.fn(),
+	setMatchParticipantReady: jest.fn(),
+	getMatchParticipantReadyStates: jest.fn(),
+	addParticipant: jest.fn(),
 };
 
 const mockTournamentService: jest.Mocked<TournamentService> = {
