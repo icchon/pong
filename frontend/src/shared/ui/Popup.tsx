@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { DismissButton } from "./DismissButton";
 
 type PopupButton = {
 	label: string;
@@ -27,11 +28,7 @@ export function Popup({
 		<div className="bg-[var(--background)] absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 p-4 border-1 rounded-md">
 			<div className="flex justify-between items-center mb-4">
 				<span className="font-bold">{title}</span>
-				{showCloseButton && (
-					<button onClick={onClose} className="text-red-500 font-bold">
-						✕
-					</button>
-				)}
+				{showCloseButton && <DismissButton onClick={onClose} />}
 			</div>
 			{message && <div className="mb-4">{message}</div>}
 			{children} {/* children をレンダリングする */}
