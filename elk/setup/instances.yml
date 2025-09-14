@@ -14,3 +14,6 @@ instances:
   - name: prometheus
     dns: [ "prometheus", "localhost" ]
     ip: ["127.0.0.1"]
+  - name: grafana
+    dns: [ "grafana", "localhost" ]
+    ip: ["127.0.0.1"]
