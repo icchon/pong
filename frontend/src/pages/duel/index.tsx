@@ -2,9 +2,9 @@ import { GamePage, GameLobby, GameRender } from "../../shared/game";
 import { useDuelLobby } from "../../features/duel-game/model/useDuelLobby";
 
 // DuelLobbyコンポーネントをGameLobbyでラップ
-const DuelLobbyWrapper = (props: React.ComponentProps<typeof GameLobby>) => (
-	<GameLobby {...props} gameType="duel" useLobbyHook={useDuelLobby} />
-);
+const DuelLobbyWrapper = (
+	props: Omit<React.ComponentProps<typeof GameLobby>, "gameType" | "useLobbyHook">
+) => <GameLobby {...props} gameType="duel" useLobbyHook={useDuelLobby} />;
 
 // DuelRenderコンポーネントをGameRenderでラップ
 const DuelRenderWrapper = (props: React.ComponentProps<typeof GameRender>) => (

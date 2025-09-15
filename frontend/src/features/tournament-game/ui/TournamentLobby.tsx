@@ -46,19 +46,15 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 		}
 	}, [roomId, isConnected, connect, hasLeftRoom]);
 
-	// 接続完了後にトーナメント状態を要求
+	// 接続完了後にルーム状態を要求（サーバーが自動的にトーナメント状態も送信）
 	React.useEffect(() => {
 		if (isConnected && roomId && user?.user_id) {
-			console.log("[TournamentLobby] Connected, requesting tournament status and bracket");
-			// トーナメント状態を要求
+			console.log("[TournamentLobby] Connected, requesting room status");
+			// ルーム状態を要求（サーバーが自動的にトーナメント情報も提供）
 			setTimeout(() => {
 				send({
-					type: "tournament.status",
-					data: {},
-				});
-				send({
-					type: "tournament.bracket",
-					data: {},
+					type: "room.status_request",
+					data: { roomId },
 				});
 			}, 100); // 少し遅延して送信
 		}

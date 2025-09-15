@@ -13,7 +13,7 @@ import type {
 } from "@pong/shared/types/tournament";
 
 interface GameLobbyProps {
-	setRenderState: (state: "lobby" | "playing") => void;
+	setRenderState: (state: "lobby" | "playing" | "ready") => void;
 	roomId?: string;
 	isRandom?: boolean;
 	send: (message: ClientMessage) => boolean;
@@ -21,7 +21,13 @@ interface GameLobbyProps {
 	connect: () => void;
 	isConnected: boolean;
 	gameType: "duel" | "tournament";
-	useLobbyHook?: (roomStatus?: RoomStatusData | null) => unknown; // DuelLobby用のuseDuelLobbyフック（オプション）
+	useLobbyHook?: (roomStatus?: RoomStatusData | null) => {
+		opponent?: { id: string; name: string; ready: boolean };
+		currentUser?: { id: string; name: string; ready: boolean };
+		ownerId?: string;
+		isRandom?: boolean;
+		gameSettings?: any;
+	}; // DuelLobby用のuseDuelLobbyフック（オプション）
 	roomStatus?: RoomStatusData | null;
 	tournamentStatus?: TournamentStatusData | null;
 	tournamentBracket?: TournamentBracketData | null;
@@ -128,7 +134,7 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 	};
 
 	// プレイヤーリストを表示する関数
-	const playerList = () => {
+	const playerList = (): React.ReactNode => {
 		if (gameType === "duel" && lobbyData) {
 			// Duel用: 既存のロジックを使用
 			const { opponent, currentUser } = lobbyData;

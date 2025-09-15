@@ -53,8 +53,8 @@ const TournamentBracketTree: React.FC<{ bracketData: TournamentBracketData }> = 
 				match_id: "final-placeholder",
 				round_number: final.round_number,
 				match_order_in_round: final.match_order_in_round,
-				player1: { id: "tbd1", name: "?" },
-				player2: { id: "tbd2", name: "?" },
+				player1: { id: "tbd1", name: "?", ready: false },
+				player2: { id: "tbd2", name: "?", ready: false },
 				winner_id: null,
 				status: "waiting" as const,
 				is_bye: false,
@@ -68,8 +68,8 @@ const TournamentBracketTree: React.FC<{ bracketData: TournamentBracketData }> = 
 				match_id: "final-placeholder",
 				round_number: (semifinalRound?.round_number || 1) + 1,
 				match_order_in_round: 1,
-				player1: { id: "tbd1", name: "?" },
-				player2: { id: "tbd2", name: "?" },
+				player1: { id: "tbd1", name: "?", ready: false },
+				player2: { id: "tbd2", name: "?", ready: false },
 				winner_id: null,
 				status: "waiting" as const,
 				is_bye: false,
@@ -152,13 +152,6 @@ const TournamentBracketTree: React.FC<{ bracketData: TournamentBracketData }> = 
 				</div>
 			</div>
 		);
-	};
-
-	// Determine round types dynamically
-	const getRoundType = (roundNumber: number, totalRounds: number) => {
-		if (roundNumber === totalRounds) return "FINAL";
-		if (roundNumber === totalRounds - 1) return "SEMI-FINAL";
-		return `ROUND ${roundNumber}`;
 	};
 
 	return (
