@@ -71,7 +71,9 @@ export const UserStatsPopup = ({ userId, onClose }: UserStatsPopupProps) => {
 						{stats.ratingHistory && stats.ratingHistory.length > 0 ? (
 							<StatsGraph
 								data={stats.ratingHistory.map((h) => h.rating)}
-								labels={stats.ratingHistory.map((h) => new Date(h.date).toLocaleDateString())}
+								labels={stats.ratingHistory.map((h) =>
+									new Date(h.date).toLocaleDateString()
+								)}
 							/>
 						) : (
 							<h1 className="my-4 text-sm">No ratings found</h1>
