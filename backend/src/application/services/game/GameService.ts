@@ -431,6 +431,12 @@ export class GameService {
 			`[GameService] finishGame called - winner: ${winner.user_id}:${winner.name}, reason: ${reason}`
 		);
 
+		// スコアをMatchに反映
+		this.match.updateScore(this.player1Score, this.player2Score);
+		console.log(
+			`[GameService] Updating match score before finish: ${this.match.player1_score}-${this.match.player2_score}`
+		);
+
 		// マッチを終了状態にする
 		console.log(`[GameService] Finishing match ${this.match.match_id}`);
 		this.match.finish(winner);

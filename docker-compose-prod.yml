@@ -1,17 +1,23 @@
 services:
   nginx:
-    image: nginx:alpine
+    image: owasp/modsecurity-crs:4.17.1-nginx-alpine-202508061208
     container_name: nginx
     ports:
       - "8080:443"
     volumes:
-      - ./nginx/prod/nginx.prod.conf:/etc/nginx/nginx.conf.template:ro
+      - ./nginx/prod/nginx.prod.conf:/etc/nginx/conf.d/nginx.prod.conf:ro
       - ./nginx/prod/certs:/etc/nginx/certs:ro
-      - ./nginx/prod/entrypoint.sh:/entrypoint.sh:ro
       - frontend_build:/usr/share/nginx/html:ro
+    user: "root"
     environment:
+      - BACKEND=http://api:3100
+      # ModSecurity settings
+      - PARANOIA=4
+      - ANOMALY_INBOUND=5
+      - ANOMALY_OUTBOUND=5
+      - REPORTING_LEVEL=2
       - PROD_DOMAIN=${PROD_DOMAIN}
-    entrypoint: ["/entrypoint.sh"]
+      - NO_DEFAULT_SERVER=true
     depends_on:
       - api
       - frontend_init
