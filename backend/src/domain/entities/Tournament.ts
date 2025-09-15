@@ -4,7 +4,7 @@ import type { Status } from "./Room";
 
 // トーナメント設定定数
 const TOURNAMENT_CONFIG = {
-	VALID_PARTICIPANT_COUNTS: [4, 8]
+	VALID_PARTICIPANT_COUNTS: [4]
 };
 
 export class Tournament {

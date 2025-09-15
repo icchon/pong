@@ -215,9 +215,6 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 				<div className="text-center p-8 bg-black/60 border border-[var(--accent)] rounded-xl shadow-2xl backdrop-blur-sm max-w-2xl">
 					<div className="mb-8">
 						<div className="mb-6">
-							<div className="w-20 h-20 mx-auto mb-6 bg-gradient-to-r from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center">
-								<span className="text-4xl">🏆</span>
-							</div>
 							<h2 className="text-4xl font-bold text-[var(--accent)] mb-2">Tournament Complete!</h2>
 							<div className="text-2xl font-bold text-white mb-4">
 								Winner: <span className="text-[var(--secondary)]">{tournamentStatus.winner?.name || "Unknown"}</span>
@@ -227,27 +224,13 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 							</p>
 						</div>
 						
-						{/* Tournament Summary */}
-						<div className="bg-gray-800/50 rounded-lg p-4 mb-6">
-							<h3 className="text-xl font-bold text-[var(--primary)] mb-3">Tournament Summary</h3>
-							<div className="grid grid-cols-2 gap-4 text-sm">
-								<div>
-									<span className="text-gray-400">Total Rounds:</span>
-									<span className="text-white ml-2">{tournamentStatus.total_rounds}</span>
-								</div>
-								<div>
-									<span className="text-gray-400">Participants:</span>
-									<span className="text-white ml-2">{tournamentStatus.total_participants}</span>
-								</div>
-							</div>
-						</div>
 					</div>
 
 					<button
 						onClick={handleLeaveRoom}
 						className="w-full px-8 py-4 bg-gradient-to-r from-[var(--primary)] to-[var(--secondary)] hover:from-[var(--primary)]/90 hover:to-[var(--secondary)]/90 text-white text-xl font-bold rounded-lg transition-all duration-200 orbitron-400 hover:scale-105"
 					>
-						BACK TO HOME
+						OK
 					</button>
 				</div>
 			</div>
@@ -273,7 +256,6 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 							<div className="text-xl text-white mb-4">
 								{tournamentStatus.current_match.player1?.name} vs {tournamentStatus.current_match.player2?.name}
 							</div>
-							<p className="text-lg text-gray-300 mb-4">準備ができたらREADYボタンを押してください</p>
 						</div>
 
 						{/* Ready Button */}
@@ -302,20 +284,8 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 					<div className="mb-6">
 						<div className="w-16 h-16 mx-auto mb-4 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin"></div>
 						<h2 className="text-2xl font-bold text-[var(--primary)] mb-4">Tournament in Progress</h2>
-						<p className="text-lg text-white mb-2">現在他のプレイヤーの対戦を待っています...</p>
-						<p className="text-sm text-gray-300 mb-4">Please wait while other players compete.</p>
+						<p className="text-lg text-white mb-4">Please wait while other players compete.</p>
 						
-						{tournamentStatus.current_match && (
-							<div className="mt-4 p-4 bg-gray-800/50 rounded-lg">
-								<h3 className="text-lg font-bold text-[var(--secondary)] mb-2">Current Match</h3>
-								<p className="text-white">
-									{tournamentStatus.current_match.player1?.name} vs {tournamentStatus.current_match.player2?.name}
-								</p>
-								<p className="text-sm text-gray-300 mt-1">
-									Round {tournamentStatus.current_round} of {tournamentStatus.total_rounds}
-								</p>
-							</div>
-						)}
 					</div>
 				</div>
 			</div>

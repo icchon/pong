@@ -1,15 +1,11 @@
 import { Popup } from "../../../shared/ui/Popup";
 
-// 有効なトーナメントサイズを定義（拡張可能）
-export type TournamentSize = 4 | 8 | 16 | 32;
+// 有効なトーナメントサイズを定義（4人固定）
+export type TournamentSize = 4;
 
-// Default available tournament sizes
+// Default available tournament sizes (固定4人)
 const AVAILABLE_TOURNAMENT_SIZES: { size: TournamentSize; label: string; description?: string }[] = [
-	{ size: 4, label: "4 Player Tournament", description: "Quick & Easy" },
-	{ size: 8, label: "8 Player Tournament", description: "Standard Size" },
-	// Future expansion (commented out)
-	// { size: 16, label: "16 Player Tournament", description: "Large Scale" },
-	// { size: 32, label: "32 Player Tournament", description: "Massive Scale" },
+	{ size: 4, label: "4 Player Tournament", description: "Standard Tournament" },
 ];
 
 type TournamentSizeSelectionPopupProps = {

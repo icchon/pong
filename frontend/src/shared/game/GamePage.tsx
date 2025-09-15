@@ -438,7 +438,7 @@ export const GamePage: React.FC<GamePageProps> = ({
 					showCloseButton={false}
 					buttons={gameResult.isTournamentMatch ? [
 						{
-							label: "Continue Tournament",
+							label: "OK",
 							onClick: () => {
 								setGameResult({ message: "", show: false });
 								setRenderState("lobby");
@@ -491,8 +491,9 @@ export const GamePage: React.FC<GamePageProps> = ({
 					tournamentStatus={tournamentStatus}
 					isVisible={showTournamentResults}
 					onClose={() => {
-						console.log(`[${gameType}] Tournament results popup closed`);
+						console.log(`[${gameType}] Tournament results popup closed, returning to tournament lobby`);
 						setShowTournamentResults(false);
+						setRenderState("lobby");
 					}}
 				/>
 			)}
