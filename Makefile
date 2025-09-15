@@ -86,10 +86,23 @@ ssl-dev:
 ssl-prod: #一時的に自己証明書を用いる
 	$(call generate_ssl_cert,$(NGINX_PROD_SSL),prod)
 
+dev:
+	docker-compose build
+	docker-compose up -d
+
+dev-elk:
+	docker-compose build
+	docker-compose --profile elk up -d
+
 prod:
 	docker-compose -f docker-compose-prod.yml build
 	docker-compose -f docker-compose-prod.yml --profile init run --rm db_init
 	docker-compose -f docker-compose-prod.yml up -d
+
+prod-elk:
+	docker-compose -f docker-compose-prod.yml build
+	docker-compose -f docker-compose-prod.yml --profile init run --rm db_init
+	docker-compose -f docker-compose-prod.yml --profile elk up -d
 
 down:
 	docker-compose down -v
@@ -117,12 +130,9 @@ clean:
 	-find . -type d \( -name "node_modules" -o -name "coverage" -o -name "dist" \) -exec rm -rf {} +
 
 docker-clean:
-	docker-compose down --volumes --remove-orphans
-	docker-compose --profile tools down --volumes --remove-orphans
-	docker-compose --profile init down --volumes --remove-orphans
-	docker-compose -f docker-compose-prod.yml down --volumes --remove-orphans
-	docker-compose -f docker-compose-prod.yml --profile tools down --volumes --remove-orphans
-	docker-compose -f docker-compose-prod.yml --profile init down --volumes --remove-orphans
+	docker-compose --profile elk --profile tools --profile init down --volumes --remove-orphans
+	docker-compose -f docker-compose-prod.yml --profile elk --profile tools --profile init down --volumes --remove-orphans
+	-docker network rm transcendence_dev_network transcendence_prod_network 2>/dev/null || true
 
 fclean: clean docker-clean
 	docker system prune -f

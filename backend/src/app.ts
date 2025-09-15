@@ -160,12 +160,14 @@ async function main() {
 
 		// 本来ルート登録だけここ
 		// AuthService生成
-		console.log("server.jwt is", server.jwt);
+		logger.debug("Server JWT initialized", { hasJWT: !!server.jwt });
 		logger.info(
 			"Server is running on http://localhost:8080/api(dev, prod) http://localhost:3100/api(dev)"
 		);
 	} catch (error) {
-		console.error("Error starting server:", error);
+		logger.error("Server startup failed", {
+			error: error instanceof Error ? error.message : error,
+		});
 	}
 	// server.log.info(`[diag] hasDecorator(jwt)=${Boolean(server.hasDecorator?.('jwt'))}`);
 	// server.log.info(`[diag] typeof server.jwt?.sign = ${typeof (server as any).jwt?.sign}`);

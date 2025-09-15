@@ -3,6 +3,7 @@ import { GameManager } from "../../services/game/GameManager";
 import { PlayerInput } from "../../services/game/GameService";
 import { ClientMessage } from "@pong/shared/types/events";
 import { RoomService } from "../../services/game/RoomService";
+import logger from "../../../infrastructure/logging/logging";
 
 // wsPlugin.tsで定義した型をここでも使えるようにする
 interface AuthenticatedWebSocket extends WebSocket {
@@ -32,7 +33,7 @@ export class GameHandler implements MessageHandler {
 		const { userId, roomId } = socket;
 
 		if (!userId || roomId === undefined) {
-			console.error("[GameHandler] Connection details not found for socket.");
+			logger.error("[GameHandler] Connection details not found for socket.");
 			// TODO: クライアントにエラーメッセージを送信
 			return;
 		}
@@ -70,7 +71,7 @@ export class GameHandler implements MessageHandler {
 				// userIdとroomMatchingIdはWebSocket接続情報から取得
 				const result = await this.roomService.setPlayerReadyByMatchingId(roomId, userId);
 				if (result.isErr()) {
-					console.error("[GameHandler] Error setting player ready:", result.error);
+					logger.error("[GameHandler] Error setting player ready:", result.error);
 					sendMessage(
 						socket,
 						JSON.stringify({
@@ -101,7 +102,7 @@ export class GameHandler implements MessageHandler {
 				break;
 			}
 			default:
-				console.warn(`[GameHandler] Unknown game message type: ${message.type}`);
+				logger.warn(`[GameHandler] Unknown game message type: ${message.type}`);
 				sendMessage(
 					socket,
 					JSON.stringify({

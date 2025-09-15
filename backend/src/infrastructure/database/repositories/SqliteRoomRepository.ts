@@ -2,6 +2,7 @@ import { IRoomRepository } from "../../../domain/repositories/IRoomRepository";
 import { Room } from "../../../domain/entities/Room";
 import { User } from "../../../domain/entities/User";
 import { Database } from "better-sqlite3";
+import logger from "../../logging/logging";
 import { Status } from "../../../domain/entities/Room"; // ステータスだけで独立させる
 
 type UserId = {
@@ -105,7 +106,7 @@ export class SqliteRoomRepository implements IRoomRepository {
 		try {
 			return createRoomTransaction(gameType, maxParticipants, isRandom, ownerId);
 		} catch (error) {
-			console.error("Error creating room:", error);
+			logger.error("Error creating room:", error);
 			throw new Error("Failed to create room");
 		}
 	}
@@ -171,7 +172,7 @@ export class SqliteRoomRepository implements IRoomRepository {
 		try {
 			updateRoomTransaction(room);
 		} catch (error) {
-			console.error("Error updating room:", error);
+			logger.error("Error updating room:", error);
 			throw new Error("Failed to update room");
 		}
 		return true;
@@ -234,7 +235,7 @@ export class SqliteRoomRepository implements IRoomRepository {
 		try {
 			return findByRoomIdTransaction(roomId);
 		} catch (error) {
-			console.error("Error finding room by RoomID:", error);
+			logger.error("Error finding room by RoomID:", error);
 			throw new Error("Failed to find room");
 		}
 	}
@@ -294,7 +295,7 @@ export class SqliteRoomRepository implements IRoomRepository {
 		try {
 			return findByMatchingIdTransaction(matchingId, gameType);
 		} catch (error) {
-			console.error("Error finding room by MatchingID:", error);
+			logger.error("Error finding room by MatchingID:", error);
 			throw new Error("Failed to find room");
 		}
 	}
@@ -369,7 +370,7 @@ export class SqliteRoomRepository implements IRoomRepository {
 		try {
 			return findDuelRandomRoomTransaction();
 		} catch (error) {
-			console.error("Error finding duel random room:", error);
+			logger.error("Error finding duel random room:", error);
 			throw new Error("Failed to find duel random room");
 		}
 	}
@@ -380,7 +381,7 @@ export class SqliteRoomRepository implements IRoomRepository {
         `);
 		const info = deleteRoomStmt.run(roomId);
 		if (info.changes === 0) {
-			console.error(`No room found with ID: ${roomId}`);
+			logger.error(`No room found with ID: ${roomId}`);
 			return false;
 		}
 		return Promise.resolve(true);
@@ -398,7 +399,7 @@ export class SqliteRoomRepository implements IRoomRepository {
         `);
 		const info = updateStmt.run(isReady ? 1 : 0, roomId, userId);
 		if (info.changes === 0) {
-			console.warn(
+			logger.warn(
 				`No participant found with userId: ${userId} in roomId: ${roomId} to update ready status.`
 			);
 			return false;
@@ -468,7 +469,7 @@ export class SqliteRoomRepository implements IRoomRepository {
 		try {
 			return findActiveRoomTransaction(userId);
 		} catch (error) {
-			console.error("Error finding active room by userId:", error);
+			logger.error("Error finding active room by userId:", error);
 			throw new Error("Failed to find active room by userId");
 		}
 	}

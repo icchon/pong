@@ -4,6 +4,7 @@ import { RoomService } from "../services/game/RoomService";
 import { IUserRepository } from "../../domain/repositories/IUserRepository";
 import { DisconnectionHandler } from "./handlers/DisconnectionHandler";
 import { AuthenticatedWebSocket } from "./WsPlugin";
+import logger from "../../infrastructure/logging/logging";
 // import type { ClientMessage } from "@pong/shared/types/events";
 
 interface MessageHandler {
@@ -191,7 +192,7 @@ export class WsController {
 					);
 				}
 			} catch (error) {
-				console.error("[wsController] Error sending room status on connection:", error);
+				logger.error("[wsController] Error sending room status on connection:", error);
 			}
 		}
 	}
@@ -209,7 +210,7 @@ export class WsController {
 			const { type, data } = parsedMessage;
 
 			if (!type) {
-				console.error("[wsController] Message type is missing", parsedMessage);
+				logger.error("[wsController] Message type is missing", parsedMessage);
 				sendMessage(
 					socket,
 					JSON.stringify({
@@ -225,7 +226,7 @@ export class WsController {
 			const handler = this.messageHandlers.get(messageTypePrefix);
 
 			if (!handler) {
-				console.error(`[wsController] No handler found for message type: ${type}`);
+				logger.error(`[wsController] No handler found for message type: ${type}`);
 				sendMessage(
 					socket,
 					JSON.stringify({
@@ -241,7 +242,7 @@ export class WsController {
 
 			await handler.handle(socket, { type, data }, sendMessage);
 		} catch (error) {
-			console.error("[wsController] Failed to process WebSocket message:", error);
+			logger.error("[wsController] Failed to process WebSocket message:", error);
 			sendMessage(
 				socket,
 				JSON.stringify({
@@ -265,14 +266,14 @@ export class WsController {
 			try {
 				await this.disconnectionHandler.handleDisconnection(authSocket);
 			} catch (error) {
-				console.error("[wsController] Error handling disconnection:", error);
+				logger.error("[wsController] Error handling disconnection:", error);
 			}
 		}
 	}
 
 	public async onError(socket: WebSocket, error: Error): Promise<void> {
 		const authSocket = socket as AuthenticatedWebSocket;
-		console.error(`[wsController] WebSocket error for userId=${authSocket.userId}:`, error);
+		logger.error(`[wsController] WebSocket error for userId=${authSocket.userId}:`, error);
 
 		// エラー時も切断として処理
 		await this.onClose(socket);

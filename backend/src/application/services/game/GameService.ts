@@ -7,6 +7,7 @@ import { StatsService } from "../../../domain/services/StatsService";
 import { IMatchRepository } from "../../../domain/repositories/IMatchRepository";
 
 import { WsService } from "../../ws/WsService";
+import logger from "../../../infrastructure/logging/logging";
 
 // プレイヤーからの入力を表現するインターフェース
 export interface PlayerInput {
@@ -482,7 +483,7 @@ export class GameService {
 					);
 				}
 			} catch (error) {
-				console.error(`[GameService] ❌ Failed to update match in database:`, error);
+				logger.error(`[GameService] ❌ Failed to update match in database:`, error);
 			}
 		} else {
 			console.warn(
@@ -506,12 +507,12 @@ export class GameService {
 		);
 
 		if (!this.statsService) {
-			console.error("[GameService] StatsService not available!");
+			logger.error("[GameService] StatsService not available!");
 			return;
 		}
 
 		if (!this.match.winner_id) {
-			console.error("[GameService] No winner_id set!");
+			logger.error("[GameService] No winner_id set!");
 			return;
 		}
 
@@ -523,7 +524,7 @@ export class GameService {
 		);
 
 		if (!winner || !loser) {
-			console.error("[GameService] Winner or loser not found!");
+			logger.error("[GameService] Winner or loser not found!");
 			return;
 		}
 
@@ -537,7 +538,7 @@ export class GameService {
 				`[GameService] ✅ Game stats updated successfully: ${winner.name} beat ${loser.name}`
 			);
 		} catch (error) {
-			console.error("[GameService] ❌ Failed to update game stats:", error);
+			logger.error("[GameService] ❌ Failed to update game stats:", error);
 		}
 	}
 }
