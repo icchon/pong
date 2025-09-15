@@ -10,7 +10,7 @@ export type { MatchHistory, MatchHistoryResponse };
 
 export interface RatingDataPoint {
 	rating: number;
-	recordedAt: string;
+	date: string;
 }
 
 export interface UserStatsResponse {
