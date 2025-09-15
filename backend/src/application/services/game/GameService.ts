@@ -484,17 +484,18 @@ export class GameService {
 		}
 
 		try {
-			// トーナメントマッチの場合は個別の試合での統計更新をスキップ
-			if (this.tournamentBroadcaster) {
-				console.log(
-					`[GameService] Skipping stats update for tournament match ${this.match.match_id}`
-				);
-				return;
-			}
+			// StatsServiceを使用してゲーム統計を更新（トーナメントでも更新する）
+			const gameType = this.tournamentBroadcaster ? "tournament" : "duel";
+			const room = { game_type: gameType };
 
-			// StatsServiceを使用してゲーム統計を更新
-			const room = { game_type: "duel" }; // 仮のroomオブジェクト
+			console.log(
+				`[GameService] Updating stats for ${gameType} match ${this.match.match_id}`
+			);
 			await this.statsService.updateUsersStats(this.match, room as any);
+
+			console.log(
+				`[GameService] Stats updated successfully for ${gameType} match ${this.match.match_id}`
+			);
 		} catch (error) {
 			console.error("[GameService] Failed to record game result:", error);
 		}
