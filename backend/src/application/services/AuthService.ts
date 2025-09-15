@@ -12,6 +12,7 @@ import { JWT } from "@fastify/jwt";
 import { v4 as uuidv4 } from "uuid";
 import { add } from "date-fns";
 import { ISessionRepository } from "../../domain/repositories/ISessionRepository";
+import logger from "../../infrastructure/logging/logging";
 
 export class AuthService implements IAuthService {
 	private findOrCreateUser: FindOrCreateUser;
@@ -81,7 +82,7 @@ export class AuthService implements IAuthService {
 				// avatarUrl: userPayload?.avatarUrl || null,
 			};
 		} catch (error) {
-			console.error("Error finding or creating user:", error);
+			logger.error("Error finding or creating user:", error);
 			throw new Error("User authentication failed");
 		}
 	}

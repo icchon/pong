@@ -1,6 +1,7 @@
 import { IUserRepository } from "../../../domain/repositories/IUserRepository";
 import { User } from "../../../domain/entities/User";
 import { Database } from "better-sqlite3";
+import logger from "../../logging/logging";
 
 type UserRow = {
 	user_id: number;
@@ -58,7 +59,7 @@ export class SqliteUserRepository implements IUserRepository {
 		try {
 			return createUserTransaction(name, identifier);
 		} catch (error) {
-			console.error("Error creating user:", error);
+			logger.error("Error creating user:", error);
 			throw new Error("Failed to create user");
 		}
 	}
@@ -71,7 +72,7 @@ export class SqliteUserRepository implements IUserRepository {
             WHERE user_id = ?`);
 		const info = stmt.run(user.name, user.user_id);
 		if (info.changes === 0) {
-			console.error("User not found or no changes made");
+			logger.error("User not found or no changes made");
 			return false;
 		}
 		return true;
@@ -102,7 +103,7 @@ export class SqliteUserRepository implements IUserRepository {
 		try {
 			return findByIdTransaction(userId);
 		} catch (error) {
-			console.error("Error finding user by ID:", error);
+			logger.error("Error finding user by ID:", error);
 			return null;
 		}
 	}
@@ -123,7 +124,7 @@ export class SqliteUserRepository implements IUserRepository {
 
 			const existUserRow = stmt.get(identifier) as UserRow | undefined;
 			if (!existUserRow) {
-				console.error("User not found");
+				logger.error("User not found");
 				return null;
 			}
 
@@ -134,7 +135,7 @@ export class SqliteUserRepository implements IUserRepository {
 		try {
 			return findByIdentifierTransaction(identifier);
 		} catch (error) {
-			console.error("Error finding user by identifier:", error);
+			logger.error("Error finding user by identifier:", error);
 			return null;
 		}
 	}

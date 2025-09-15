@@ -32,6 +32,7 @@ services:
     container_name: api
     volumes:
       - ${DB_PATH}:/db
+      - api_logs:/usr/src/app/backend/logs
     env_file:
       - ./backend/.env
     platform: linux/amd64
@@ -80,8 +81,173 @@ services:
     networks:
       - transcendence_prod_network
 
+  setup_elk:
+    container_name: setup_elk
+    profiles:
+      - elk
+    build:
+        context: ./elk/setup
+        dockerfile: Dockerfile
+    volumes:
+      - devops_certs:/usr/share/elasticsearch/config/certs
+      - ./elk/setup/setup.sh:/usr/local/bin/setup.sh
+      - ./elk/setup/instances.yml:/usr/share/elasticsearch/instances.yml
+    user: root
+    env_file:
+      - .env
+    environment:
+        - ENVIRONMENT=${ENVIRONMENT}
+        - ES_PASSWORD=${ES_PASSWORD}
+        - KIBANA_PASSWORD=${KIBANA_PASSWORD}
+    command: >
+      sh -c "/usr/local/bin/setup.sh"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+           "[ -f config/certs/elasticsearch/elasticsearch.crt ]"
+        ]
+      interval: 1s
+      timeout: 5s
+      retries: 120
+    networks:
+      - transcendence_prod_network
+    attach: true
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.1.2
+    profiles:
+      - elk
+    container_name: elasticsearch
+    restart: unless-stopped
+    environment:
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m -Dlog4j2.formatMsgNoLookups=true
+      - node.name=elasticsearch
+      - discovery.type=single-node
+      - ELASTIC_PASSWORD=${ES_PASSWORD}
+      - bootstrap.memory_lock=true
+      - xpack.security.enabled=true
+      - xpack.security.http.ssl.enabled=true
+      - xpack.security.http.ssl.key=certs/elasticsearch/elasticsearch.key
+      - xpack.security.http.ssl.certificate=certs/elasticsearch/elasticsearch.crt
+      - xpack.security.http.ssl.certificate_authorities=certs/ca/ca.crt
+      - xpack.security.transport.ssl.enabled=true
+      - xpack.security.transport.ssl.key=certs/elasticsearch/elasticsearch.key
+      - xpack.security.transport.ssl.certificate=certs/elasticsearch/elasticsearch.crt
+      - xpack.security.transport.ssl.certificate_authorities=certs/ca/ca.crt
+      - xpack.security.transport.ssl.verification_mode=certificate
+    ports:
+      - "${ELASTICSEARCH_PORT:-9200}:9200"
+    networks:
+      - transcendence_prod_network
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+      - devops_certs:/usr/share/elasticsearch/config/certs
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -s --cacert config/certs/ca/ca.crt https://localhost:9200 | grep -q 'missing authentication credentials'",
+        ]
+      interval: 10s
+      timeout: 10s
+      retries: 120
+    depends_on:
+      setup_elk:
+        condition: service_healthy
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:9.1.2
+    profiles:
+      - elk
+    container_name: filebeat
+    volumes:
+      - ./elk/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - filebeat_data:/usr/share/filebeat/data
+      - api_logs:/usr/src/app/backend/logs:ro
+      - devops_certs:/usr/share/filebeat/certs
+    environment:
+      - TZ=Asia/Tokyo
+      - ELASTIC_HOSTS=https://elasticsearch:9200
+      - KIBANA_HOSTS=https://kibana:5601
+      - LOGSTASH_HOSTS=https://logstash:9600
+      - ELASTIC_USER=${ELASTIC_USER}
+      - ES_PASSWORD=${ES_PASSWORD}
+    user: root
+    depends_on:
+      logstash:
+        condition: service_healthy
+    networks:
+      - transcendence_prod_network
+    restart: unless-stopped
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:9.1.2
+    profiles:
+      - elk
+    container_name: logstash
+    environment:
+      - "LS_JAVA_OPTS=-Xms256m -Xmx256m"
+      - ELASTICSEARCH_USER=${ELASTIC_USER}
+      - ES_PASSWORD=${ES_PASSWORD}
+      - LS_JAVA_OPTS=-Xms512m -Xmx512m
+      - ELASTICSEARCH_HOSTS=https://elasticsearch:9200
+      - ENVIRONMENT=${ENVIRONMENT}
+    volumes:
+      - ./elk/logstash/config/logstash.yaml:/usr/share/logstash/config/logstash.yaml
+      - ./elk/logstash/pipeline:/usr/share/logstash/pipeline
+      - devops_certs:/usr/share/logstash/certs
+    ports:
+      - "5044:5044"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/5044'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - transcendence_prod_network
+    user: "1000:0"
+    restart: unless-stopped
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:9.1.2
+    profiles:
+      - elk
+    container_name: kibana
+    environment:
+      - TZ=Asia/Tokyo
+      - SERVER_NAME=kibana
+      - ELASTICSEARCH_HOSTS=https://elasticsearch:9200
+      - ELASTICSEARCH_USERNAME=kibana_system
+      - ELASTICSEARCH_PASSWORD=${KIBANA_PASSWORD}
+      - XPACK_SECURITY_ENROLLMENT_ENABLED=false
+      - SERVER_SSL_ENABLED=true
+      - SERVER_SSL_CERTIFICATE=/usr/share/kibana/config/certs/kibana/kibana.crt
+      - SERVER_SSL_KEY=/usr/share/kibana/config/certs/kibana/kibana.key
+      - MONITORING_UI_CONTAINER_ELASTICSEARCH_ENABLED=true
+    ports:
+      - "5601:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - transcendence_prod_network
+    volumes:
+      - devops_certs:/usr/share/kibana/config/certs
+      - ./elk/kibana/config/kibana.yml:/usr/share/kibana/config/kibana.yml:ro
+    restart: unless-stopped
+
 volumes:
   frontend_build:
+  api_logs:
+  elasticsearch_data:
+    driver: local
+  filebeat_data:
+  devops_certs:
+    name: devops_certs
 
 networks:
   transcendence_prod_network:

@@ -1,6 +1,7 @@
 import { Match } from "../../../domain/entities/Match";
 import { IMatchRepository } from "../../../domain/repositories/IMatchRepository";
 import { Database } from "better-sqlite3";
+import logger from "../../logging/logging";
 
 type MatchRow = {
 	match_id: number;
@@ -111,8 +112,8 @@ export class SqliteMatchRepository implements IMatchRepository {
 		try {
 			updateMatchTransaction(match);
 		} catch (error) {
-			console.error(`[SqliteMatchRepository] Update error details:`, error);
-			console.error(`[SqliteMatchRepository] Match data:`, {
+			logger.error(`[SqliteMatchRepository] Update error details:`, error);
+			logger.error(`[SqliteMatchRepository] Match data:`, {
 				match_id: match.match_id,
 				status: match.status,
 				winner_id: match.winner_id,

@@ -5,6 +5,7 @@ import { Room } from "../../../domain/entities/Room";
 import { ITournamentRepository } from "../../../domain/repositories/ITournamentRepository";
 import { IUnitOfWork } from "../../IUnitOfWork";
 import { InvalidTournamentParticipantsError } from "../../../domain/errors";
+import logger from "../../../infrastructure/logging/logging";
 
 /**
  * トーナメント開始
@@ -43,7 +44,7 @@ export class StartTournament {
 
 			return ok(tournament);
 		} catch (error) {
-			console.error("Error starting tournament:", error);
+			logger.error("Error starting tournament:", error);
 			this.uow.rollback();
 			if (error instanceof Error) {
 				return err(error);

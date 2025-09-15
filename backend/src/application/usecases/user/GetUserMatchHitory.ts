@@ -10,6 +10,7 @@ import {
 	GameTypeNotFoundError,
 	InvalidPaginationError,
 } from "../../../domain/errors";
+import logger from "../../../infrastructure/logging/logging";
 
 export class UserMatchHistory {
 	constructor(
@@ -86,7 +87,7 @@ export class UserMatchHistory {
 
 			return ok(response);
 		} catch (error) {
-			console.error(error);
+			logger.error(error);
 			return err(new Error("Failed to fetch user match history"));
 		}
 	}
