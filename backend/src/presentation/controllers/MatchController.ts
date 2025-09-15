@@ -6,6 +6,7 @@ import { User } from "../../domain/entities/User";
 import { ok, err, Result } from "neverthrow";
 import { UserNotFoundError, UserIdRequiredError } from "../../domain/errors";
 import { ControllerErrorHandler } from "./ControllerErrorHandler";
+import logger from "../../infrastructure/logging/logging";
 
 // トークンからユーザが取得できないため一時的に配置
 import { SqliteUserRepository } from "../../infrastructure/database/repositories/SqliteUserRepository";
@@ -22,7 +23,7 @@ export class MatchController {
 	}
 
 	public async handleJoinRandomDuelMatch(req: FastifyRequest, rep: FastifyReply) {
-		console.log("process of handling join random duel match");
+		logger.info("process of handling join random duel match");
 
 		// JWT認証は既にミドルウェアで処理済み
 
@@ -32,7 +33,7 @@ export class MatchController {
 			return this.errorHandler.handle(new Error("User ID not found in JWT token"), rep);
 		}
 
-		console.log("Getting user from token:", { user_id: userId });
+		logger.debug("Getting user from token:", { user_id: userId });
 		const userResult = await this.getUserFromId(userId.toString());
 		if (userResult.isErr()) {
 			return this.errorHandler.handle(userResult.error, rep);
@@ -53,7 +54,7 @@ export class MatchController {
 	}
 
 	public async handleCreateCustomDuelRoom(req: FastifyRequest, rep: FastifyReply) {
-		console.log("process of handling create custom duel room");
+		logger.info("process of handling create custom duel room");
 
 		// JWT認証は既にミドルウェアで処理済み
 
@@ -86,7 +87,7 @@ export class MatchController {
 		req: FastifyRequest<{ Params: { roomMatchingId: string } }>,
 		rep: FastifyReply
 	) {
-		console.log("process of handling join custom duel room");
+		logger.info("process of handling join custom duel room");
 
 		// JWT認証は既にミドルウェアで処理済み
 
@@ -152,7 +153,7 @@ export class MatchController {
 		const user: User | null = await this.userRepository.findById(Number(userId));
 
 		if (!user) {
-			console.error("User not found for token:", userId);
+			logger.error("User not found for token:", userId);
 			return err(new UserNotFoundError(userId));
 		}
 		return ok(user);

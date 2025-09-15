@@ -3,6 +3,7 @@ import { ClientMessage } from "@pong/shared/types/events";
 import { RoomService } from "../../services/game/RoomService";
 import { DisconnectionHandler } from "./DisconnectionHandler";
 import type { RoomSettingsUpdateData } from "@pong/shared/types/room";
+import logger from "../../../infrastructure/logging/logging";
 
 // wsPlugin.tsで定義した型をここでも使えるようにする
 interface AuthenticatedWebSocket extends WebSocket {
@@ -35,7 +36,7 @@ export class RoomHandler implements MessageHandler {
 		const { userId, roomId } = socket;
 
 		if (!userId || roomId === undefined) {
-			console.error("[RoomHandler] Connection details not found for socket.");
+			logger.error("[RoomHandler] Connection details not found for socket.");
 			return;
 		}
 
@@ -92,7 +93,7 @@ export class RoomHandler implements MessageHandler {
 
 				if (result.isErr()) {
 					const error = result.error;
-					console.warn(`[RoomHandler] Settings update failed:`, error.message);
+					logger.warn(`[RoomHandler] Settings update failed:`, error.message);
 					sendMessage(
 						socket,
 						JSON.stringify({
@@ -109,7 +110,7 @@ export class RoomHandler implements MessageHandler {
 				break;
 			}
 			default:
-				console.warn(`[RoomHandler] Unknown room message type: ${message.type}`);
+				logger.warn(`[RoomHandler] Unknown room message type: ${message.type}`);
 				sendMessage(
 					socket,
 					JSON.stringify({

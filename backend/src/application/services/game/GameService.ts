@@ -7,6 +7,7 @@ import { StatsService } from "../../../domain/services/StatsService";
 import { IMatchRepository } from "../../../domain/repositories/IMatchRepository";
 
 import { WsService } from "../../ws/WsService";
+import logger from "../../../infrastructure/logging/logging";
 
 // プレイヤーからの入力を表現するインターフェース
 export interface PlayerInput {

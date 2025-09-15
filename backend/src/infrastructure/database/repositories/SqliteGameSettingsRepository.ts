@@ -1,6 +1,7 @@
 import { Database } from "better-sqlite3";
 import { GameSetting } from "../../../domain/game/GameSetting";
 import { IGameSettingsRepository } from "../../../domain/repositories/IGameSettingsRepository";
+import logger from "../../logging/logging";
 
 export class SqliteGameSettingsRepository implements IGameSettingsRepository {
 	constructor(private db: Database) {}
@@ -29,7 +30,7 @@ export class SqliteGameSettingsRepository implements IGameSettingsRepository {
 			const info = stmt.run(roomId, settings.ball_speed);
 			return info.changes > 0;
 		} catch (error) {
-			console.error(`[SqliteGameSettingsRepository] Error creating game settings:`, error);
+			logger.error(`[SqliteGameSettingsRepository] Error creating game settings:`, error);
 			return false;
 		}
 	}

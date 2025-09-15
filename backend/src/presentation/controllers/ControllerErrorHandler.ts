@@ -10,6 +10,7 @@ import {
 	RoomFullError,
 	InvalidPaginationError,
 } from "../../domain/errors";
+import logger from "../../infrastructure/logging/logging";
 
 export class ControllerErrorHandler {
 	public handle(error: Error, rep: FastifyReply): FastifyReply {
@@ -35,7 +36,7 @@ export class ControllerErrorHandler {
 			});
 		}
 
-		console.error("An unexpected error occurred:", error);
+		logger.error("An unexpected error occurred:", error);
 		return rep.status(500).send({
 			error: "Internal Server Error",
 			message: "An unexpected internal error occurred.",
