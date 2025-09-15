@@ -159,6 +159,7 @@ async function main() {
 	wsController.registerHandler("duel", duelHandler);
 	wsController.registerHandler("room", roomHandler);
 	wsController.registerHandler("tournament", tournamentHandler);
+	wsController.setTournamentGameManager(tournamentGameManager);
 
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});

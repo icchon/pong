@@ -27,6 +27,14 @@ export interface ErrorData {
     message: string;
 }
 
+// トーナメント強制終了データ
+export interface TournamentTerminationData {
+    tournamentId: number;
+    reason: "player_disconnected" | "timeout" | "admin_action";
+    disconnectedUserId?: number;
+    message: string;
+}
+
 // サーバーからクライアントへ送信されるメッセージ
 export type ServerMessage = 
     | WebSocketMessage<RoomStatusData> & { type: "room.status" }
@@ -40,6 +48,7 @@ export type ServerMessage =
     | WebSocketMessage<GameRenderData> & { type: "tournament.match.render" }
     | WebSocketMessage<GameEndData> & { type: "tournament.match.end" }
     | WebSocketMessage<TournamentStatusData> & { type: "tournament.results" }
+    | WebSocketMessage<TournamentTerminationData> & { type: "tournament.terminated" }
     | WebSocketMessage<ErrorData> & { type: "error" }
     | WebSocketMessage<{ message: string }> & { type: "welcome" };
 

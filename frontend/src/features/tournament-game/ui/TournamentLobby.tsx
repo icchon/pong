@@ -36,41 +36,6 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 	const navigate = useNavigate();
 	const [hasLeftRoom, setHasLeftRoom] = React.useState(false);
 	
-	console.log("[TournamentLobby] Received roomId:", roomId);
-	console.log("[TournamentLobby] tournamentStatus:", tournamentStatus);
-	console.log("[TournamentLobby] roomStatus:", roomStatus);
-	console.log("[TournamentLobby] tournamentBracket:", tournamentBracket);
-	console.log("[TournamentLobby] user:", user);
-	
-	// 詳細デバッグ情報
-	if (tournamentStatus) {
-		console.log("[TournamentLobby] Tournament Status Details:", {
-			status: tournamentStatus.status,
-			current_match: tournamentStatus.current_match,
-			current_round: tournamentStatus.current_round,
-			total_rounds: tournamentStatus.total_rounds
-		});
-		
-		if (tournamentStatus.current_match) {
-			const isPlayer1Match = tournamentStatus.current_match.player1?.id === user?.user_id?.toString();
-			const isPlayer2Match = tournamentStatus.current_match.player2?.id === user?.user_id?.toString();
-			const isCurrentUserPlaying = isPlayer1Match || isPlayer2Match;
-			
-			console.log("[TournamentLobby] Current Match DEBUG:", {
-				player1: tournamentStatus.current_match.player1,
-				player2: tournamentStatus.current_match.player2,
-				match_id: tournamentStatus.current_match.match_id,
-				current_user_id: user?.user_id,
-				current_user_id_string: user?.user_id?.toString(),
-				player1_id: tournamentStatus.current_match.player1?.id,
-				player2_id: tournamentStatus.current_match.player2?.id,
-				is_player1_match: isPlayer1Match,
-				is_player2_match: isPlayer2Match,
-				IS_CURRENT_USER_PLAYING: isCurrentUserPlaying,
-				WILL_SHOW_READY_SCREEN: tournamentStatus.status === "in_progress" && isCurrentUserPlaying
-			});
-		}
-	}
 
 	// 初回マウント時のみ接続（退出していない場合のみ）
 	React.useEffect(() => {
@@ -89,8 +54,7 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 				type: "tournament.start" as any,
 				data: {},
 			});
-			console.log("Tournament start message sent status:", sent);
-		} else {
+			} else {
 			console.warn("Cannot start tournament: userId or roomId is missing.");
 		}
 	};
@@ -103,7 +67,6 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 				type: "game.ready",
 				data: {},
 			});
-			console.log(`game.ready message sent status:`, sent);
 		} else {
 			console.warn("Cannot send ready message: userId or roomId is missing.");
 		}
@@ -125,34 +88,21 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 		navigate("/home");
 	};
 
-	// トーナメントプレイヤーリストを表示する関数
-	const playerList = () => {
+	// トーナメントプレイヤーリストをuseMemoで管理
+	const playerList = React.useMemo(() => {
 		// tournamentStatusがない場合はデフォルト値を使用
 		const maxParticipants = tournamentStatus?.max_participants || 4;
 		const actualPlayers = roomStatus?.players || [];
 		
 		if (!roomStatus) {
-			console.log("[TournamentLobby] No roomStatus, returning null");
 			return null;
 		}
-		
-		console.log("[TournamentLobby] playerList - maxParticipants:", maxParticipants);
-		console.log("[TournamentLobby] playerList - actualPlayers:", actualPlayers);
-		console.log("[TournamentLobby] playerList - actualPlayers.length:", actualPlayers.length);
 		
 		const players = Array.from({ length: maxParticipants }, (_, i) => {
 			const player = actualPlayers[i];
 			const isCurrentUser = player && user && player.id === user.user_id.toString();
 			const isEmpty = !player;
 			const playerName = player ? player.name : "Waiting...";
-			
-			console.log(`[TournamentLobby] Player slot ${i}:`, {
-				player,
-				isCurrentUser,
-				isEmpty,
-				playerName,
-				userId: user?.user_id
-			});
 
 			return (
 				<div
@@ -203,7 +153,7 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 		};
 		
 		return <div className={`grid ${getGridCols(maxParticipants)} gap-4 w-full`}>{players}</div>;
-	};
+	}, [roomStatus, tournamentStatus, user]);
 
 	// トーナメント終了時の結果表示
 	if (tournamentStatus && tournamentStatus.status === "finished") {
@@ -318,7 +268,7 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 								"Tournament Players"
 							}
 						</h3>
-						{playerList()}
+						{playerList}
 					</div>
 
 					{/* 右側: コントロール */}

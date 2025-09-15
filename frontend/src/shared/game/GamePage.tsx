@@ -6,7 +6,7 @@ import { useWebSocket, useWebSocketMessage } from "../ws";
 import { Popup } from "../ui/Popup";
 import { TournamentResultsPopup } from "../ui/TournamentResultsPopup";
 import type { GameRenderData, GameStartData, GameEndData } from "@pong/shared/types/game";
-import type { ClientMessage } from "@pong/shared/types/events";
+import type { ClientMessage, TournamentTerminationData } from "@pong/shared/types/events";
 import type { RoomStatusData } from "@pong/shared/types/room";
 import type { TournamentStatusData, TournamentBracketData, TournamentMatchStartData } from "@pong/shared/types/tournament";
 
@@ -68,27 +68,7 @@ export const GamePage: React.FC<GamePageProps> = ({
 	const roomIdFromUrl = searchParams.get("roomId") || undefined;
 	const isRandomFromUrl = searchParams.get("isRandom") === "true";
 
-	console.log(`[${gameType}] Page render with:`, {
-		pathname: location.pathname,
-		search: location.search,
-		authInitialized: auth?.isInitialized,
-		authAuthenticated: auth?.isAuthenticated,
-		hasAccessToken: !!auth?.accessToken,
-		accessTokenLength: auth?.accessToken?.length,
-		renderingState: renderingState,
-		roomIdFromUrl,
-		isRandomFromUrl,
-	});
 
-	// Auth状態の変化を監視
-	useEffect(() => {
-		console.log(`[${gameType}] Auth state changed:`, {
-			isInitialized: auth?.isInitialized,
-			isAuthenticated: auth?.isAuthenticated,
-			hasAccessToken: !!auth?.accessToken,
-			accessTokenLength: auth?.accessToken?.length,
-		});
-	}, [auth?.isInitialized, auth?.isAuthenticated, auth?.accessToken, gameType]);
 
 	// URLパラメータから値を取得（stateは使わない）
 	const roomId = roomIdFromUrl;
@@ -123,18 +103,15 @@ export const GamePage: React.FC<GamePageProps> = ({
 
 	const wsProtocols = useMemo(() => {
 		if (!accessToken) {
-			console.log(`[${gameType}] No access token for WebSocket protocols`);
 			return undefined;
 		}
 		const protocols = [`Bearer.${accessToken}`];
-		console.log(`[${gameType}] WebSocket protocols prepared:`, protocols.map(p => p.substring(0, 20) + "..."));
 		return protocols;
 	}, [accessToken, gameType]);
 
 	// アクセストークンが取得できるまでWebSocket URLを無効にする
 	const wsUrlWithAuth = useMemo(() => {
 		if (!wsUrl || !accessToken) {
-			console.log(`[${gameType}] WebSocket URL not ready - wsUrl: ${!!wsUrl}, accessToken: ${!!accessToken}`);
 			return undefined;
 		}
 		return wsUrl;
@@ -270,7 +247,6 @@ export const GamePage: React.FC<GamePageProps> = ({
 
 	// Room status handler
 	const handleRoomStatus = useCallback((data: RoomStatusData) => {
-		console.log(`[${gameType}] room.status received:`, data);
 		setRoomStatus(data);
 	}, [gameType]);
 
@@ -361,6 +337,33 @@ export const GamePage: React.FC<GamePageProps> = ({
 		}
 	}, [gameType, gameData, auth?.user]);
 
+	// Tournament termination handler
+	const handleTournamentTermination = useCallback((data: TournamentTerminationData) => {
+		console.log(`[${gameType}] tournament.terminated received:`, data);
+		console.log(`[${gameType}] Tournament termination details:`, {
+			tournamentId: data.tournamentId,
+			reason: data.reason,
+			disconnectedUserId: data.disconnectedUserId,
+			message: data.message
+		});
+
+		// Clear any current game state and return to lobby
+		setGameData(null);
+		setRenderState("lobby");
+		
+		// Show termination popup
+		setGameResult({
+			message: data.message,
+			show: true,
+			title: "Tournament Terminated"
+		});
+		
+		// Navigate back to main menu after showing the message
+		setTimeout(() => {
+			navigate("/online-main");
+		}, 3000);
+	}, [gameType, navigate]);
+
 	// ゲームメッセージのリスナーを登録
 	useWebSocketMessage<GameStartData>("game.start", handleGameStart);
 	useWebSocketMessage<GameRenderData>("game.render", handleGameRender);
@@ -375,6 +378,7 @@ export const GamePage: React.FC<GamePageProps> = ({
 		useWebSocketMessage<TournamentStatusData>("tournament.results", handleTournamentResults);
 		useWebSocketMessage<TournamentBracketData>("tournament.bracket", handleTournamentBracket);
 		useWebSocketMessage<TournamentMatchStartData>("tournament.match.start", handleTournamentMatchStart);
+		useWebSocketMessage<TournamentTerminationData>("tournament.terminated", handleTournamentTermination);
 		// REMOVED: tournament.match.render listener - using normal game.render instead
 		// REMOVED: tournament.match.end listener - using normal game.end instead
 	}

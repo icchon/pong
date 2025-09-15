@@ -37,7 +37,7 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 			roomId,
 			null, // winner_idは初期状態ではnull
 			"Tournament", // (仮)トーナメント名はゲームタイプを使用
-			participants.length, // 参加者数
+			4, // 最大参加者数を4人固定
 			"waiting" // 初期状態は"waiting"
 		);
 

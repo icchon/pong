@@ -85,7 +85,6 @@ export class RoomService {
 	}
 
 	public async broadcastRoomStatus(room: Room): Promise<void> {
-		console.log(`[RoomService] broadcastRoomStatus called for room ${room.room_id} with ${room.participants.length} participants`);
 		
 		// ゲーム設定を取得（デフォルト値を使用）
 		const gameSettings = await this.gameSettingsRepository.findByRoomId(room.room_id);
@@ -96,16 +95,12 @@ export class RoomService {
 		
 		// Duel/Tournament共に、match_participantsから ready 状態を取得
 		const matches = await this.matchRepository.findByRoomId(room.room_id);
-		console.log(`[RoomService] Found ${matches.length} matches for room ${room.room_id}`);
-		console.log(`[RoomService] Match statuses:`, matches.map(m => `match_id=${m.match_id}, status=${m.status}`));
 		
 		const activeMatch = matches.find(m => m.status === 'waiting' || m.status === 'in_progress');
-		console.log(`[RoomService] Active match:`, activeMatch ? `match_id=${activeMatch.match_id}, status=${activeMatch.status}` : 'none');
 		
 		if (activeMatch) {
 			// アクティブなマッチのready状態を取得
 			const readyStatesMap = await this.matchRepository.getMatchParticipantReadyStates(activeMatch.match_id);
-			console.log(`[RoomService] Ready states from DB:`, Array.from(readyStatesMap.entries()));
 			
 			// ルーム参加者のready状態を設定
 			for (const participant of room.participants) {
@@ -113,13 +108,10 @@ export class RoomService {
 			}
 		} else {
 			// アクティブなマッチが存在しない場合はfalse
-			console.log(`[RoomService] No active match found - setting all ready states to false`);
 			for (const participant of room.participants) {
 				participantReadyStates[participant.user_id.toString()] = false;
 			}
 		}
-		
-		console.log(`[RoomService] Final participant ready states:`, participantReadyStates);
 
 		const roomStatusData: RoomStatusData = {
 			players: room.participants.map((participant) => ({
@@ -569,6 +561,16 @@ export class RoomService {
 			const participantExists = room.participants.some((p) => p.user_id === userId);
 			if (!participantExists) {
 				return;
+			}
+
+			// トーナメントルームの場合、プレイヤー離脱によりトーナメントを強制終了
+			if (room.game_type === "tournament" && this.tournamentGameManager) {
+				console.log(`[RoomService] Player ${userId} leaving tournament room ${roomId}, checking for tournament termination`);
+				const terminationResult = await this.tournamentGameManager.terminateTournamentDueToDisconnection(roomId, userId);
+				if (terminationResult) {
+					console.log(`[RoomService] Tournament terminated successfully due to player ${userId} disconnection`);
+					return; // トーナメント終了時は、これ以上の処理は不要
+				}
 			}
 
 			// プレイヤーをルームから削除

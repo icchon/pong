@@ -705,6 +705,88 @@ export class TournamentGameManager {
         console.log(`[TournamentGameManager] Cleaned up tournament ${tournamentId} from all maps`);
     }
 
+    // 途中離脱によるトーナメント強制終了
+    public async terminateTournamentDueToDisconnection(roomId: number, disconnectedUserId: number): Promise<boolean> {
+        console.log(`[TournamentGameManager] Attempting to terminate tournament for room ${roomId} due to disconnection of user ${disconnectedUserId}`);
+        
+        const tournamentId = this.roomToTournament.get(roomId);
+        if (!tournamentId) {
+            console.log(`[TournamentGameManager] No tournament found for room ${roomId}, not a tournament room`);
+            return false;
+        }
+
+        const tournament = this.activeTournaments.get(tournamentId);
+        if (!tournament) {
+            console.log(`[TournamentGameManager] Tournament ${tournamentId} not found in active tournaments`);
+            return false;
+        }
+
+        // トーナメントが進行中またはready状態の場合のみ強制終了
+        if (tournament.status !== "in_progress" && tournament.status !== "waiting") {
+            console.log(`[TournamentGameManager] Tournament ${tournamentId} status is ${tournament.status}, not terminating`);
+            return false;
+        }
+
+        console.log(`[TournamentGameManager] Force terminating tournament ${tournamentId} due to user ${disconnectedUserId} disconnection`);
+
+        // 現在進行中のマッチがあれば停止
+        const currentMatch = this.currentMatches.get(tournamentId);
+        if (currentMatch) {
+            console.log(`[TournamentGameManager] Stopping current match ${currentMatch.match_id} for tournament ${tournamentId}`);
+            this.gameManager.endGame(tournament.room_id);
+        }
+
+        // トーナメントを強制終了状態にする
+        tournament.status = "finished";
+        tournament.finished_at = new Date();
+        tournament.updated_at = new Date();
+        // 勝者は設定しない（途中離脱のため）
+        tournament.winner_id = null;
+
+        try {
+            // データベースに状態を保存
+            await this.tournamentRepository.update(tournament);
+            
+            // トーナメント終了をブロードキャスト
+            await this.broadcastTournamentTermination(tournamentId, disconnectedUserId);
+            
+            // クリーンアップ
+            this.cleanupTournament(tournamentId);
+            
+            console.log(`[TournamentGameManager] Successfully terminated tournament ${tournamentId}`);
+            return true;
+        } catch (error) {
+            console.error(`[TournamentGameManager] Error terminating tournament ${tournamentId}:`, error);
+            return false;
+        }
+    }
+
+    // トーナメント強制終了通知
+    private async broadcastTournamentTermination(tournamentId: number, disconnectedUserId: number): Promise<void> {
+        const tournament = this.activeTournaments.get(tournamentId);
+        if (!tournament) return;
+
+        const room = await this.roomRepository.findByRoomId(tournament.room_id);
+        if (!room) return;
+
+        const terminationMessage = {
+            type: "tournament.terminated",
+            data: {
+                tournamentId: tournamentId,
+                reason: "player_disconnected",
+                disconnectedUserId: disconnectedUserId,
+                message: "Tournament has been terminated due to a player disconnection."
+            }
+        };
+
+        // 全ての参加者に通知
+        for (const participant of tournament.participant_ids) {
+            this.wsService.sendMessageToUser(participant, JSON.stringify(terminationMessage));
+        }
+
+        console.log(`[TournamentGameManager] Broadcasted tournament termination for tournament ${tournamentId}`);
+    }
+
     public getActiveMapSizes(): { activeTournaments: number, currentMatches: number, roomToTournament: number } {
         return {
             activeTournaments: this.activeTournaments.size,
@@ -720,14 +802,25 @@ export class TournamentGameManager {
         console.log(`[TournamentGameManager] roomToTournament:`, Object.fromEntries(this.roomToTournament));
     }
 
-    private async broadcastTournamentStatus(tournamentId: number): Promise<void> {
-        console.log(`[TournamentGameManager] Broadcasting tournament status for tournament ${tournamentId}`);
+    // Public method to get tournament status data (for state restoration)
+    public async getTournamentStatus(roomId: number): Promise<TournamentStatusData | null> {
+        const tournamentId = this.roomToTournament.get(roomId);
+        if (!tournamentId) {
+            console.log(`[TournamentGameManager] No tournament found for room ${roomId}`);
+            return null;
+        }
+
         const tournament = this.activeTournaments.get(tournamentId);
         if (!tournament) {
             console.warn(`[TournamentGameManager] Tournament ${tournamentId} not found in active tournaments`);
-            return;
+            return null;
         }
-        
+
+        return await this.buildTournamentStatusData(tournamentId, tournament);
+    }
+
+    private async buildTournamentStatusData(tournamentId: number, tournament: Tournament): Promise<TournamentStatusData> {
+        console.log(`[TournamentGameManager] Building tournament status data for tournament ${tournamentId}`);
         console.log(`[TournamentGameManager] Tournament object details: status=${tournament.status}, winner_id=${tournament.winner_id}, participant_ids=${tournament.participant_ids}`);
 
         const currentMatch = this.currentMatches.get(tournamentId);
@@ -768,8 +861,22 @@ export class TournamentGameManager {
             total_rounds: totalRounds,
             current_match: currentMatchInfo,
             next_matches: [], // TODO: 実装
-            winner
+            winner: winner
         };
+
+        return statusData;
+    }
+
+    private async broadcastTournamentStatus(tournamentId: number): Promise<void> {
+        console.log(`[TournamentGameManager] Broadcasting tournament status for tournament ${tournamentId}`);
+        const tournament = this.activeTournaments.get(tournamentId);
+        if (!tournament) {
+            console.warn(`[TournamentGameManager] Tournament ${tournamentId} not found in active tournaments`);
+            return;
+        }
+        
+        // Use the shared status building logic
+        const statusData = await this.buildTournamentStatusData(tournamentId, tournament);
 
         const message = JSON.stringify({
             type: "tournament.status",
