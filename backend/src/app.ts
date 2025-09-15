@@ -155,7 +155,7 @@ async function main() {
 	const duelHandler = new DuelHandler(gameManager, roomService);
 	const roomHandler = new RoomHandler(roomService);
 	const tournamentHandler = new TournamentHandler(tournamentGameManager);
-	
+
 	wsController.registerHandler("duel", duelHandler);
 	wsController.registerHandler("room", roomHandler);
 	wsController.registerHandler("tournament", tournamentHandler);

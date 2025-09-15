@@ -29,7 +29,9 @@ type UseTournamentJoinPopupProps = {
 export const useTournamentJoinPopup = ({
 	onClose,
 }: UseTournamentJoinPopupProps): UseTournamentJoinPopupReturn => {
-	const [tournamentPopupType, setTournamentPopupType] = useState<"initial" | "custom" | "sizeSelection">("initial");
+	const [tournamentPopupType, setTournamentPopupType] = useState<
+		"initial" | "custom" | "sizeSelection"
+	>("initial");
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [, setSelectedSize] = useState<TournamentSize>(4);
@@ -88,38 +90,44 @@ export const useTournamentJoinPopup = ({
 	);
 
 	// 2. トーナメントを作成する
-	const handleCreateMatch = useCallback(async (size?: TournamentSize) => {
-		if (!isAuthenticated) {
-			throw new Error("User not authenticated. Please log in.");
-		}
-		
-		// サイズが指定されていない場合は、サイズ選択画面に移行
-		if (!size) {
-			setTournamentPopupType("sizeSelection");
-			return;
-		}
-		
-		await apiCall(async () => {
-			const res = await authFetch("/api/tournament/room/create", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ maxParticipants: size }),
-			});
-			const resJson = await res.json();
-			if (!res.ok) {
-				throw new Error(
-					resJson.message || `Failed to create tournament. Status: ${res.status}`
-				);
+	const handleCreateMatch = useCallback(
+		async (size?: TournamentSize) => {
+			if (!isAuthenticated) {
+				throw new Error("User not authenticated. Please log in.");
 			}
-			return { matchingId: resJson.roomMatchingId };
-		});
-	}, [apiCall, authFetch, isAuthenticated]);
+
+			// サイズが指定されていない場合は、サイズ選択画面に移行
+			if (!size) {
+				setTournamentPopupType("sizeSelection");
+				return;
+			}
+
+			await apiCall(async () => {
+				const res = await authFetch("/api/tournament/room/create", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ maxParticipants: size }),
+				});
+				const resJson = await res.json();
+				if (!res.ok) {
+					throw new Error(
+						resJson.message || `Failed to create tournament. Status: ${res.status}`
+					);
+				}
+				return { matchingId: resJson.roomMatchingId };
+			});
+		},
+		[apiCall, authFetch, isAuthenticated]
+	);
 
 	// 3. トーナメントサイズを選択する
-	const handleSelectSize = useCallback((size: TournamentSize) => {
-		setSelectedSize(size);
-		handleCreateMatch(size);
-	}, [handleCreateMatch]);
+	const handleSelectSize = useCallback(
+		(size: TournamentSize) => {
+			setSelectedSize(size);
+			handleCreateMatch(size);
+		},
+		[handleCreateMatch]
+	);
 
 	// 4. メイン画面に戻る
 	const handleBackToMain = useCallback(() => {

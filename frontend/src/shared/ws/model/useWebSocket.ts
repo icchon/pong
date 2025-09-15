@@ -23,9 +23,9 @@ const registerGeneralHandlers = (
 		console.log(`[useWebSocket] State before close:`, {
 			manuallyDisconnected: currentState.manuallyDisconnected,
 			connectionStatus: currentState.connectionStatus,
-			isConnected: currentState.isConnected
+			isConnected: currentState.isConnected,
 		});
-		
+
 		setState({
 			isConnected: false,
 			conn: null,
@@ -33,10 +33,10 @@ const registerGeneralHandlers = (
 			lastCloseCode: evt.code, // クローズコードを保存
 			manuallyDisconnected: currentState.manuallyDisconnected, // 現在の値を保持
 		});
-		
+
 		console.log(`[useWebSocket] State after close set:`, {
 			manuallyDisconnected: currentState.manuallyDisconnected,
-			lastCloseCode: evt.code
+			lastCloseCode: evt.code,
 		});
 
 		// 特定のエラーコードに対する処理
@@ -175,7 +175,6 @@ const sendMessage = (conn: WebSocket | null, message: ClientMessage): boolean =>
 	}
 };
 
-
 // メインフック
 export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) => {
 	const { state, setState } = useWebSocketStore();
@@ -184,7 +183,7 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 	const connect = useCallback(
 		(wsUrl?: string) => {
 			const targetUrl = wsUrl || url;
-			
+
 			// URLが指定されていない場合は接続しない
 			if (!targetUrl) {
 				console.log("[useWebSocket] No URL provided, skipping connection");
@@ -218,7 +217,9 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 	);
 
 	const disconnect = useCallback(() => {
-		console.log("[useWebSocket] *** DISCONNECT CALLED *** Setting manuallyDisconnected=true and closing connection");
+		console.log(
+			"[useWebSocket] *** DISCONNECT CALLED *** Setting manuallyDisconnected=true and closing connection"
+		);
 		// Mark as manually disconnected to prevent auto-reconnection
 		setState({
 			manuallyDisconnected: true,
@@ -235,7 +236,9 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 	);
 
 	const markManualDisconnect = useCallback(() => {
-		console.log("[useWebSocket] *** MARK MANUAL DISCONNECT CALLED *** Setting manuallyDisconnected=true");
+		console.log(
+			"[useWebSocket] *** MARK MANUAL DISCONNECT CALLED *** Setting manuallyDisconnected=true"
+		);
 		setState({
 			manuallyDisconnected: true,
 		});
@@ -248,13 +251,10 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 			connectionStatus: state.connectionStatus,
 			isConnected: state.isConnected,
 		});
-		
+
 		// No automatic reconnection logic at all
 		// Components should explicitly call connect() when they mount
-	}, [
-		state.connectionStatus,
-		state.isConnected,
-	]);
+	}, [state.connectionStatus, state.isConnected]);
 
 	// アンマウント時のクリーンアップ
 	useEffect(() => {

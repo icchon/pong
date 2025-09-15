@@ -28,8 +28,8 @@ export function Popup({
 			<div className="flex justify-between items-center mb-4">
 				<span className="font-bold">{title}</span>
 				{showCloseButton && (
-					<button 
-						onClick={onClose} 
+					<button
+						onClick={onClose}
 						className="text-red-500 font-bold text-xl hover:text-red-400 hover:bg-red-900/20 p-2 rounded transition-colors duration-200 min-w-[40px] min-h-[40px] flex items-center justify-center"
 						title="Close"
 					>

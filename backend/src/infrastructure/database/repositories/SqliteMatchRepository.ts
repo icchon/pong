@@ -52,7 +52,13 @@ export class SqliteMatchRepository implements IMatchRepository {
                 VALUES (?, ?, ?, ?, ?)`);
 				participantIds.forEach((participant) => {
 					if (participant !== null) {
-						participantsInsertStmt.run(participant, info.lastInsertRowid, 0, null, null);
+						participantsInsertStmt.run(
+							participant,
+							info.lastInsertRowid,
+							0,
+							null,
+							null
+						);
 					}
 				});
 
@@ -63,8 +69,13 @@ export class SqliteMatchRepository implements IMatchRepository {
 		try {
 			return createMatchTransaction(roomId, participantIds);
 		} catch (error) {
-			console.error(`[SqliteMatchRepository] Error creating match for room ${roomId}:`, error);
-			throw new Error(`Failed to create match: ${error instanceof Error ? error.message : String(error)}`);
+			console.error(
+				`[SqliteMatchRepository] Error creating match for room ${roomId}:`,
+				error
+			);
+			throw new Error(
+				`Failed to create match: ${error instanceof Error ? error.message : String(error)}`
+			);
 		}
 	}
 
@@ -279,14 +290,18 @@ export class SqliteMatchRepository implements IMatchRepository {
 		}
 	}
 
-	public async setMatchParticipantReady(matchId: number, userId: number, isReady: boolean): Promise<boolean> {
+	public async setMatchParticipantReady(
+		matchId: number,
+		userId: number,
+		isReady: boolean
+	): Promise<boolean> {
 		try {
 			const updateStmt = this.db.prepare(`
 				UPDATE match_participants
 				SET is_ready = ?
 				WHERE match_id = ? AND user_id = ?
 			`);
-			
+
 			const result = updateStmt.run(isReady ? 1 : 0, matchId, userId);
 			return result.changes > 0;
 		} catch (error) {
@@ -301,14 +316,14 @@ export class SqliteMatchRepository implements IMatchRepository {
 				FROM match_participants
 				WHERE match_id = ?
 			`);
-			
+
 			const rows = selectStmt.all(matchId) as Array<{ user_id: number; is_ready: number }>;
 			const readyStates = new Map<number, boolean>();
-			
+
 			for (const row of rows) {
 				readyStates.set(row.user_id, row.is_ready === 1);
 			}
-			
+
 			return readyStates;
 		} catch (error) {
 			throw new Error(`Failed to get match participant ready states: ${error}`);
@@ -324,12 +339,12 @@ export class SqliteMatchRepository implements IMatchRepository {
 				WHERE match_id = ? AND user_id = ?
 			`);
 			const result = checkStmt.get(matchId, userId) as { count: number };
-			
+
 			if (result.count > 0) {
 				// 既に参加している場合はtrueを返す（重複追加は成功とみなす）
 				return true;
 			}
-			
+
 			// 新規参加者として追加
 			const insertStmt = this.db.prepare(`
 				INSERT INTO match_participants (
@@ -341,7 +356,7 @@ export class SqliteMatchRepository implements IMatchRepository {
 				)
 				VALUES (?, ?, ?, ?, ?)
 			`);
-			
+
 			const insertResult = insertStmt.run(userId, matchId, 0, 0, 0);
 			return insertResult.changes > 0;
 		} catch (error) {

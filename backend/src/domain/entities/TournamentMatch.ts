@@ -16,7 +16,7 @@ export class TournamentMatch {
 			tournamentMatch
 		);
 		// SQLiteの0/1をbooleanに変換
-		if (typeof (tournamentMatch as any).is_bye === 'number') {
+		if (typeof (tournamentMatch as any).is_bye === "number") {
 			(tournamentMatchInstance as any).is_bye = Boolean((tournamentMatch as any).is_bye);
 		}
 		return tournamentMatchInstance;

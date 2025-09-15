@@ -21,6 +21,8 @@ export class DisconnectionHandler {
 
 		// WebSocket切断は何もしない（完全にstateless）
 		// room.leave メッセージで既に判断済み
-		console.log(`[DisconnectionHandler] WebSocket disconnected for user ${userId} - no action needed`);
+		console.log(
+			`[DisconnectionHandler] WebSocket disconnected for user ${userId} - no action needed`
+		);
 	}
 }

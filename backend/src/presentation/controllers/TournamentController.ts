@@ -37,10 +37,13 @@ export class TournamentController {
 		// リクエストボディから参加者数を取得（デフォルトは4）
 		const body = req.body as any;
 		const maxParticipants = body?.maxParticipants || 4;
-		
+
 		// 有効な参加者数かチェック
 		if (![4, 8].includes(maxParticipants)) {
-			return this.errorHandler.handle(new Error("Invalid max_participants. Must be 4 or 8."), rep);
+			return this.errorHandler.handle(
+				new Error("Invalid max_participants. Must be 4 or 8."),
+				rep
+			);
 		}
 
 		const userResult = await this.getUserFromId(userId.toString());
@@ -48,7 +51,10 @@ export class TournamentController {
 			return this.errorHandler.handle(userResult.error, rep);
 		}
 
-		const roomResult = await this.roomService.createTournamentRoom(userResult.value, maxParticipants);
+		const roomResult = await this.roomService.createTournamentRoom(
+			userResult.value,
+			maxParticipants
+		);
 
 		if (roomResult.isErr()) {
 			return this.errorHandler.handle(roomResult.error, rep);
@@ -108,7 +114,9 @@ export class TournamentController {
 	// 参加者数チェックしてトーナメント自動開始
 	private async checkAndStartTournament(room: Room): Promise<void> {
 		// トーナメントは手動開始のみ（自動開始は削除）
-		console.log(`[TournamentController] User joined tournament room ${room.room_matching_id}. Participants: ${room.participants.length}/${room.max_participants}`);
+		console.log(
+			`[TournamentController] User joined tournament room ${room.room_matching_id}. Participants: ${room.participants.length}/${room.max_participants}`
+		);
 	}
 
 	// 同上ヘルパーメソッド

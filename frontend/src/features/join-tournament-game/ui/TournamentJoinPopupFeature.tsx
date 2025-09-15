@@ -6,15 +6,15 @@ type TournamentJoinPopupFeatureProps = {
 };
 
 export const TournamentJoinPopupFeature = ({ onClose }: TournamentJoinPopupFeatureProps) => {
-	const { 
-		handleJoinMatch, 
-		handleCreateMatch, 
+	const {
+		handleJoinMatch,
+		handleCreateMatch,
 		handleSelectSize,
 		handleBackToMain,
 		showSizeSelection,
-		isLoading, 
-		error, 
-		resetError 
+		isLoading,
+		error,
+		resetError,
 	} = useTournamentJoinPopup({ onClose });
 
 	return (

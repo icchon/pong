@@ -44,7 +44,6 @@ export const TournamentResultsPopup: React.FC<TournamentResultsPopupProps> = ({
 						</div>
 					</div>
 
-
 					{/* Close Button */}
 					<div className="flex justify-center">
 						<button
@@ -75,7 +74,7 @@ const styles = `
 `;
 
 // Inject styles
-if (typeof document !== 'undefined') {
+if (typeof document !== "undefined") {
 	const styleSheet = document.createElement("style");
 	styleSheet.type = "text/css";
 	styleSheet.innerText = styles;

@@ -380,7 +380,6 @@ export class SqliteRoomRepository implements IRoomRepository {
 		return Promise.resolve(true);
 	}
 
-
 	public async findActiveRoomByUserId(userId: number): Promise<Room | null> {
 		const findActiveRoomTransaction = this.db.transaction((userId: number) => {
 			// ユーザーが参加している待機中または進行中のルームを検索
@@ -444,5 +443,4 @@ export class SqliteRoomRepository implements IRoomRepository {
 			throw new Error("Failed to find active room by userId");
 		}
 	}
-
 }

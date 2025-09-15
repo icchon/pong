@@ -18,7 +18,7 @@ type UseDuelLobbyReturn = {
 
 export const useDuelLobby = (roomStatus?: RoomStatusData | null): UseDuelLobbyReturn => {
 	const { user } = useUser();
-	
+
 	// roomStatusプロパティからデータを計算
 	const { players, ownerId, isRandom, gameSettings } = useMemo(() => {
 		if (roomStatus && roomStatus.players && Array.isArray(roomStatus.players)) {

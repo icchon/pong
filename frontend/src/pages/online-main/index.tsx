@@ -26,7 +26,6 @@ const OnlineMain = () => {
 	// 	}
 	// }, [auth?.isAuthenticated, user]);
 
-
 	const handleDuelClick = () => {
 		setDuelPopup(true);
 	};
@@ -77,7 +76,7 @@ const OnlineMain = () => {
 				>
 					Setup 2FA
 				</button>
-				
+
 				<button
 					className="border-1 hover:text-red-400 hover:bg-red-900/20 py-2 px-4 rounded-md orbitron-400 text-red-300 border-red-400"
 					onClick={handleLogout}

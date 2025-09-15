@@ -85,26 +85,30 @@ export class RoomService {
 	}
 
 	public async broadcastRoomStatus(room: Room): Promise<void> {
-		
 		// ゲーム設定を取得（デフォルト値を使用）
 		const gameSettings = await this.gameSettingsRepository.findByRoomId(room.room_id);
 		const defaultSettings = new GameSetting(room.room_id);
 
 		// Ready状態の取得：両方のゲームタイプでmatch_participants.is_readyを使用
 		const participantReadyStates: { [userId: string]: boolean } = {};
-		
+
 		// Duel/Tournament共に、match_participantsから ready 状態を取得
 		const matches = await this.matchRepository.findByRoomId(room.room_id);
-		
-		const activeMatch = matches.find(m => m.status === 'waiting' || m.status === 'in_progress');
-		
+
+		const activeMatch = matches.find(
+			(m) => m.status === "waiting" || m.status === "in_progress"
+		);
+
 		if (activeMatch) {
 			// アクティブなマッチのready状態を取得
-			const readyStatesMap = await this.matchRepository.getMatchParticipantReadyStates(activeMatch.match_id);
-			
+			const readyStatesMap = await this.matchRepository.getMatchParticipantReadyStates(
+				activeMatch.match_id
+			);
+
 			// ルーム参加者のready状態を設定
 			for (const participant of room.participants) {
-				participantReadyStates[participant.user_id.toString()] = readyStatesMap.get(participant.user_id) || false;
+				participantReadyStates[participant.user_id.toString()] =
+					readyStatesMap.get(participant.user_id) || false;
 			}
 		} else {
 			// アクティブなマッチが存在しない場合はfalse
@@ -370,12 +374,14 @@ export class RoomService {
 			if (updatedRoom) {
 				// Broadcast room.status to all clients
 				this.broadcastRoomStatusOnChange(updatedRoom);
-				
+
 				// トーナメントルームが満員になってもオーナーの手動開始を待つ
 				if (updatedRoom.game_type === "tournament" && updatedRoom.isFull()) {
-					console.log(`[RoomService] Tournament room ${updatedRoom.room_id} is full, waiting for owner to start tournament`);
+					console.log(
+						`[RoomService] Tournament room ${updatedRoom.room_id} is full, waiting for owner to start tournament`
+					);
 				}
-				
+
 				return ok(updatedRoom);
 			}
 
@@ -397,7 +403,12 @@ export class RoomService {
 		try {
 			this.uow.begin();
 
-			const newRoom = await this.roomRepository.create("tournament", maxParticipants, false, user.user_id);
+			const newRoom = await this.roomRepository.create(
+				"tournament",
+				maxParticipants,
+				false,
+				user.user_id
+			);
 
 			await this.joinRoom.execute(newRoom.room_id, user);
 
@@ -408,17 +419,24 @@ export class RoomService {
 			if (updatedRoom) {
 				// Broadcast room.status to all clients with delay
 				this.broadcastRoomStatusOnChange(updatedRoom);
-				
+
 				// Initialize tournament and broadcast tournament status
 				if (this.tournamentGameManager) {
 					try {
 						await this.tournamentGameManager.initializeTournamentFromRoom(updatedRoom);
-						console.log(`[RoomService] Successfully initialized tournament for room ${updatedRoom.room_id}`);
+						console.log(
+							`[RoomService] Successfully initialized tournament for room ${updatedRoom.room_id}`
+						);
 					} catch (error) {
-						console.error(`[RoomService] Error initializing tournament for room ${updatedRoom.room_id}:`, error);
+						console.error(
+							`[RoomService] Error initializing tournament for room ${updatedRoom.room_id}:`,
+							error
+						);
 					}
 				} else {
-					console.warn(`[RoomService] TournamentGameManager not set, cannot initialize tournament for room ${updatedRoom.room_id}`);
+					console.warn(
+						`[RoomService] TournamentGameManager not set, cannot initialize tournament for room ${updatedRoom.room_id}`
+					);
 				}
 			}
 
@@ -465,17 +483,21 @@ export class RoomService {
 		try {
 			// 既存のマッチがあるか確認（waitingまたはin_progressステータスのみ）
 			const existingMatches = await this.matchRepository.findByRoomId(roomId);
-			const activeMatch = existingMatches.find(m => m.status === 'waiting' || m.status === 'in_progress');
-			
+			const activeMatch = existingMatches.find(
+				(m) => m.status === "waiting" || m.status === "in_progress"
+			);
+
 			if (activeMatch) {
 				match = activeMatch;
 			} else {
 				// アクティブなマッチが存在しない場合は新規作成（最初のプレイヤーのみ）
-				match = await this.matchRepository.create(roomId, [
-					userId,
-					null,
-				] as [number, number | null]);
-				console.log(`[RoomService] Created new match ${match.match_id} for duel room ${roomId} with first player ${userId}`);
+				match = await this.matchRepository.create(roomId, [userId, null] as [
+					number,
+					number | null,
+				]);
+				console.log(
+					`[RoomService] Created new match ${match.match_id} for duel room ${roomId} with first player ${userId}`
+				);
 			}
 		} catch (error) {
 			console.error(`[RoomService] Error creating/getting match for room ${roomId}:`, error);
@@ -483,7 +505,10 @@ export class RoomService {
 		}
 
 		// 2番目のプレイヤーの場合、マッチに参加者として追加
-		const addParticipantResult = await this.matchRepository.addParticipant(match.match_id, userId);
+		const addParticipantResult = await this.matchRepository.addParticipant(
+			match.match_id,
+			userId
+		);
 		if (!addParticipantResult) {
 			return err(new Error(`Failed to add user ${userId} to match ${match.match_id}`));
 		}
@@ -496,7 +521,11 @@ export class RoomService {
 		);
 
 		if (!updateResult) {
-			return err(new Error(`Failed to update ready status for user ${userId} in match ${match.match_id}`));
+			return err(
+				new Error(
+					`Failed to update ready status for user ${userId} in match ${match.match_id}`
+				)
+			);
 		}
 
 		// Re-fetch room to get updated data
@@ -513,14 +542,18 @@ export class RoomService {
 		await this.broadcastRoomStatus(updatedRoom);
 
 		// Check if all participants are ready using match_participants
-		const readyStates = await this.matchRepository.getMatchParticipantReadyStates(match.match_id);
-		const allParticipantIds = updatedRoom.participants.map(p => p.user_id);
-		const allReady = allParticipantIds.every(id => readyStates.get(id) === true);
+		const readyStates = await this.matchRepository.getMatchParticipantReadyStates(
+			match.match_id
+		);
+		const allParticipantIds = updatedRoom.participants.map((p) => p.user_id);
+		const allReady = allParticipantIds.every((id) => readyStates.get(id) === true);
 
 		if (allReady && updatedRoom.participants.length === updatedRoom.max_participants) {
 			// All players are ready, trigger game start
 			try {
-				console.log(`[RoomService] All players ready, starting game for match ${match.match_id}`);
+				console.log(
+					`[RoomService] All players ready, starting game for match ${match.match_id}`
+				);
 
 				// 最新のマッチ情報をDBから取得（参加者情報を更新するため）
 				const updatedMatch = await this.matchRepository.findById(match.match_id);
@@ -565,10 +598,18 @@ export class RoomService {
 
 			// トーナメントルームの場合、プレイヤー離脱によりトーナメントを強制終了
 			if (room.game_type === "tournament" && this.tournamentGameManager) {
-				console.log(`[RoomService] Player ${userId} leaving tournament room ${roomId}, checking for tournament termination`);
-				const terminationResult = await this.tournamentGameManager.terminateTournamentDueToDisconnection(roomId, userId);
+				console.log(
+					`[RoomService] Player ${userId} leaving tournament room ${roomId}, checking for tournament termination`
+				);
+				const terminationResult =
+					await this.tournamentGameManager.terminateTournamentDueToDisconnection(
+						roomId,
+						userId
+					);
 				if (terminationResult) {
-					console.log(`[RoomService] Tournament terminated successfully due to player ${userId} disconnection`);
+					console.log(
+						`[RoomService] Tournament terminated successfully due to player ${userId} disconnection`
+					);
 					return; // トーナメント終了時は、これ以上の処理は不要
 				}
 			}

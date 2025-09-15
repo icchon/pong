@@ -56,25 +56,37 @@ export function createWebSocketRoutes(
 
 					// サブプロトコルからトークンを抽出
 					const protocols = (connection as any).protocol || (connection as any).protocols;
-					console.log("DEBUG: WebSocket protocols received:", protocols, typeof protocols);
+					console.log(
+						"DEBUG: WebSocket protocols received:",
+						protocols,
+						typeof protocols
+					);
 					let token: string | null = null;
-					
+
 					if (Array.isArray(protocols)) {
 						// 複数のプロトコルがある場合
 						console.log("DEBUG: Protocols is array:", protocols);
-						const bearerProtocol = protocols.find((p: string) => p.startsWith('Bearer.'));
+						const bearerProtocol = protocols.find((p: string) =>
+							p.startsWith("Bearer.")
+						);
 						if (bearerProtocol) {
-							token = bearerProtocol.substring('Bearer.'.length);
-							console.log("DEBUG: Found Bearer protocol:", bearerProtocol.substring(0, 20) + "...");
+							token = bearerProtocol.substring("Bearer.".length);
+							console.log(
+								"DEBUG: Found Bearer protocol:",
+								bearerProtocol.substring(0, 20) + "..."
+							);
 						}
-					} else if (typeof protocols === 'string' && protocols.startsWith('Bearer.')) {
+					} else if (typeof protocols === "string" && protocols.startsWith("Bearer.")) {
 						// 単一のプロトコル
-						console.log("DEBUG: Protocols is string:", protocols.substring(0, 20) + "...");
-						token = protocols.substring('Bearer.'.length);
+						console.log(
+							"DEBUG: Protocols is string:",
+							protocols.substring(0, 20) + "..."
+						);
+						token = protocols.substring("Bearer.".length);
 					} else {
 						console.log("DEBUG: No Bearer protocol found. Protocols:", protocols);
 					}
-					
+
 					if (token) {
 						try {
 							const decoded = fastify.jwt.verify(token) as { userId: number };
@@ -94,7 +106,9 @@ export function createWebSocketRoutes(
 							return;
 						}
 					} else {
-						console.log("WebSocket connection without valid authentication in subprotocol");
+						console.log(
+							"WebSocket connection without valid authentication in subprotocol"
+						);
 						return;
 					}
 
@@ -177,25 +191,37 @@ export function createWebSocketRoutes(
 					// JWT認証
 					// サブプロトコルからトークンを抽出
 					const protocols = (connection as any).protocol || (connection as any).protocols;
-					console.log("DEBUG: WebSocket protocols received:", protocols, typeof protocols);
+					console.log(
+						"DEBUG: WebSocket protocols received:",
+						protocols,
+						typeof protocols
+					);
 					let token: string | null = null;
-					
+
 					if (Array.isArray(protocols)) {
 						// 複数のプロトコルがある場合
 						console.log("DEBUG: Protocols is array:", protocols);
-						const bearerProtocol = protocols.find((p: string) => p.startsWith('Bearer.'));
+						const bearerProtocol = protocols.find((p: string) =>
+							p.startsWith("Bearer.")
+						);
 						if (bearerProtocol) {
-							token = bearerProtocol.substring('Bearer.'.length);
-							console.log("DEBUG: Found Bearer protocol:", bearerProtocol.substring(0, 20) + "...");
+							token = bearerProtocol.substring("Bearer.".length);
+							console.log(
+								"DEBUG: Found Bearer protocol:",
+								bearerProtocol.substring(0, 20) + "..."
+							);
 						}
-					} else if (typeof protocols === 'string' && protocols.startsWith('Bearer.')) {
+					} else if (typeof protocols === "string" && protocols.startsWith("Bearer.")) {
 						// 単一のプロトコル
-						console.log("DEBUG: Protocols is string:", protocols.substring(0, 20) + "...");
-						token = protocols.substring('Bearer.'.length);
+						console.log(
+							"DEBUG: Protocols is string:",
+							protocols.substring(0, 20) + "..."
+						);
+						token = protocols.substring("Bearer.".length);
 					} else {
 						console.log("DEBUG: No Bearer protocol found. Protocols:", protocols);
 					}
-					
+
 					if (token) {
 						try {
 							const decoded = fastify.jwt.verify(token) as { userId: number };
@@ -215,7 +241,9 @@ export function createWebSocketRoutes(
 							return;
 						}
 					} else {
-						console.log("WebSocket connection without valid authentication in subprotocol");
+						console.log(
+							"WebSocket connection without valid authentication in subprotocol"
+						);
 						return;
 					}
 

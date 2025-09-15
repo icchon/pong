@@ -38,7 +38,6 @@ export class WsController {
 		this.tournamentGameManager = tournamentGameManager;
 	}
 
-
 	public async onConnection(
 		socket: WebSocket,
 		sendMessage: (socket: WebSocket, message: string) => void,
@@ -154,34 +153,47 @@ export class WsController {
 									`[wsController] Sent current game.render data for room ${room?.room_id}`
 								);
 							}, 100);
-						} else if (authSocket.gameContext === "tournament" && this.tournamentGameManager) {
+						} else if (
+							authSocket.gameContext === "tournament" &&
+							this.tournamentGameManager
+						) {
 							// トーナメントの場合、ゲーム状態がなくてもトーナメント状態を確認
-							console.log(`[wsController] Tournament room ${room.room_id} is in_progress, checking tournament state`);
+							console.log(
+								`[wsController] Tournament room ${room.room_id} is in_progress, checking tournament state`
+							);
 							try {
-								const tournamentStatus = await this.tournamentGameManager.getTournamentStatus(room.room_id);
+								const tournamentStatus =
+									await this.tournamentGameManager.getTournamentStatus(
+										room.room_id
+									);
 								if (tournamentStatus) {
 									// トーナメント状態を送信
 									const tournamentStatusMessage = {
 										type: "tournament.status",
-										data: tournamentStatus
+										data: tournamentStatus,
 									};
 									sendMessage(socket, JSON.stringify(tournamentStatusMessage));
-									console.log(`[wsController] Sent tournament status for in-progress tournament:`, {
-										status: tournamentStatus.status,
-										current_round: tournamentStatus.current_round,
-										current_match: tournamentStatus.current_match
-									});
+									console.log(
+										`[wsController] Sent tournament status for in-progress tournament:`,
+										{
+											status: tournamentStatus.status,
+											current_round: tournamentStatus.current_round,
+											current_match: tournamentStatus.current_match,
+										}
+									);
 
 									// もし現在のマッチのゲームが進行中の場合、game stateも送信
 									const gameState = gameManager.getGameState(room.room_id);
 									if (gameState) {
-										console.log(`[wsController] Found active game in tournament, sending game state`);
+										console.log(
+											`[wsController] Found active game in tournament, sending game state`
+										);
 										const gameStartMessage = {
 											type: "game.start",
 											data: { ball: gameState.ball },
 										};
 										sendMessage(socket, JSON.stringify(gameStartMessage));
-										
+
 										setTimeout(() => {
 											const gameRenderMessage = {
 												type: "game.render",
@@ -191,10 +203,15 @@ export class WsController {
 										}, 100);
 									}
 								} else {
-									console.warn(`[wsController] Tournament room ${room.room_id} is in_progress but no tournament found`);
+									console.warn(
+										`[wsController] Tournament room ${room.room_id} is in_progress but no tournament found`
+									);
 								}
 							} catch (error) {
-								console.error(`[wsController] Error getting tournament status:`, error);
+								console.error(
+									`[wsController] Error getting tournament status:`,
+									error
+								);
 							}
 						} else {
 							console.warn(
@@ -216,23 +233,34 @@ export class WsController {
 
 						// トーナメントの場合、tournament statusも送信してフロントエンドが正しい画面を表示できるようにする
 						if (authSocket.gameContext === "tournament" && this.tournamentGameManager) {
-							console.log(`[wsController] Tournament room detected, sending tournament status for state restoration`);
+							console.log(
+								`[wsController] Tournament room detected, sending tournament status for state restoration`
+							);
 							try {
-								const tournamentStatus = await this.tournamentGameManager.getTournamentStatus(room.room_id);
+								const tournamentStatus =
+									await this.tournamentGameManager.getTournamentStatus(
+										room.room_id
+									);
 								if (tournamentStatus) {
 									const tournamentStatusMessage = {
 										type: "tournament.status",
-										data: tournamentStatus
+										data: tournamentStatus,
 									};
 									sendMessage(socket, JSON.stringify(tournamentStatusMessage));
-									console.log(`[wsController] Sent tournament status for state restoration:`, {
-										status: tournamentStatus.status,
-										current_round: tournamentStatus.current_round,
-										current_match: tournamentStatus.current_match
-									});
+									console.log(
+										`[wsController] Sent tournament status for state restoration:`,
+										{
+											status: tournamentStatus.status,
+											current_round: tournamentStatus.current_round,
+											current_match: tournamentStatus.current_match,
+										}
+									);
 								}
 							} catch (error) {
-								console.error(`[wsController] Error getting tournament status for state restoration:`, error);
+								console.error(
+									`[wsController] Error getting tournament status for state restoration:`,
+									error
+								);
 							}
 						}
 
@@ -276,14 +304,14 @@ export class WsController {
 
 			console.log(`[wsController] Dispatching message type: ${type}`);
 			const messageTypePrefix = type.split(".")[0];
-			
+
 			// game.* メッセージの場合、コンテキストに基づいてルーティング
 			let handler = this.messageHandlers.get(messageTypePrefix);
-			
+
 			if (messageTypePrefix === "game") {
 				const authSocket = socket as AuthenticatedWebSocket;
 				const gameContext = authSocket.gameContext;
-				
+
 				if (gameContext === "duel") {
 					handler = this.messageHandlers.get("duel");
 					console.log(`[wsController] Routing game.* message to duel handler`);
@@ -291,7 +319,9 @@ export class WsController {
 					handler = this.messageHandlers.get("tournament");
 					console.log(`[wsController] Routing game.* message to tournament handler`);
 				} else {
-					console.warn(`[wsController] Unknown game context: ${gameContext}, falling back to prefix routing`);
+					console.warn(
+						`[wsController] Unknown game context: ${gameContext}, falling back to prefix routing`
+					);
 				}
 			}
 

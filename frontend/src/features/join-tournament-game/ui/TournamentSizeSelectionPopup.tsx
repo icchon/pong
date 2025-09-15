@@ -4,9 +4,8 @@ import { Popup } from "../../../shared/ui/Popup";
 export type TournamentSize = 4;
 
 // Default available tournament sizes (固定4人)
-const AVAILABLE_TOURNAMENT_SIZES: { size: TournamentSize; label: string; description?: string }[] = [
-	{ size: 4, label: "4 Player Tournament", description: "Standard Tournament" },
-];
+const AVAILABLE_TOURNAMENT_SIZES: { size: TournamentSize; label: string; description?: string }[] =
+	[{ size: 4, label: "4 Player Tournament", description: "Standard Tournament" }];
 
 type TournamentSizeSelectionPopupProps = {
 	onSelectSize: (size: TournamentSize) => void;
@@ -14,15 +13,15 @@ type TournamentSizeSelectionPopupProps = {
 	availableSizes?: typeof AVAILABLE_TOURNAMENT_SIZES; // カスタマイズ可能
 };
 
-export const TournamentSizeSelectionPopup = ({ 
-	onSelectSize, 
+export const TournamentSizeSelectionPopup = ({
+	onSelectSize,
 	onClose,
-	availableSizes = AVAILABLE_TOURNAMENT_SIZES
+	availableSizes = AVAILABLE_TOURNAMENT_SIZES,
 }: TournamentSizeSelectionPopupProps) => {
 	// 動的にボタンを生成
 	const sizeButtons = availableSizes.map(({ size, label, description }) => ({
 		label: description ? `${label}\n${description}` : label,
-		onClick: () => onSelectSize(size)
+		onClick: () => onSelectSize(size),
 	}));
 
 	return (
@@ -35,8 +34,8 @@ export const TournamentSizeSelectionPopup = ({
 				...sizeButtons,
 				{
 					label: "Cancel",
-					onClick: onClose
-				}
+					onClick: onClose,
+				},
 			]}
 		/>
 	);

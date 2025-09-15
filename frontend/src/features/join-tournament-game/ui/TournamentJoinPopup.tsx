@@ -39,12 +39,7 @@ export const TournamentJoinPopup = ({
 
 	// 人数選択画面を表示する場合
 	if (showSizeSelection) {
-		return (
-			<TournamentSizeSelectionPopup
-				onSelectSize={onSelectSize}
-				onClose={onBackToMain}
-			/>
-		);
+		return <TournamentSizeSelectionPopup onSelectSize={onSelectSize} onClose={onBackToMain} />;
 	}
 
 	return (

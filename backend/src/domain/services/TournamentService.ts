@@ -26,15 +26,21 @@ export class TournamentService {
 	 * @returns 作成された最初のラウンドのマッチの配列
 	 */
 	public async createInitialMatches(tournament: Tournament): Promise<Match[]> {
-		console.log(`[TournamentService] Creating initial matches for tournament ${tournament.tournament_id}`);
-		console.log(`[TournamentService] Tournament status: ${tournament.status}, participants: ${tournament.participant_ids.length}, max: ${tournament.max_participants}`);
-		
+		console.log(
+			`[TournamentService] Creating initial matches for tournament ${tournament.tournament_id}`
+		);
+		console.log(
+			`[TournamentService] Tournament status: ${tournament.status}, participants: ${tournament.participant_ids.length}, max: ${tournament.max_participants}`
+		);
+
 		// tournament.status が 'in_progress' に変わる
 		const bracket = tournament.start();
 		console.log(`[TournamentService] Bracket created:`, bracket);
-		
+
 		if (bracket.length === 0) {
-			console.log(`[TournamentService] No bracket created - tournament.start() returned empty array`);
+			console.log(
+				`[TournamentService] No bracket created - tournament.start() returned empty array`
+			);
 			return [];
 		}
 
@@ -176,35 +182,47 @@ export class TournamentService {
 		tournamentId: number,
 		winnerId: number
 	): Promise<Result<Tournament, Error>> {
-		console.log(`[TournamentService] finishTournament called - roomId: ${roomId}, tournamentId: ${tournamentId}, winnerId: ${winnerId}`);
-		
+		console.log(
+			`[TournamentService] finishTournament called - roomId: ${roomId}, tournamentId: ${tournamentId}, winnerId: ${winnerId}`
+		);
+
 		const tournament: Tournament | null = await this.tournamentRepository.findById(
 			roomId,
 			tournamentId
 		);
 		if (!tournament) {
-			console.error(`[TournamentService] Tournament not found - roomId: ${roomId}, tournamentId: ${tournamentId}`);
+			console.error(
+				`[TournamentService] Tournament not found - roomId: ${roomId}, tournamentId: ${tournamentId}`
+			);
 			return err(new TournamentNotFoundError(tournamentId));
 		}
-		console.log(`[TournamentService] Tournament found - status: ${tournament.status}, current winner_id: ${tournament.winner_id}`);
+		console.log(
+			`[TournamentService] Tournament found - status: ${tournament.status}, current winner_id: ${tournament.winner_id}`
+		);
 
 		const winner: User | null = await this.userRepository.findById(winnerId);
 		if (!winner) {
 			console.error(`[TournamentService] Winner user not found - winnerId: ${winnerId}`);
 			return err(new UserNotFoundError("Winner user not found"));
 		}
-		console.log(`[TournamentService] Winner user found - name: ${winner.name}, user_id: ${winner.user_id}`);
+		console.log(
+			`[TournamentService] Winner user found - name: ${winner.name}, user_id: ${winner.user_id}`
+		);
 
 		console.log(`[TournamentService] Calling tournament.finish(winner)...`);
 		const finishResult = tournament.finish(winner);
 		console.log(`[TournamentService] Tournament.finish() returned: ${finishResult}`);
-		console.log(`[TournamentService] Tournament AFTER finish() call - status: ${tournament.status}, winner_id: ${tournament.winner_id}`);
+		console.log(
+			`[TournamentService] Tournament AFTER finish() call - status: ${tournament.status}, winner_id: ${tournament.winner_id}`
+		);
 
 		console.log(`[TournamentService] Updating tournament in database...`);
 		await this.tournamentRepository.update(tournament);
 		console.log(`[TournamentService] Tournament updated in database`);
 
-		console.log(`[TournamentService] Returning tournament - status: ${tournament.status}, winner_id: ${tournament.winner_id}`);
+		console.log(
+			`[TournamentService] Returning tournament - status: ${tournament.status}, winner_id: ${tournament.winner_id}`
+		);
 		return ok(tournament);
 	}
 
@@ -237,11 +255,14 @@ export class TournamentService {
 	 */
 	public async findPendingMatches(tournamentId: number): Promise<Result<Match[], Error>> {
 		try {
-			console.log(`[TournamentService] Finding pending matches for tournament ${tournamentId}`);
-			
+			console.log(
+				`[TournamentService] Finding pending matches for tournament ${tournamentId}`
+			);
+
 			// トーナメントのマッチを取得
-			const tournamentMatches = await this.tournamentRepository.findTournamentMatchesByTournamentId(tournamentId);
-			
+			const tournamentMatches =
+				await this.tournamentRepository.findTournamentMatchesByTournamentId(tournamentId);
+
 			const pendingMatches: Match[] = [];
 			for (const tm of tournamentMatches) {
 				// 各マッチの詳細を取得
@@ -250,7 +271,7 @@ export class TournamentService {
 					pendingMatches.push(match);
 				}
 			}
-			
+
 			console.log(`[TournamentService] Found ${pendingMatches.length} pending matches`);
 			return ok(pendingMatches);
 		} catch (error) {

@@ -6,7 +6,11 @@ import { Title } from "../ui/Title";
 import { NameDisplay } from "../../entities/user/ui/NameDisplay";
 import type { ClientMessage } from "@pong/shared/types/events";
 import type { RoomStatusData } from "@pong/shared/types/room";
-import type { TournamentStatusData, TournamentBracketData, TournamentMatchInfo } from "@pong/shared/types/tournament";
+import type {
+	TournamentStatusData,
+	TournamentBracketData,
+	TournamentMatchInfo,
+} from "@pong/shared/types/tournament";
 
 interface GameLobbyProps {
 	setRenderState: (state: "lobby" | "playing") => void;
@@ -47,7 +51,7 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 	// Duel用のフックを常に呼び出す（条件付きではない）
 	// eslint-disable-next-line react-hooks/rules-of-hooks
 	const lobbyData = useLobbyHook ? useLobbyHook(roomStatus) : null;
-	
+
 	// DEBUG: lobbyDataの変更を監視
 	React.useEffect(() => {
 		if (gameType === "duel") {
@@ -62,7 +66,9 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 			console.log(`[${gameType}Lobby] Attempting to connect to room (with navigation check)`);
 			setTimeout(() => connect(), 0);
 		} else if (anyNavigating) {
-			console.log(`[${gameType}Lobby] Skipping connection due to navigation in progress (local: ${isNavigating}, parent: ${parentIsNavigating})`);
+			console.log(
+				`[${gameType}Lobby] Skipping connection due to navigation in progress (local: ${isNavigating}, parent: ${parentIsNavigating})`
+			);
 		}
 	}, [roomId, isConnected, connect, gameType, isNavigating, parentIsNavigating]);
 
@@ -73,7 +79,7 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 			// トーナメントでは game.ready のみ使用（tournament.readyは削除）
 			// duelでは duel.ready または game.ready を使用
 			let messageType: "duel.ready" | "game.ready";
-			
+
 			if (gameType === "tournament") {
 				// トーナメントでは常に game.ready を使用
 				messageType = "game.ready";
@@ -85,7 +91,7 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 				messageType = isWaitingInLobby ? "duel.ready" : "game.ready";
 				console.log(`[Duel] Using ${messageType} (hasAllPlayers: ${hasAllPlayers})`);
 			}
-			
+
 			const sent = send({
 				type: messageType,
 				data: {},
@@ -99,13 +105,13 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 
 	const handleLeaveRoom = () => {
 		console.log(`[${gameType}Lobby] Leave room button clicked (with navigation state)`);
-		
+
 		// Set navigating state to prevent reconnection
 		setIsNavigating(true);
-		
-		// Navigate FIRST to unmount components immediately  
+
+		// Navigate FIRST to unmount components immediately
 		navigate("/home");
-		
+
 		// Then clean up WebSocket
 		if (isConnected) {
 			send({
@@ -127,7 +133,7 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 			// Duel用: 既存のロジックを使用
 			const { opponent, currentUser } = lobbyData;
 			const players = [];
-			
+
 			if (user && currentUser) {
 				const readyStatus = currentUser.ready ? "Ready" : "Waiting";
 				players.push(
@@ -168,7 +174,7 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 			const actualPlayers = roomStatus?.players || [];
 			const maxParticipants = tournamentStatus?.max_participants || 4;
 			const totalSlots = maxParticipants; // Use actual tournament size
-			
+
 			const players = Array.from({ length: totalSlots }, (_, i) => {
 				const player = actualPlayers[i];
 				const isCurrentUser = player && user && player.id === user.user_id.toString();
@@ -178,30 +184,30 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 				return (
 					<div
 						className={`player-item bg-gradient-to-r from-gray-800 to-gray-900 border-2 rounded-lg p-4 transition-all duration-300 w-full ${
-							isCurrentUser 
-								? "border-[var(--primary)] shadow-lg shadow-[var(--primary)]/20" 
-								: isEmpty 
-									? "border-gray-600 opacity-60" 
+							isCurrentUser
+								? "border-[var(--primary)] shadow-lg shadow-[var(--primary)]/20"
+								: isEmpty
+									? "border-gray-600 opacity-60"
 									: "border-[var(--secondary)] shadow-lg shadow-[var(--secondary)]/20"
 						}`}
 						key={i}
 					>
 						<div className="flex items-center justify-between">
 							<div className="flex items-center gap-4">
-								<div 
+								<div
 									className={`font-bold text-lg ${
-										isCurrentUser 
-											? "text-[var(--primary)]" 
-											: isEmpty 
-												? "text-gray-500" 
+										isCurrentUser
+											? "text-[var(--primary)]"
+											: isEmpty
+												? "text-gray-500"
 												: "text-[var(--secondary)]"
 									}`}
 								>
 									#{i + 1}
 								</div>
 								<div>
-									<NameDisplay 
-										name={playerName} 
+									<NameDisplay
+										name={playerName}
 										className={`text-lg font-semibold ${
 											isEmpty ? "italic text-gray-400" : "text-white"
 										}`}
@@ -224,19 +230,20 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 	};
 
 	const titleText = gameType === "tournament" ? "TOURNAMENT PONG" : "PONG";
-	const isCurrentUserReady = gameType === "duel" && lobbyData ? lobbyData.currentUser?.ready : false;
+	const isCurrentUserReady =
+		gameType === "duel" && lobbyData ? lobbyData.currentUser?.ready : false;
 
 	// 現在のユーザーが試合参加者かチェック
 	const isCurrentUserInMatch = (match: TournamentMatchInfo): boolean => {
 		if (!user || !match) return false;
 		const userId = user.user_id.toString();
-		return (match.player1?.id === userId) || (match.player2?.id === userId);
+		return match.player1?.id === userId || match.player2?.id === userId;
 	};
 
 	return (
 		<div className="flex flex-col items-center w-full h-screen bg-[var(--background)] px-4">
 			<Title text={titleText} />
-			
+
 			{/* Room ID表示 - Random matchでは非表示 */}
 			{roomId && !isRandom && (
 				<div className="text-center p-4 bg-black/60 border border-[var(--secondary)] rounded-lg mb-6 backdrop-blur-sm">
@@ -257,36 +264,61 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 					{/* 左側: プレイヤー表示 */}
 					<div className="flex-1 p-6">
 						<h3 className="text-xl font-bold text-[var(--secondary)] mb-4 text-center">
-							{gameType === "tournament" 
-								? `Tournament Bracket (${tournamentStatus?.max_participants || 4} Players)` 
-								: "Players"
-							}
+							{gameType === "tournament"
+								? `Tournament Bracket (${tournamentStatus?.max_participants || 4} Players)`
+								: "Players"}
 						</h3>
-						
+
 						{/* Tournament Status Information */}
 						{gameType === "tournament" && tournamentStatus && (
 							<div className="mb-4 p-3 bg-gray-800/50 rounded-lg border border-gray-600">
 								<div className="text-sm text-gray-300 space-y-1">
-									<div>Status: <span className="text-[var(--secondary)] font-bold">{tournamentStatus.status}</span></div>
-									<div>Players: <span className="text-[var(--primary)]">{tournamentStatus.current_participants}/{tournamentStatus.max_participants}</span></div>
+									<div>
+										Status:{" "}
+										<span className="text-[var(--secondary)] font-bold">
+											{tournamentStatus.status}
+										</span>
+									</div>
+									<div>
+										Players:{" "}
+										<span className="text-[var(--primary)]">
+											{tournamentStatus.current_participants}/
+											{tournamentStatus.max_participants}
+										</span>
+									</div>
 									{tournamentStatus.current_round > 0 && (
-										<div>Round: <span className="text-[var(--primary)]">{tournamentStatus.current_round}/{tournamentStatus.total_rounds}</span></div>
+										<div>
+											Round:{" "}
+											<span className="text-[var(--primary)]">
+												{tournamentStatus.current_round}/
+												{tournamentStatus.total_rounds}
+											</span>
+										</div>
 									)}
 									{tournamentStatus.current_match && (
-										<div>Current Match: 
+										<div>
+											Current Match:
 											<span className="text-blue-400 font-bold ml-1">
-												{tournamentStatus.current_match.player1?.name || 'TBD'} vs {tournamentStatus.current_match.player2?.name || 'TBD'}
+												{tournamentStatus.current_match.player1?.name ||
+													"TBD"}{" "}
+												vs{" "}
+												{tournamentStatus.current_match.player2?.name ||
+													"TBD"}
 											</span>
 										</div>
 									)}
 									{tournamentStatus.winner && (
-										<div>Winner: <span className="text-yellow-400 font-bold">{tournamentStatus.winner.name}</span></div>
+										<div>
+											Winner:{" "}
+											<span className="text-yellow-400 font-bold">
+												{tournamentStatus.winner.name}
+											</span>
+										</div>
 									)}
 								</div>
 							</div>
 						)}
-						
-						
+
 						{playerList()}
 					</div>
 
@@ -294,7 +326,7 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 					<div className="flex-1 p-6 border-t lg:border-t-0 lg:border-l border-gray-700">
 						<div className="flex flex-col items-center space-y-6">
 							{/* ゲーム設定 (Duelの場合のみ、かつランダムでない場合) */}
-							{gameType === "duel" && !(isRandom) && lobbyData && (
+							{gameType === "duel" && !isRandom && lobbyData && (
 								<GameConfig
 									currentSettings={lobbyData.gameSettings}
 									isOwner={lobbyData.ownerId === user?.user_id?.toString()}
@@ -302,15 +334,16 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 									onSettingsChange={handleSettingsChange}
 								/>
 							)}
-							
 
 							{/* アクションボタン */}
 							<div className="space-y-4">
 								{/* Tournament: ready button only shown for current match participants */}
 								{/* Duel: ready button always shown */}
-								{(gameType === "duel" || 
-								  (gameType === "tournament" && tournamentStatus && tournamentStatus.current_match && 
-								   isCurrentUserInMatch(tournamentStatus.current_match))) && (
+								{(gameType === "duel" ||
+									(gameType === "tournament" &&
+										tournamentStatus &&
+										tournamentStatus.current_match &&
+										isCurrentUserInMatch(tournamentStatus.current_match))) && (
 									<button
 										className={`w-full px-8 py-4 text-xl font-bold rounded-lg shadow-lg transition-all duration-200 orbitron-400 ${
 											isCurrentUserReady
@@ -320,26 +353,29 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 										onClick={handleReadyClick}
 										disabled={!isConnected || isCurrentUserReady}
 									>
-										{gameType === "tournament" 
-											? "READY FOR MATCH" 
-											: isCurrentUserReady 
-												? "READY" 
-												: "GET READY"
-										}
+										{gameType === "tournament"
+											? "READY FOR MATCH"
+											: isCurrentUserReady
+												? "READY"
+												: "GET READY"}
 									</button>
 								)}
-								
+
 								{/* Tournament waiting message */}
-								{gameType === "tournament" && (!tournamentStatus || tournamentStatus.status === "waiting") && (
-									<div className="w-full px-8 py-4 text-center bg-blue-600/20 border border-blue-500 rounded-lg">
-										<div className="text-blue-300 font-bold text-lg">Waiting for players...</div>
-										<div className="text-sm text-blue-400 mt-1">
-											Tournament will start automatically when all slots are filled
+								{gameType === "tournament" &&
+									(!tournamentStatus ||
+										tournamentStatus.status === "waiting") && (
+										<div className="w-full px-8 py-4 text-center bg-blue-600/20 border border-blue-500 rounded-lg">
+											<div className="text-blue-300 font-bold text-lg">
+												Waiting for players...
+											</div>
+											<div className="text-sm text-blue-400 mt-1">
+												Tournament will start automatically when all slots
+												are filled
+											</div>
 										</div>
-									</div>
-								)}
-								
-								
+									)}
+
 								<button
 									onClick={handleLeaveRoom}
 									className="w-full px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg transition-colors duration-200 orbitron-400"

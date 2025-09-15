@@ -104,13 +104,24 @@ describe("RoomService", () => {
 			);
 
 			mockRoomRepository.findByRoomId.mockResolvedValue(room);
-			
+
 			// Mock match creation/retrieval
-			const mockMatch = new Match(1, roomId, "waiting", null, new Date(), new Date(), null, [1, 2]);
+			const mockMatch = new Match(
+				1,
+				roomId,
+				"waiting",
+				null,
+				new Date(),
+				new Date(),
+				null,
+				[1, 2]
+			);
 			mockMatchRepository.create.mockResolvedValue(mockMatch);
 			mockMatchRepository.findByRoomId.mockResolvedValue([]);
 			mockMatchRepository.setMatchParticipantReady.mockResolvedValue(true);
-			mockMatchRepository.getMatchParticipantReadyStates.mockResolvedValue(new Map([[userId, true]]));
+			mockMatchRepository.getMatchParticipantReadyStates.mockResolvedValue(
+				new Map([[userId, true]])
+			);
 
 			const updatedUser = new User(1, "TestUser", "", "", "");
 			const updatedRoom = new Room(
