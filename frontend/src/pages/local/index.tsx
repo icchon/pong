@@ -1,21 +1,34 @@
 import { useState } from "react";
 import { MenuContainer } from "../../widgets/menu-container";
+import { LocalGameRender, useLocalGame } from "../../features/local-game";
 
 const Local = () => {
 	document.title = "LOCAL PONG";
 
-	const [gameState, setGameState] = useState<"menu" | "lobby" | "playing">("menu");
+	const [pageState, setPageState] = useState<"menu" | "lobby" | "playing">("menu");
+	const { gameState, startGame, pauseGame, resumeGame, resetGame } = useLocalGame();
 
 	const handleStartGame = () => {
-		setGameState("lobby");
+		setPageState("lobby");
 	};
 
 	const handleBackToMenu = () => {
-		setGameState("menu");
+		setPageState("menu");
+		resetGame();
+	};
+
+	const handleStartMatch = () => {
+		setPageState("playing");
+		startGame();
+	};
+
+	const handleBackToLobby = () => {
+		setPageState("lobby");
+		resetGame();
 	};
 
 	const renderCurrentState = () => {
-		switch (gameState) {
+		switch (pageState) {
 			case "menu":
 				return (
 					<MenuContainer
@@ -38,7 +51,7 @@ const Local = () => {
 						<div className="flex flex-col space-y-4">
 							<button
 								className="border-1 px-6 py-3 rounded-lg text-lg font-semibold hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)]"
-								onClick={() => setGameState("playing")}
+								onClick={handleStartMatch}
 							>
 								START MATCH
 							</button>
@@ -53,15 +66,13 @@ const Local = () => {
 				);
 			case "playing":
 				return (
-					<div className="flex flex-col justify-center items-center">
-						<h1 className="text-2xl mb-4">GAME WILL BE HERE</h1>
-						<button
-							className="border-1 px-6 py-3 rounded-lg text-lg font-semibold hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)]"
-							onClick={handleBackToMenu}
-						>
-							BACK TO MENU
-						</button>
-					</div>
+					<LocalGameRender
+						gameState={gameState}
+						onPause={pauseGame}
+						onResume={resumeGame}
+						onReset={resetGame}
+						onBackToMenu={handleBackToLobby}
+					/>
 				);
 			default:
 				return null;
