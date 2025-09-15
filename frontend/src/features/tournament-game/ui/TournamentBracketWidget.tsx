@@ -16,28 +16,66 @@ const TournamentBracketTree: React.FC<{ bracketData: TournamentBracketData }> = 
 
 	const rounds = [...bracketData.rounds].sort((a, b) => a.round_number - b.round_number);
 
-	// Dynamically get the available rounds
-	const firstRound = rounds[0];
-	const lastRound = rounds[rounds.length - 1];
+	console.log(
+		"[TournamentBracket] All rounds:",
+		rounds.map((r) => ({ round_number: r.round_number, matches_count: r.matches.length }))
+	);
+
+	// Get semifinals (first round with multiple matches) and finals (round with 1 match)
+	const semifinalRound = rounds.find((r) => r.matches.length > 1);
+	const finalRound = rounds.find((r) => r.matches.length === 1);
 
 	// Get matches for display
-	const semifinals = firstRound?.matches || [];
-	const finals = lastRound?.matches || [];
+	const semifinals = semifinalRound?.matches || [];
+	const finals = finalRound?.matches || [];
 
-	// Use actual final match or create placeholder
-	const finalMatch =
-		finals.length > 0
-			? finals[0]
-			: {
-					match_id: "final-placeholder",
-					round_number: lastRound?.round_number || 2,
-					match_order_in_round: 1,
-					player1: null,
-					player2: null,
-					winner_id: null,
-					status: "waiting" as const,
-					is_bye: false,
-				};
+	// Always show final match, but display ? VS ? if participants aren't determined yet
+	let finalMatch = null;
+
+	console.log("[TournamentBracket] Rounds data:", rounds);
+	console.log("[TournamentBracket] First round matches:", semifinals);
+	console.log("[TournamentBracket] Final round matches:", finals);
+
+	if (finals.length > 0 && finals[0]) {
+		const final = finals[0];
+		console.log("[TournamentBracket] Final match data:", final);
+		// If participants are determined (real names, not TBD), show them
+		if (
+			final.player1 &&
+			final.player2 &&
+			final.player1.name !== "TBD" &&
+			final.player2.name !== "TBD"
+		) {
+			finalMatch = final;
+		} else {
+			// Show placeholder final with ? VS ?
+			finalMatch = {
+				match_id: "final-placeholder",
+				round_number: final.round_number,
+				match_order_in_round: final.match_order_in_round,
+				player1: { id: "tbd1", name: "?" },
+				player2: { id: "tbd2", name: "?" },
+				winner_id: null,
+				status: "waiting" as const,
+				is_bye: false,
+			};
+		}
+	} else {
+		// No final match exists yet, show placeholder only if there should be a final
+		// (i.e., if we have semifinals, there should be a final)
+		if (semifinals.length > 0) {
+			finalMatch = {
+				match_id: "final-placeholder",
+				round_number: (semifinalRound?.round_number || 1) + 1,
+				match_order_in_round: 1,
+				player1: { id: "tbd1", name: "?" },
+				player2: { id: "tbd2", name: "?" },
+				winner_id: null,
+				status: "waiting" as const,
+				is_bye: false,
+			};
+		}
+	}
 
 	const MatchCard: React.FC<{
 		match: TournamentMatchInfo;
@@ -47,15 +85,71 @@ const TournamentBracketTree: React.FC<{ bracketData: TournamentBracketData }> = 
 		const player1Name = match.player1?.name || "TBD";
 		const player2Name = match.player2?.name || "TBD";
 
+		// Determine match status and styling
+		const isCurrentMatch = match.status === "in_progress";
+		const isFinished = match.status === "finished";
+		const isWaiting = match.status === "waiting";
+
+		// Determine winner/loser styling
+		const isPlayer1Winner = isFinished && match.winner_id === match.player1?.id;
+		const isPlayer2Winner = isFinished && match.winner_id === match.player2?.id;
+
+		// Status indicator
+		let statusColor = "text-gray-400";
+		let statusText = "";
+		let borderColor = "border-gray-500";
+
+		if (isCurrentMatch) {
+			statusColor = "text-yellow-400";
+			statusText = "LIVE";
+			borderColor = "border-yellow-400";
+		} else if (isFinished) {
+			statusColor = "text-green-400";
+			statusText = "FINISHED";
+			borderColor = "border-green-400";
+		} else if (isWaiting) {
+			statusColor = "text-blue-400";
+			statusText = "WAITING";
+			borderColor = "border-blue-400";
+		}
+
 		return (
 			<div
-				className="bg-gray-800 border border-gray-500 rounded p-2 mb-2"
-				style={{ width: "200px", minHeight: "80px" }}
+				className={`bg-gray-800 border rounded p-2 mb-2 ${borderColor} ${isCurrentMatch ? "shadow-yellow-400/50 shadow-lg" : ""}`}
+				style={{ width: "200px", minHeight: "90px" }}
 			>
-				<div className="text-center text-xs text-gray-300 mb-1">{roundType}</div>
-				<div className="bg-gray-700 text-white text-sm p-1 mb-1 rounded">{player1Name}</div>
+				<div className="flex justify-between items-center mb-1">
+					<div className="text-xs text-gray-300">{roundType}</div>
+					<div className={`text-xs font-bold ${statusColor}`}>{statusText}</div>
+				</div>
+
+				<div
+					className={`text-white text-sm p-1 mb-1 rounded flex justify-between items-center ${
+						isPlayer1Winner
+							? "bg-green-600 font-bold"
+							: isPlayer2Winner
+								? "bg-gray-600 opacity-75"
+								: "bg-gray-700"
+					}`}
+				>
+					<span>{player1Name}</span>
+					{isPlayer1Winner && <span className="text-xs text-green-200">WINNER</span>}
+				</div>
+
 				<div className="text-xs text-center text-gray-400">vs</div>
-				<div className="bg-gray-700 text-white text-sm p-1 mt-1 rounded">{player2Name}</div>
+
+				<div
+					className={`text-white text-sm p-1 mt-1 rounded flex justify-between items-center ${
+						isPlayer2Winner
+							? "bg-green-600 font-bold"
+							: isPlayer1Winner
+								? "bg-gray-600 opacity-75"
+								: "bg-gray-700"
+					}`}
+				>
+					<span>{player2Name}</span>
+					{isPlayer2Winner && <span className="text-xs text-green-200">WINNER</span>}
+				</div>
 			</div>
 		);
 	};
@@ -99,21 +193,19 @@ const TournamentBracketTree: React.FC<{ bracketData: TournamentBracketData }> = 
 			</div>
 
 			{/* Final */}
-			{finalMatch && (
-				<div>
-					<div
-						style={{
-							textAlign: "center",
-							fontSize: "12px",
-							color: "#aaa",
-							marginBottom: "10px",
-						}}
-					>
-						FINAL
-					</div>
-					<MatchCard match={finalMatch} roundType="FINAL" />
+			<div>
+				<div
+					style={{
+						textAlign: "center",
+						fontSize: "12px",
+						color: "#aaa",
+						marginBottom: "10px",
+					}}
+				>
+					FINAL
 				</div>
-			)}
+				{finalMatch && <MatchCard match={finalMatch} roundType="FINAL" />}
+			</div>
 		</div>
 	);
 };

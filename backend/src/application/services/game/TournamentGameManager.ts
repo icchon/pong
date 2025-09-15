@@ -1017,10 +1017,10 @@ export class TournamentGameManager {
 			return false;
 		}
 
-		// トーナメントが進行中またはready状態の場合のみ強制終了
-		if (tournament.status !== "in_progress" && tournament.status !== "waiting") {
+		// トーナメントが進行中の場合のみ強制終了（開始前のleaveは対象外）
+		if (tournament.status !== "in_progress") {
 			console.log(
-				`[TournamentGameManager] Tournament ${tournamentId} status is ${tournament.status}, not terminating`
+				`[TournamentGameManager] Tournament ${tournamentId} status is ${tournament.status}, not terminating (only terminate in_progress tournaments)`
 			);
 			return false;
 		}
@@ -1048,6 +1048,24 @@ export class TournamentGameManager {
 		try {
 			// データベースに状態を保存
 			await this.tournamentRepository.update(tournament);
+
+			// Roomの状態を"finished"に更新し、参加者をクリア
+			const room = await this.roomRepository.findByRoomId(tournament.room_id);
+			if (room) {
+				console.log(
+					`[TournamentGameManager] Updating room ${room.room_id} status to finished and clearing participants`
+				);
+				room.status = "finished";
+				room.participants = []; // 参加者をクリア
+				await this.roomRepository.update(room);
+				console.log(
+					`[TournamentGameManager] Room ${room.room_id} updated to finished status`
+				);
+			} else {
+				console.warn(
+					`[TournamentGameManager] Room not found for tournament room_id ${tournament.room_id}`
+				);
+			}
 
 			// トーナメント終了をブロードキャスト
 			await this.broadcastTournamentTermination(tournamentId, disconnectedUserId);
@@ -1089,9 +1107,15 @@ export class TournamentGameManager {
 			},
 		};
 
+		const endMessage = {
+			type: "tournament.end",
+			data: {},
+		};
+
 		// 全ての参加者に通知
 		for (const participant of tournament.participant_ids) {
 			this.wsService.sendMessageToUser(participant, JSON.stringify(terminationMessage));
+			this.wsService.sendMessageToUser(participant, JSON.stringify(endMessage));
 		}
 
 		console.log(

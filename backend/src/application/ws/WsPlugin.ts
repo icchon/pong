@@ -5,6 +5,7 @@ import { DisconnectionHandler } from "./handlers/DisconnectionHandler";
 import { WsController } from "./WsController";
 import { WsService } from "./WsService";
 import { GameManager } from "../services/game/GameManager";
+import { TournamentGameManager } from "../services/game/TournamentGameManager";
 import { RoomService } from "../services/game/RoomService";
 import { IUserRepository } from "../../domain/repositories/IUserRepository";
 
@@ -21,11 +22,16 @@ export function createWebSocketRoutes(
 	wsService: WsService,
 	gameManager: GameManager,
 	roomService: RoomService,
-	userRepository: IUserRepository
+	userRepository: IUserRepository,
+	tournamentGameManager?: TournamentGameManager
 ) {
 	return fp(async (fastify: FastifyInstance) => {
 		// DisconnectionHandlerを作成してwsControllerに設定
-		const disconnectionHandler = new DisconnectionHandler(gameManager, roomService);
+		const disconnectionHandler = new DisconnectionHandler(
+			gameManager,
+			roomService,
+			tournamentGameManager
+		);
 		wsController.setDisconnectionHandler(disconnectionHandler);
 
 		// Tournament room WebSocket route (for future implementation)

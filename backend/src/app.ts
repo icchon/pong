@@ -176,7 +176,8 @@ async function main() {
 		wsService,
 		gameManager,
 		roomService,
-		userRepository
+		userRepository,
+		tournamentGameManager
 	);
 	server.register(wsPlugin);
 

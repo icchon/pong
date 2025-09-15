@@ -176,9 +176,10 @@ export const GamePage: React.FC<GamePageProps> = ({
 
 				if (!isPlayerInGame) {
 					console.log(
-						`[${gameType}] Current user is not playing in this match, ignoring game render`
+						`[${gameType}] Current user is not playing in this match, but allowing spectating`
 					);
-					return;
+					// 観戦者の場合でもゲームデータを受信して表示する
+					// return を削除して観戦を許可
 				}
 			}
 
@@ -413,13 +414,38 @@ export const GamePage: React.FC<GamePageProps> = ({
 				title: "Tournament Terminated",
 			});
 
-			// Navigate back to main menu after showing the message
+			// Navigate back to home after showing the message
 			setTimeout(() => {
-				navigate("/online-main");
+				navigate("/home");
 			}, 3000);
 		},
 		[gameType, navigate]
 	);
+
+	// Tournament end handler for forced termination
+	const handleTournamentEnd = useCallback(() => {
+		console.log(`[${gameType}] tournament.end received - forced termination`);
+
+		// Clear any current game state
+		setGameData(null);
+		setRenderState("lobby");
+
+		// Show termination message
+		setGameResult({
+			message: "Tournament was forcefully terminated due to player disconnections.",
+			show: true,
+			title: "Tournament Ended",
+		});
+
+		// Disconnect WebSocket and navigate to HOME
+		setTimeout(() => {
+			console.log(`[${gameType}] Navigating to home due to tournament.end`);
+			if (isConnected) {
+				disconnect();
+			}
+			navigate("/home");
+		}, 2000);
+	}, [gameType, navigate, disconnect, isConnected]);
 
 	// ゲームメッセージのリスナーを登録
 	useWebSocketMessage<GameStartData>("game.start", handleGameStart);
@@ -437,6 +463,7 @@ export const GamePage: React.FC<GamePageProps> = ({
 	const matchStartHandler = gameType === "tournament" ? handleTournamentMatchStart : noopHandler;
 	const terminationHandler =
 		gameType === "tournament" ? handleTournamentTermination : noopHandler;
+	const endHandler = gameType === "tournament" ? handleTournamentEnd : noopHandler;
 
 	useWebSocketMessage<TournamentStatusData>("tournament.status", statusHandler);
 
@@ -447,6 +474,8 @@ export const GamePage: React.FC<GamePageProps> = ({
 	useWebSocketMessage<TournamentMatchStartData>("tournament.match.start", matchStartHandler);
 
 	useWebSocketMessage<TournamentTerminationData>("tournament.terminated", terminationHandler);
+
+	useWebSocketMessage("tournament.end", endHandler);
 
 	// レンダリング状態に応じてコンポーネントを切り替え
 	const gameRendering = () => {
@@ -500,14 +529,14 @@ export const GamePage: React.FC<GamePageProps> = ({
 
 	return (
 		<div className="flex flex-col justify-center items-center h-screen relative">
-			{/* Tournament Bracket Widget - Top Left Small (only in lobby, not during game play) */}
+			{/* Tournament Bracket Widget - Only show in lobby, not during game or spectating */}
 			{gameType === "tournament" &&
 				renderingState === "lobby" &&
-				tournamentStatus?.status === "in_progress" &&
+				tournamentStatus &&
 				tournamentBracket && (
 					<TournamentBracketWidget
 						bracketData={tournamentBracket}
-						className="absolute top-2 left-2 z-10 scale-75 origin-top-left"
+						className="absolute top-4 right-4 z-10 scale-50 md:scale-75 origin-top-right"
 					/>
 				)}
 			{/* Debug: Log tournament bracket display conditions */}

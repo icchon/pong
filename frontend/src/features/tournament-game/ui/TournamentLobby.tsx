@@ -35,6 +35,7 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 	const { user } = useUser();
 	const navigate = useNavigate();
 	const [hasLeftRoom, setHasLeftRoom] = React.useState(false);
+	const [isReady, setIsReady] = React.useState(false);
 
 	// 初回マウント時のみ接続（退出していない場合のみ）
 	React.useEffect(() => {
@@ -44,6 +45,68 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 			setTimeout(() => connect(), 0);
 		}
 	}, [roomId, isConnected, connect, hasLeftRoom]);
+
+	// 接続完了後にトーナメント状態を要求
+	React.useEffect(() => {
+		if (isConnected && roomId && user?.user_id) {
+			console.log("[TournamentLobby] Connected, requesting tournament status and bracket");
+			// トーナメント状態を要求
+			setTimeout(() => {
+				send({
+					type: "tournament.status",
+					data: {},
+				});
+				send({
+					type: "tournament.bracket",
+					data: {},
+				});
+			}, 100); // 少し遅延して送信
+		}
+	}, [isConnected, roomId, user?.user_id, send]);
+
+	// 対戦していないプレイヤーの場合は観戦画面
+	// 現在の対戦を観戦できるように setRenderState("playing") を呼び出す
+	React.useEffect(() => {
+		console.log("[TournamentLobby] Spectating effect - tournamentStatus:", tournamentStatus);
+		console.log("[TournamentLobby] Spectating effect - user:", user?.user_id);
+
+		if (
+			tournamentStatus &&
+			tournamentStatus.status === "in_progress" &&
+			tournamentStatus.current_match &&
+			user?.user_id
+		) {
+			const isPlayer1 =
+				tournamentStatus.current_match.player1?.id === user.user_id.toString();
+			const isPlayer2 =
+				tournamentStatus.current_match.player2?.id === user.user_id.toString();
+			const isPlaying = isPlayer1 || isPlayer2;
+
+			console.log("[TournamentLobby] Current match:", tournamentStatus.current_match);
+			console.log(
+				"[TournamentLobby] User is playing:",
+				isPlaying,
+				"| Player1:",
+				isPlayer1,
+				"| Player2:",
+				isPlayer2
+			);
+
+			if (!isPlaying) {
+				// 観戦者として "playing" 状態に移行してゲーム画面を表示
+				console.log("[TournamentLobby] Switching to spectating mode");
+				setRenderState("playing");
+			}
+		} else if (
+			tournamentStatus &&
+			tournamentStatus.status === "in_progress" &&
+			!tournamentStatus.current_match
+		) {
+			// 現在の試合がない場合はロビーに戻る
+			console.log("[TournamentLobby] No current match, staying in lobby");
+			setRenderState("lobby");
+		}
+	}, [tournamentStatus, user, setRenderState]);
 
 	const handleStartTournament = () => {
 		console.log("[TournamentLobby] Start tournament button clicked");
@@ -59,14 +122,19 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 
 	const handleReadyClick = () => {
 		console.log("[TournamentLobby] Ready button clicked");
-		if (user?.user_id && roomId) {
+		if (user?.user_id && roomId && !isReady) {
+			setIsReady(true);
 			// トーナメント内の各マッチでは game.ready を使用
 			send({
 				type: "game.ready",
 				data: {},
 			});
+			// 3秒後にready状態をリセット（実際のゲーム開始までのフィードバック）
+			setTimeout(() => setIsReady(false), 3000);
 		} else {
-			console.warn("Cannot send ready message: userId or roomId is missing.");
+			console.warn(
+				"Cannot send ready message: userId or roomId is missing, or already ready."
+			);
 		}
 	};
 
@@ -204,51 +272,76 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 			// 対戦中プレイヤーの場合は通常の画面を表示（後でゲーム画面に切り替わる）
 			// 今はシンプルに待機メッセージを表示
 			return (
-				<div className="flex flex-col items-center justify-center w-full h-screen bg-[var(--background)] px-4">
-					<Title text="TOURNAMENT PONG" />
-
-					<div className="text-center p-8 bg-black/60 border border-[var(--accent)] rounded-xl shadow-2xl backdrop-blur-sm max-w-2xl">
-						<div className="mb-6">
-							<h2 className="text-3xl font-bold text-[var(--accent)] mb-4">
-								Your Match
-							</h2>
-							<div className="text-xl text-white mb-4">
-								{tournamentStatus.current_match.player1?.name} vs{" "}
-								{tournamentStatus.current_match.player2?.name}
-							</div>
+				<div className="flex flex-col items-center w-full h-screen bg-[var(--background)] px-4 pt-8">
+					{/* タイトルコンテナ - ブラケットとの重複を避けるため左側に配置 */}
+					<div className="w-full max-w-6xl flex justify-between items-start mb-6">
+						<div className="flex-1">
+							<Title text="TOURNAMENT PONG" />
 						</div>
+						{/* ブラケット用のスペースを確保 */}
+						<div className="w-64 md:w-80"></div>
+					</div>
 
-						{/* Ready Button */}
-						<button
-							onClick={handleReadyClick}
-							disabled={!isConnected}
-							className={`w-full px-6 py-3 text-xl font-bold rounded-lg transition-all duration-200 orbitron-400 ${
-								!isConnected
-									? "bg-gray-600 text-gray-400 cursor-not-allowed"
-									: "bg-gradient-to-r from-[var(--primary)] to-[var(--secondary)] text-white hover:scale-105"
-							}`}
-						>
-							READY FOR MATCH
-						</button>
+					<div className="flex-1 flex items-center justify-center">
+						<div className="text-center p-8 bg-black/60 border border-[var(--accent)] rounded-xl shadow-2xl backdrop-blur-sm max-w-2xl">
+							<div className="mb-6">
+								<h2 className="text-3xl font-bold text-[var(--accent)] mb-4">
+									Your Match
+								</h2>
+								<div className="text-xl text-white mb-4">
+									{tournamentStatus.current_match.player1?.name} vs{" "}
+									{tournamentStatus.current_match.player2?.name}
+								</div>
+							</div>
+
+							{/* Ready Button */}
+							<button
+								onClick={handleReadyClick}
+								disabled={!isConnected || isReady}
+								className={`w-full px-6 py-3 text-xl font-bold rounded-lg transition-all duration-200 orbitron-400 ${
+									!isConnected || isReady
+										? "bg-gray-600 text-gray-400 cursor-not-allowed"
+										: "bg-gradient-to-r from-[var(--primary)] to-[var(--secondary)] text-white hover:scale-105"
+								}`}
+							>
+								{isReady ? "READY SENT!" : "READY FOR MATCH"}
+							</button>
+						</div>
 					</div>
 				</div>
 			);
 		}
 
-		// 対戦していないプレイヤーの場合は待機メッセージ
+		// 対戦していないプレイヤーは既にuseEffectで自動的に観戦画面に切り替わる
 		return (
-			<div className="flex flex-col items-center justify-center w-full h-screen bg-[var(--background)] px-4">
-				<Title text="TOURNAMENT PONG" />
+			<div className="flex flex-col items-center w-full h-screen bg-[var(--background)] px-4 pt-8">
+				{/* タイトルコンテナ - ブラケットとの重複を避けるため左側に配置 */}
+				<div className="w-full max-w-6xl flex justify-between items-start mb-6">
+					<div className="flex-1">
+						<Title text="TOURNAMENT PONG" />
+					</div>
+					{/* ブラケット用のスペースを確保 */}
+					<div className="w-64 md:w-80"></div>
+				</div>
 
-				<div className="text-center p-8 bg-black/60 border border-[var(--primary)] rounded-xl shadow-2xl backdrop-blur-sm max-w-2xl">
-					<div className="mb-6">
-						<div className="w-16 h-16 mx-auto mb-4 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin"></div>
-						<h2 className="text-2xl font-bold text-[var(--primary)] mb-4">
-							Tournament in Progress
-						</h2>
-						<p className="text-lg text-white mb-4">
-							Please wait while other players compete.
-						</p>
+				<div className="flex-1 flex items-center justify-center">
+					<div className="text-center p-8 bg-black/60 border border-[var(--primary)] rounded-xl shadow-2xl backdrop-blur-sm max-w-2xl">
+						<div className="mb-6">
+							<div className="w-16 h-16 mx-auto mb-4 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin"></div>
+							<h2 className="text-2xl font-bold text-[var(--primary)] mb-4">
+								Tournament in Progress
+							</h2>
+							<p className="text-lg text-white mb-4">
+								{tournamentStatus?.current_match ? (
+									<>
+										Watching: {tournamentStatus.current_match.player1?.name} vs{" "}
+										{tournamentStatus.current_match.player2?.name}
+									</>
+								) : (
+									"Please wait while other players compete."
+								)}
+							</p>
+						</div>
 					</div>
 				</div>
 			</div>
@@ -256,8 +349,15 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 	}
 
 	return (
-		<div className="flex flex-col items-center w-full h-screen bg-[var(--background)] px-4">
-			<Title text="TOURNAMENT PONG" />
+		<div className="flex flex-col items-center w-full h-screen bg-[var(--background)] px-4 pt-8">
+			{/* タイトルコンテナ - ブラケットとの重複を避けるため左側に配置 */}
+			<div className="w-full max-w-6xl flex justify-between items-start mb-6">
+				<div className="flex-1">
+					<Title text="TOURNAMENT PONG" />
+				</div>
+				{/* ブラケット用のスペースを確保 */}
+				<div className="w-64 md:w-80"></div>
+			</div>
 
 			{/* Room ID表示 */}
 			{roomId && (
@@ -341,14 +441,14 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 											user.user_id.toString()) && (
 										<button
 											onClick={handleReadyClick}
-											disabled={!isConnected}
+											disabled={!isConnected || isReady}
 											className={`w-full px-6 py-3 text-xl font-bold rounded-lg transition-all duration-200 orbitron-400 ${
-												!isConnected
+												!isConnected || isReady
 													? "bg-gray-600 text-gray-400 cursor-not-allowed"
 													: "bg-gradient-to-r from-[var(--primary)] to-[var(--secondary)] text-white hover:scale-105"
 											}`}
 										>
-											READY FOR MATCH
+											{isReady ? "READY SENT!" : "READY FOR MATCH"}
 										</button>
 									)}
 

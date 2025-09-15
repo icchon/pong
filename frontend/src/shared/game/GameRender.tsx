@@ -313,11 +313,29 @@ export const GameRender = ({
 	// Render guards after all hooks
 	if (!send) {
 		console.error(`[GameRender] send function is not provided for ${gameType}!`);
-		return <div>エラー: 通信機能が利用できません</div>;
+		return <div>Error: Communication function is not available</div>;
 	}
 
 	if (!gameData) {
-		return <div>{gameType === "tournament" ? "トーナメント" : ""}ゲームデータを待機中...</div>;
+		// Tournament spectator loading screen
+		const isSpectator = gameType === "tournament" && currentUserId;
+		const spectatorMessage = isSpectator
+			? "Loading match data... Please wait for the game to start."
+			: "Waiting for game data...";
+
+		return (
+			<div className="flex flex-col items-center justify-center h-screen bg-[var(--background)] text-center p-8 relative">
+				<div className="text-2xl font-bold text-[var(--primary)] mb-4">
+					{gameType === "tournament" ? "TOURNAMENT PONG" : "PONG"}
+				</div>
+				<div className="text-lg text-[var(--secondary)] mb-4">{spectatorMessage}</div>
+				{isSpectator && (
+					<div className="text-sm text-gray-400">
+						Spectating Mode: Game will display automatically when started
+					</div>
+				)}
+			</div>
+		);
 	}
 
 	// プレイヤーの表示順序を決定（現在のユーザーを必ず下側に表示）
@@ -545,7 +563,8 @@ export const GameRender = ({
 						</div>
 						{topPlayer.name}:{" "}
 						<span style={{ color: "var(--secondary)" }}>{topPlayer.score}</span> <br />
-						{bottomPlayer.name} (You):{" "}
+						{bottomPlayer.name}
+						{isCurrentUserPlaying ? " (You)" : ""}:{" "}
 						<span style={{ color: "var(--secondary)" }}>{bottomPlayer.score}</span>{" "}
 						<br />
 					</div>
@@ -591,8 +610,10 @@ export const GameRender = ({
 							</div>
 						</>
 					) : (
-						<div className="text-center text-sm text-[var(--secondary)] orbitron-400">
-							{gameType === "tournament" ? "You are spectating this match" : ""}
+						<div className="text-center">
+							<div className="text-lg text-[var(--secondary)] orbitron-400">
+								{gameType === "tournament" ? "You are spectating this match" : ""}
+							</div>
 						</div>
 					)}
 				</div>
