@@ -44,6 +44,7 @@ export type GameAction =
 	| { type: "PAUSE_GAME" }
 	| { type: "RESUME_GAME" }
 	| { type: "RESET_GAME" }
+	| { type: "RESTART_GAME" }
 	| { type: "UPDATE_GAME"; deltaTime: number }
 	| { type: "KEY_DOWN"; key: string }
 	| { type: "KEY_UP"; key: string }

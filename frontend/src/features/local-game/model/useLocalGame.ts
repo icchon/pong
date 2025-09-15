@@ -22,6 +22,11 @@ function createGameReducer(keyStateRef: React.MutableRefObject<KeyState>) {
 				};
 			case "RESET_GAME":
 				return createInitialGameState();
+			case "RESTART_GAME":
+				return {
+					...createInitialGameState(),
+					gameStatus: "playing",
+				};
 			case "UPDATE_GAME":
 				return updateGame(state, keyStateRef.current, action.deltaTime);
 			default:
@@ -115,6 +120,12 @@ export function useLocalGame() {
 		lastTimeRef.current = 0;
 	}, []);
 
+	const restartGame = useCallback(() => {
+		dispatch({ type: "RESTART_GAME" });
+		keyStateRef.current = createKeyState();
+		lastTimeRef.current = 0;
+	}, []);
+
 	useEffect(() => {
 		if (gameState.gameStatus === "playing" && !animationFrameRef.current) {
 			lastTimeRef.current = 0;
@@ -147,5 +158,6 @@ export function useLocalGame() {
 		pauseGame,
 		resumeGame,
 		resetGame,
+		restartGame,
 	};
 }

@@ -6,7 +6,7 @@ const Local = () => {
 	document.title = "LOCAL PONG";
 
 	const [pageState, setPageState] = useState<"menu" | "lobby" | "playing">("menu");
-	const { gameState, startGame, pauseGame, resumeGame, resetGame } = useLocalGame();
+	const { gameState, startGame, pauseGame, resumeGame, resetGame, restartGame } = useLocalGame();
 
 	const handleStartGame = () => {
 		setPageState("lobby");
@@ -25,6 +25,10 @@ const Local = () => {
 	const handleBackToLobby = () => {
 		setPageState("lobby");
 		resetGame();
+	};
+
+	const handleReset = () => {
+		restartGame();
 	};
 
 	const renderCurrentState = () => {
@@ -70,7 +74,7 @@ const Local = () => {
 						gameState={gameState}
 						onPause={pauseGame}
 						onResume={resumeGame}
-						onReset={resetGame}
+						onReset={handleReset}
 						onBackToMenu={handleBackToLobby}
 					/>
 				);

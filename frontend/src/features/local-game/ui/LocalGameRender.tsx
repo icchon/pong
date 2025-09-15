@@ -106,37 +106,6 @@ export const LocalGameRender = ({
 				}}
 			/>
 
-			{/* Score and Status Display */}
-			<div
-				style={{
-					position: "absolute",
-					top: 10,
-					left: 10,
-					color: "var(--primary)",
-					zIndex: 20,
-					backgroundColor: "rgba(10, 10, 24, 0.9)",
-					padding: "12px",
-					borderRadius: "8px",
-					border: "1px solid var(--primary)",
-					fontFamily: "Orbitron, sans-serif",
-					fontSize: "14px",
-				}}
-			>
-				<div
-					style={{
-						color: "var(--secondary)",
-						fontWeight: "bold",
-						marginBottom: "8px",
-					}}
-				>
-					SCORE
-				</div>
-				{players[0].name}: <span style={{ color: "var(--secondary)" }}>{players[0].score}</span> <br />
-				{players[1].name}: <span style={{ color: "var(--secondary)" }}>{players[1].score}</span> <br />
-				<div style={{ marginTop: "8px", fontSize: "12px" }}>
-					Status: <span style={{ color: "var(--secondary)" }}>{gameStatus.toUpperCase()}</span>
-				</div>
-			</div>
 
 			{/* Center Line */}
 			<div
@@ -222,30 +191,65 @@ export const LocalGameRender = ({
 		</div>
 	);
 
-	const renderControls = () => (
-		<div className="mt-4 flex flex-col gap-4">
-			<div className="flex gap-4 justify-center">
-				{gameStatus === "playing" && (
-					<Button text="PAUSE" onClick={onPause} />
-				)}
-				{gameStatus === "paused" && (
-					<Button text="RESUME" onClick={onResume} />
-				)}
-				<Button text="RESET" onClick={onReset} />
-				<Button text="BACK TO MENU" onClick={onBackToMenu} />
-			</div>
-			<div className="text-center text-sm text-[var(--primary)] orbitron-400">
-				<div className="mb-2">Controls:</div>
-				<div>Player 1: A/D keys (Left/Right)</div>
-				<div>Player 2: ← → Arrow keys (Left/Right)</div>
-			</div>
-		</div>
-	);
 
 	return (
-		<>
-			{renderGameField()}
-			{renderControls()}
-		</>
+		<div className="flex gap-6 items-start justify-center">
+			{/* Left Sidebar with Controls */}
+			<div className="flex flex-col gap-4 w-56">
+				{/* Game Controls */}
+				<div className="border-1 rounded-md p-4 orbitron-500">
+					<h3 className="text-sm font-bold mb-3 text-[var(--secondary)]">CONTROLS</h3>
+					<div className="flex flex-col gap-2">
+						{gameStatus === "playing" && (
+							<Button text="PAUSE" onClick={onPause} />
+						)}
+						{gameStatus === "paused" && (
+							<Button text="RESUME" onClick={onResume} />
+						)}
+						<Button text="RESET" onClick={onReset} />
+						<Button text="BACK TO MENU" onClick={onBackToMenu} />
+					</div>
+				</div>
+
+				{/* Controls Instructions */}
+				<div className="border-1 rounded-md p-4 orbitron-500">
+					<h3 className="text-sm font-bold mb-3 text-[var(--secondary)]">KEYS</h3>
+					<div className="text-xs text-[var(--primary)] space-y-1">
+						<div className="mb-2">
+							<div className="font-semibold text-[var(--secondary)]">P1:</div>
+							<div>A/D keys</div>
+						</div>
+						<div>
+							<div className="font-semibold text-[var(--secondary)]">P2:</div>
+							<div>← → arrows</div>
+						</div>
+					</div>
+				</div>
+
+				{/* Game Status */}
+				<div className="border-1 rounded-md p-4 orbitron-500">
+					<h3 className="text-sm font-bold mb-3 text-[var(--secondary)]">STATUS</h3>
+					<div className="text-xs text-[var(--primary)] space-y-1">
+						<div className="text-[var(--secondary)]">{gameStatus.toUpperCase()}</div>
+						<div className="mt-3">
+							<div className="font-semibold text-[var(--secondary)] mb-1">SCORE</div>
+							<div>P1: <span className="text-[var(--secondary)]">{players[0].score}</span></div>
+							<div>P2: <span className="text-[var(--secondary)]">{players[1].score}</span></div>
+						</div>
+						{winner && (
+							<div className="mt-3 p-2 border border-[var(--secondary)] rounded">
+								<div className="text-[var(--secondary)] font-bold text-xs">WINNER:</div>
+								<div className="text-sm">P{winner}</div>
+							</div>
+						)}
+					</div>
+				</div>
+			</div>
+
+			{/* Game Field */}
+			<div>
+				{renderGameField()}
+			</div>
+		</div>
 	);
 };
