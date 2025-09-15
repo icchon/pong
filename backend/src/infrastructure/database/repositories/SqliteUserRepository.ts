@@ -67,7 +67,7 @@ export class SqliteUserRepository implements IUserRepository {
 	public async update(user: User): Promise<boolean> {
 		const stmt = this.db.prepare(`
             UPDATE users
-            SET name = ?
+            SET name = ?, updated_at = CURRENT_TIMESTAMP
             WHERE user_id = ?`);
 		const info = stmt.run(user.name, user.user_id);
 		if (info.changes === 0) {
