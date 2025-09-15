@@ -127,21 +127,4 @@ docker-clean:
 fclean: clean docker-clean
 	docker system prune -f
 	docker volume prune -f
-
-frontback : 
-	docker-compose -f docker-compose-prod.yml down -v 
-	docker-compose -f docker-compose-prod.yml build --no-cache
-	docker-compose -f docker-compose-prod.yml up -d 
-
-front : 
-	docker-compose -f docker-compose-prod.yml down -v 
-	docker-compose -f docker-compose-prod.yml build --no-cache frontend_init
-	docker-compose -f docker-compose-prod.yml up -d 
-
-back : 
-	docker-compose -f docker-compose-prod.yml down -v 
-	docker-compose -f docker-compose-prod.yml build --no-cache api
-	docker-compose -f docker-compose-prod.yml up -d 
-
-
 	
