@@ -214,7 +214,7 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 
 			establishConnection(targetUrl, setState, () => state, protocols);
 		},
-		[url, setState, state.conn, protocols]
+		[url, setState, state, protocols]
 	);
 
 	const disconnect = useCallback(() => {

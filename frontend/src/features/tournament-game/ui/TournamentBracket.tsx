@@ -1,16 +1,16 @@
-import type { TournamentStatusData, TournamentBracketData } from "@pong/shared/types/tournament";
+import type { TournamentStatusData, TournamentBracketData, TournamentMatchInfo } from "@pong/shared/types/tournament";
 
 interface TournamentBracketProps {
 	bracketData: TournamentBracketData | null;
 	statusData: TournamentStatusData | null;
 	currentUserId?: number;
-	send?: (message: any) => boolean;
+	send?: (message: unknown) => boolean;
 	isConnected?: boolean;
 	onLeaveRoom?: () => void;
 }
 
 interface MatchCardProps {
-	match: any;
+	match: TournamentMatchInfo;
 	isActive?: boolean;
 	isCompleted?: boolean;
 	roundIndex: number;
@@ -19,111 +19,28 @@ interface MatchCardProps {
 }
 
 const MatchCard = ({ match, isActive, isCompleted, roundIndex, matchIndex, currentUserId }: MatchCardProps) => {
-	const isCurrentUserInMatch = currentUserId && (
-		match.player1?.id === currentUserId.toString() || 
-		match.player2?.id === currentUserId.toString()
-	);
+	const player1Name = match.player1?.name || 'TBD';
+	const player2Name = match.player2?.name || 'TBD';
 
 	return (
-		<div 
-			className={`
-				relative p-4 border-2 rounded-xl min-w-[220px] h-[120px] 
-				transition-all duration-500 ease-in-out transform
-				${isActive ? 'border-[var(--accent)] bg-gradient-to-br from-[var(--accent)]/20 to-[var(--accent)]/5 scale-105 shadow-lg shadow-[var(--accent)]/30' :
-				  isCompleted ? 'border-[var(--secondary)] bg-gradient-to-br from-[var(--secondary)]/15 to-[var(--secondary)]/5' :
-				  'border-[var(--primary)]/50 bg-gradient-to-br from-[var(--surface)]/80 to-[var(--background)]/80'}
-				${isCurrentUserInMatch ? 'ring-2 ring-[var(--accent)] ring-opacity-50' : ''}
-				hover:scale-[1.02] hover:shadow-xl
-			`}
-			style={{
-				animationDelay: `${(roundIndex * 2 + matchIndex) * 100}ms`,
-				animation: `fadeInUp 0.6s ease-out both`
-			}}
-		>
-			{/* Active match pulse animation */}
-			{isActive && (
-				<div className="absolute inset-0 rounded-xl bg-[var(--accent)]/10 animate-pulse"></div>
-			)}
-
-			{/* Match content */}
-			<div className="relative z-10 h-full flex flex-col justify-between">
-				{/* Round info */}
-				<div className="text-xs text-[var(--secondary)] font-medium text-center mb-2">
-					R{roundIndex + 1} - M{matchIndex + 1}
-				</div>
-
-				{/* Players */}
-				<div className="flex-1 flex flex-col justify-center space-y-2">
-					{/* Player 1 */}
-					<div className={`
-						flex items-center justify-between p-2 rounded-lg
-						${match.winner_id === match.player1?.id ? 
-							'bg-gradient-to-r from-[var(--accent)]/30 to-[var(--accent)]/10 border border-[var(--accent)]/50' : 
-							'bg-[var(--background)]/50'}
-						${match.player1?.id === currentUserId?.toString() ? 'ring-1 ring-[var(--accent)]' : ''}
-					`}>
-						<span className={`
-							text-sm font-semibold orbitron-400
-							${match.winner_id === match.player1?.id ? 'text-[var(--accent)]' : 'text-[var(--primary)]'}
-						`}>
-							{match.player1?.name || "TBD"}
-						</span>
-						{match.winner_id === match.player1?.id && (
-							<div className="text-[var(--accent)] text-xs font-bold animate-bounce">WINNER</div>
-						)}
-						{match.player1?.id === currentUserId?.toString() && !match.winner_id && (
-							<div className="text-[var(--accent)] text-xs font-bold">YOU</div>
-						)}
-					</div>
-
-					{/* VS divider */}
-					<div className="text-center">
-						<span className="text-[var(--secondary)] text-xs font-bold px-2 py-1 rounded bg-[var(--background)]/30">
-							VS
-						</span>
-					</div>
-
-					{/* Player 2 */}
-					<div className={`
-						flex items-center justify-between p-2 rounded-lg
-						${match.winner_id === match.player2?.id ? 
-							'bg-gradient-to-r from-[var(--accent)]/30 to-[var(--accent)]/10 border border-[var(--accent)]/50' : 
-							'bg-[var(--background)]/50'}
-						${match.player2?.id === currentUserId?.toString() ? 'ring-1 ring-[var(--accent)]' : ''}
-					`}>
-						<span className={`
-							text-sm font-semibold orbitron-400
-							${match.winner_id === match.player2?.id ? 'text-[var(--accent)]' : 'text-[var(--primary)]'}
-						`}>
-							{match.player2?.name || "TBD"}
-						</span>
-						{match.winner_id === match.player2?.id && (
-							<div className="text-[var(--accent)] text-xs font-bold animate-bounce">WINNER</div>
-						)}
-						{match.player2?.id === currentUserId?.toString() && !match.winner_id && (
-							<div className="text-[var(--accent)] text-xs font-bold">YOU</div>
-						)}
-					</div>
-				</div>
-
-				{/* Status indicator */}
-				<div className="text-center mt-2">
-					{isActive && (
-						<div className="text-[var(--accent)] text-xs font-bold animate-pulse">
-							LIVE
-						</div>
-					)}
-					{isCompleted && (
-						<div className="text-[var(--secondary)] text-xs font-medium">
-							COMPLETED
-						</div>
-					)}
-					{!isActive && !isCompleted && (
-						<div className="text-[var(--primary)]/60 text-xs">
-							PENDING
-						</div>
-					)}
-				</div>
+		<div style={{
+			backgroundColor: '#2d3748',
+			border: '1px solid #4a5568',
+			borderRadius: '8px',
+			padding: '16px',
+			margin: '8px',
+			width: '250px',
+			minHeight: '100px'
+		}}>
+			<div style={{textAlign: 'center', fontSize: '12px', color: '#a0aec0', marginBottom: '8px'}}>
+				Round {roundIndex + 1} - Match {matchIndex + 1}
+			</div>
+			<div style={{backgroundColor: '#4a5568', color: 'white', fontSize: '14px', padding: '8px', marginBottom: '4px', borderRadius: '4px'}}>
+				{player1Name}
+			</div>
+			<div style={{textAlign: 'center', fontSize: '12px', color: '#a0aec0'}}>vs</div>
+			<div style={{backgroundColor: '#4a5568', color: 'white', fontSize: '14px', padding: '8px', marginTop: '4px', borderRadius: '4px'}}>
+				{player2Name}
 			</div>
 		</div>
 	);
@@ -173,17 +90,17 @@ export const TournamentBracket = ({ bracketData, statusData, currentUserId, send
 				}
 			`}</style>
 
-			<div className="max-w-full overflow-x-auto">
+			<div className="w-full">
 				{/* Enhanced Tournament Title */}
-				<div className="text-center mb-12">
+				<div className="text-center mb-8 lg:mb-12 px-4">
 					<div className="relative inline-block">
-						<h1 className="text-6xl font-bold text-[var(--primary)] orbitron-400 mb-4" 
+						<h1 className="text-3xl md:text-4xl lg:text-6xl font-bold text-[var(--primary)] orbitron-400 mb-4"
 							style={{ animation: 'titleGlow 3s ease-in-out infinite' }}>
 							TOURNAMENT BRACKET
 						</h1>
 						<div className="absolute -inset-2 bg-gradient-to-r from-[var(--accent)]/20 via-transparent to-[var(--accent)]/20 rounded-lg blur-xl"></div>
 					</div>
-					<div className="text-2xl text-[var(--secondary)] orbitron-400 mb-2">
+					<div className="text-lg md:text-xl lg:text-2xl text-[var(--secondary)] orbitron-400 mb-2">
 						{statusData.status === "finished" && statusData.winner ? (
 							<span className="text-[var(--accent)] animate-pulse">
 								Champion: {statusData.winner.name}
@@ -195,7 +112,7 @@ export const TournamentBracket = ({ bracketData, statusData, currentUserId, send
 						)}
 					</div>
 					{statusData.max_participants && (
-						<div className="text-lg text-[var(--primary)] orbitron-400">
+						<div className="text-sm md:text-base lg:text-lg text-[var(--primary)] orbitron-400">
 							{statusData.max_participants} Players Competing
 						</div>
 					)}
@@ -212,40 +129,25 @@ export const TournamentBracket = ({ bracketData, statusData, currentUserId, send
 					}}
 				>
 					{/* Tournament rounds */}
-					<div className="flex items-start justify-center gap-20 min-h-[600px]">
+					<div style={{display: 'flex', justifyContent: 'center', alignItems: 'flex-start', gap: '40px', padding: '20px'}}>
 						{bracketData.rounds.map((round, roundIndex) => (
-							<div key={roundIndex} className="flex flex-col items-center min-w-[220px]">
-								{/* Round header */}
-								<div className="mb-8 text-center">
-									<h3 className="text-2xl font-bold text-[var(--primary)] orbitron-400 mb-2">
-										{roundIndex === bracketData.rounds.length - 1 ? "FINAL" : 
-										 roundIndex === bracketData.rounds.length - 2 ? "SEMI-FINAL" :
-										 `Round ${roundIndex + 1}`}
-									</h3>
-									<div className="h-1 w-16 bg-gradient-to-r from-[var(--accent)] to-[var(--primary)] rounded-full mx-auto"></div>
-								</div>
-
-								{/* Matches in this round */}
-								<div className="flex flex-col gap-8">
-									{round.matches.map((match, matchIndex) => {
-										const isActive = currentMatch && 
-											currentMatch.match_id === match.match_id && 
-											currentMatch.status === 'in_progress';
-										const isCompleted = match.status === 'finished';
-
-										return (
-											<MatchCard
-												key={`${roundIndex}-${matchIndex}`}
-												match={match}
-												isActive={isActive || false}
-												isCompleted={isCompleted}
-												roundIndex={roundIndex}
-												matchIndex={matchIndex}
-												currentUserId={currentUserId}
-											/>
-										);
-									})}
-								</div>
+							<div key={roundIndex} style={{textAlign: 'center'}}>
+								<h3 style={{color: 'var(--primary)', fontSize: '20px', marginBottom: '20px'}}>
+									{roundIndex === bracketData.rounds.length - 1 ? "FINAL" :
+									 roundIndex === bracketData.rounds.length - 2 ? "SEMI-FINAL" :
+									 `Round ${roundIndex + 1}`}
+								</h3>
+								{round.matches.map((match, matchIndex) => (
+									<MatchCard
+										key={`${roundIndex}-${matchIndex}`}
+										match={match}
+										isActive={false}
+										isCompleted={match.status === 'finished'}
+										roundIndex={roundIndex}
+										matchIndex={matchIndex}
+										currentUserId={currentUserId}
+									/>
+								))}
 							</div>
 						))}
 					</div>

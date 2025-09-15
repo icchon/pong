@@ -50,8 +50,8 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 	const handleStartTournament = () => {
 		console.log("[TournamentLobby] Start tournament button clicked");
 		if (user?.user_id && roomId) {
-			const sent = send({
-				type: "tournament.start" as any,
+			send({
+				type: "tournament.start",
 				data: {},
 			});
 			} else {
@@ -63,7 +63,7 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 		console.log("[TournamentLobby] Ready button clicked");
 		if (user?.user_id && roomId) {
 			// トーナメント内の各マッチでは game.ready を使用
-			const sent = send({
+			send({
 				type: "game.ready",
 				data: {},
 			});
@@ -274,18 +274,6 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 					{/* 右側: コントロール */}
 					<div className="flex-1 p-6 border-t lg:border-t-0 lg:border-l border-gray-700">
 						<div className="flex flex-col items-center space-y-6">
-							{/* Tournament Status Information */}
-							{tournamentStatus && (
-								<div className="w-full p-4 bg-gray-800/50 rounded-lg border border-gray-600">
-									<div className="text-sm text-gray-300 space-y-1 text-center">
-										<div>Status: <span className="text-[var(--secondary)] font-bold">{tournamentStatus.status}</span></div>
-										<div>Players: <span className="text-[var(--primary)]">{roomStatus?.players?.length || 0}/{tournamentStatus.max_participants}</span></div>
-										{tournamentStatus.current_round > 0 && (
-											<div>Round: <span className="text-[var(--primary)]">{tournamentStatus.current_round}/{tournamentStatus.total_rounds}</span></div>
-										)}
-									</div>
-								</div>
-							)}
 							
 							{/* 接続状態 */}
 							<div className="text-center">

@@ -2,12 +2,12 @@ import { GamePage, GameRender } from "../../shared/game";
 import { TournamentLobby } from "../../features/tournament-game/ui/TournamentLobby";
 
 // Tournament Lobby Wrapper - TournamentLobbyを使用
-const TournamentLobbyWrapper = (props: any) => (
+const TournamentLobbyWrapper = (props: React.ComponentProps<typeof TournamentLobby>) => (
 	<TournamentLobby {...props} />
 );
 
-// Tournament Render Wrapper - GameRenderでラップ  
-const TournamentRenderWrapper = (props: any) => (
+// Tournament Render Wrapper - GameRenderでラップ
+const TournamentRenderWrapper = (props: React.ComponentProps<typeof GameRender>) => (
 	<GameRender {...props} gameType="tournament" />
 );
 

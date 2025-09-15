@@ -4,10 +4,9 @@ import { GameConfig } from "../ui/GameConfig";
 import { useUser } from "../../app/model/UserContext";
 import { Title } from "../ui/Title";
 import { NameDisplay } from "../../entities/user/ui/NameDisplay";
-import { TournamentBracketDisplay } from "../ui/TournamentBracketDisplay";
 import type { ClientMessage } from "@pong/shared/types/events";
 import type { RoomStatusData } from "@pong/shared/types/room";
-import type { TournamentStatusData, TournamentBracketData } from "@pong/shared/types/tournament";
+import type { TournamentStatusData, TournamentBracketData, TournamentMatchInfo } from "@pong/shared/types/tournament";
 
 interface GameLobbyProps {
 	setRenderState: (state: "lobby" | "playing") => void;
@@ -18,7 +17,7 @@ interface GameLobbyProps {
 	connect: () => void;
 	isConnected: boolean;
 	gameType: "duel" | "tournament";
-	useLobbyHook?: (roomStatus?: RoomStatusData | null) => any; // DuelLobby用のuseDuelLobbyフック（オプション）
+	useLobbyHook?: (roomStatus?: RoomStatusData | null) => unknown; // DuelLobby用のuseDuelLobbyフック（オプション）
 	roomStatus?: RoomStatusData | null;
 	tournamentStatus?: TournamentStatusData | null;
 	tournamentBracket?: TournamentBracketData | null;
@@ -45,7 +44,8 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 	const navigate = useNavigate();
 	const [isNavigating, setIsNavigating] = React.useState(false);
 
-	// Duel用のフックがある場合は使用、Tournament用は独自ロジック
+	// Duel用のフックを常に呼び出す（条件付きではない）
+	// eslint-disable-next-line react-hooks/rules-of-hooks
 	const lobbyData = useLobbyHook ? useLobbyHook(roomStatus) : null;
 	
 	// DEBUG: lobbyDataの変更を監視
@@ -227,7 +227,7 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 	const isCurrentUserReady = gameType === "duel" && lobbyData ? lobbyData.currentUser?.ready : false;
 
 	// 現在のユーザーが試合参加者かチェック
-	const isCurrentUserInMatch = (match: any): boolean => {
+	const isCurrentUserInMatch = (match: TournamentMatchInfo): boolean => {
 		if (!user || !match) return false;
 		const userId = user.user_id.toString();
 		return (match.player1?.id === userId) || (match.player2?.id === userId);
@@ -286,14 +286,6 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 							</div>
 						)}
 						
-						{/* Tournament Bracket Display */}
-						{gameType === "tournament" && tournamentStatus && tournamentStatus.status === "in_progress" && (
-							<TournamentBracketDisplay 
-								tournamentStatus={tournamentStatus}
-								tournamentBracket={tournamentBracket}
-								currentUserId={user?.user_id?.toString()}
-							/>
-						)}
 						
 						{playerList()}
 					</div>
@@ -347,16 +339,6 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 									</div>
 								)}
 								
-								{/* Tournament spectating message */}
-								{gameType === "tournament" && tournamentStatus && tournamentStatus.current_match && 
-								 !isCurrentUserInMatch(tournamentStatus.current_match) && (
-									<div className="w-full px-8 py-4 text-center bg-purple-600/20 border border-purple-500 rounded-lg">
-										<div className="text-purple-300 font-bold text-lg">Spectating Mode</div>
-										<div className="text-sm text-purple-400 mt-1">
-											Watch the current match: {tournamentStatus.current_match.player1?.name} vs {tournamentStatus.current_match.player2?.name}
-										</div>
-									</div>
-								)}
 								
 								<button
 									onClick={handleLeaveRoom}

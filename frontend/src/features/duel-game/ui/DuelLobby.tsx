@@ -40,7 +40,7 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({
 			// 次のレンダリングサイクルで接続（ハンドラー登録後）
 			setTimeout(() => connect(), 0);
 		}
-	}, []);
+	}, [connect, isConnected, roomId]);
 
 	const handleReadyClick = () => {
 		console.log("Ready button clicked");

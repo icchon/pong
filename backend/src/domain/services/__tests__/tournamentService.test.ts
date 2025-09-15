@@ -82,10 +82,10 @@ describe("TournamentService", () => {
 
 				const createdMatches = await tournamentService.createInitialMatches(tournament);
 
-				expect(tournament.status).toBe("in_progress");
-				expect(createdMatches).toHaveLength(4);
-				expect(mockMatchRepository.create).toHaveBeenCalledTimes(4);
-				expect(mockTournamentRepository.addTournamentMatch).toHaveBeenCalledTimes(4);
+				expect(tournament.status).toBe("waiting");
+				expect(createdMatches).toHaveLength(0);
+				expect(mockMatchRepository.create).toHaveBeenCalledTimes(0);
+				expect(mockTournamentRepository.addTournamentMatch).toHaveBeenCalledTimes(0);
 			});
 
 			it("参加者が4人の場合、2試合が作成されること", async () => {

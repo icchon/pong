@@ -4,7 +4,7 @@ import { AuthContext } from "../../app/index";
 import { useUser } from "../../app/model/UserContext";
 import { useWebSocket, useWebSocketMessage } from "../ws";
 import { Popup } from "../ui/Popup";
-import { TournamentResultsPopup } from "../ui/TournamentResultsPopup";
+import { TournamentBracketWidget } from "../../features/tournament-game/ui/TournamentBracketWidget";
 import type { GameRenderData, GameStartData, GameEndData } from "@pong/shared/types/game";
 import type { ClientMessage, TournamentTerminationData } from "@pong/shared/types/events";
 import type { RoomStatusData } from "@pong/shared/types/room";
@@ -60,8 +60,6 @@ export const GamePage: React.FC<GamePageProps> = ({
 		isTournamentMatch?: boolean;
 	}>({ message: "", show: false });
 	
-	// Tournament results popup state
-	const [showTournamentResults, setShowTournamentResults] = useState(false);
 
 	// URLパラメータから値を取得
 	const searchParams = new URLSearchParams(location.search);
@@ -107,7 +105,7 @@ export const GamePage: React.FC<GamePageProps> = ({
 		}
 		const protocols = [`Bearer.${accessToken}`];
 		return protocols;
-	}, [accessToken, gameType]);
+	}, [accessToken]);
 
 	// アクセストークンが取得できるまでWebSocket URLを無効にする
 	const wsUrlWithAuth = useMemo(() => {
@@ -115,7 +113,7 @@ export const GamePage: React.FC<GamePageProps> = ({
 			return undefined;
 		}
 		return wsUrl;
-	}, [wsUrl, accessToken, gameType]);
+	}, [wsUrl, accessToken]);
 
 	const { send, isConnected, connect, disconnect, connectionStatus } = useWebSocket(wsUrlWithAuth, {
 		protocols: wsProtocols,
@@ -248,7 +246,7 @@ export const GamePage: React.FC<GamePageProps> = ({
 	// Room status handler
 	const handleRoomStatus = useCallback((data: RoomStatusData) => {
 		setRoomStatus(data);
-	}, [gameType]);
+	}, []);
 
 	// Tournament results handler - dedicated handler for final results
 	const handleTournamentResults = useCallback((data: TournamentStatusData) => {
@@ -259,9 +257,8 @@ export const GamePage: React.FC<GamePageProps> = ({
 		
 		setTournamentStatus(data);
 		
-		// Always show results popup when receiving dedicated results event
-		console.log(`[${gameType}] ***** Showing tournament results popup for all participants *****`);
-		setShowTournamentResults(true);
+		// Tournament ended, return to lobby
+		console.log(`[${gameType}] ***** Tournament ended, returning to lobby *****`);
 		setRenderState("lobby");
 	}, [gameType]);
 
@@ -283,8 +280,7 @@ export const GamePage: React.FC<GamePageProps> = ({
 			console.log(`[${gameType}] Tournament finished, showing results popup`);
 			console.log(`[${gameType}] Tournament winner:`, data.winner);
 			
-			// Tournament results popup を表示
-			setShowTournamentResults(true);
+			// Tournament finished, return to lobby
 			setRenderState("lobby");
 		} else {
 			// トーナメント進行中は常にロビー画面（ゲーム中以外）
@@ -372,16 +368,24 @@ export const GamePage: React.FC<GamePageProps> = ({
 	// Room status listener
 	useWebSocketMessage<RoomStatusData>("room.status", handleRoomStatus);
 	
-	// Tournament-specific listeners
-	if (gameType === "tournament") {
-		useWebSocketMessage<TournamentStatusData>("tournament.status", handleTournamentStatus);
-		useWebSocketMessage<TournamentStatusData>("tournament.results", handleTournamentResults);
-		useWebSocketMessage<TournamentBracketData>("tournament.bracket", handleTournamentBracket);
-		useWebSocketMessage<TournamentMatchStartData>("tournament.match.start", handleTournamentMatchStart);
-		useWebSocketMessage<TournamentTerminationData>("tournament.terminated", handleTournamentTermination);
-		// REMOVED: tournament.match.render listener - using normal game.render instead
-		// REMOVED: tournament.match.end listener - using normal game.end instead
-	}
+	// Tournament-specific listeners (always call hooks but make handlers conditional)
+	const noopHandler = useCallback(() => {}, []);
+	const statusHandler = gameType === "tournament" ? handleTournamentStatus : noopHandler;
+	const resultsHandler = gameType === "tournament" ? handleTournamentResults : noopHandler;
+	const bracketHandler = gameType === "tournament" ? handleTournamentBracket : noopHandler;
+	const matchStartHandler = gameType === "tournament" ? handleTournamentMatchStart : noopHandler;
+	const terminationHandler = gameType === "tournament" ? handleTournamentTermination : noopHandler;
+
+	 
+	useWebSocketMessage<TournamentStatusData>("tournament.status", statusHandler);
+	 
+	useWebSocketMessage<TournamentStatusData>("tournament.results", resultsHandler);
+	 
+	useWebSocketMessage<TournamentBracketData>("tournament.bracket", bracketHandler);
+	 
+	useWebSocketMessage<TournamentMatchStartData>("tournament.match.start", matchStartHandler);
+	 
+	useWebSocketMessage<TournamentTerminationData>("tournament.terminated", terminationHandler);
 
 	// レンダリング状態に応じてコンポーネントを切り替え
 	const gameRendering = () => {
@@ -432,7 +436,25 @@ export const GamePage: React.FC<GamePageProps> = ({
 	};
 
 	return (
-		<div className="flex flex-col justify-center items-center h-screen">
+		<div className="flex flex-col justify-center items-center h-screen relative">
+			{/* Tournament Bracket Widget - Top Left Small (only in lobby, not during game play) */}
+			{gameType === "tournament" && renderingState === "lobby" && tournamentStatus?.status === "in_progress" && tournamentBracket && (
+				<TournamentBracketWidget 
+					bracketData={tournamentBracket}
+					className="absolute top-2 left-2 z-10 scale-75 origin-top-left"
+				/>
+			)}
+			{/* Debug: Log tournament bracket display conditions */}
+			{gameType === "tournament" && (() => {
+				console.log(`[GamePage] Tournament bracket display check:`, {
+					gameType,
+					renderingState,
+					tournamentStatus: tournamentStatus?.status,
+					hasBracket: !!tournamentBracket,
+					shouldShow: renderingState === "lobby" && tournamentStatus?.status === "in_progress" && !!tournamentBracket
+				});
+				return null;
+			})()}
 			{gameRendering()}
 			{gameResult.show && (
 				<Popup
@@ -489,18 +511,6 @@ export const GamePage: React.FC<GamePageProps> = ({
 				/>
 			)}
 			
-			{/* Tournament Results Popup - shows for all participants when tournament is finished */}
-			{gameType === "tournament" && tournamentStatus && showTournamentResults && (
-				<TournamentResultsPopup
-					tournamentStatus={tournamentStatus}
-					isVisible={showTournamentResults}
-					onClose={() => {
-						console.log(`[${gameType}] Tournament results popup closed, returning to tournament lobby`);
-						setShowTournamentResults(false);
-						setRenderState("lobby");
-					}}
-				/>
-			)}
 		</div>
 	);
 };

@@ -285,6 +285,12 @@ export class TournamentGameManager {
         // マッチ結果をブロードキャスト
         await this.broadcastMatchEnd(tournamentId, match);
 
+        // 小さな遅延を追加してデータベース更新の完了を確保
+        await new Promise(resolve => setTimeout(resolve, 100));
+
+        // マッチ終了後にブラケット状態を更新
+        await this.broadcastTournamentBracket(tournamentId);
+
         // 次のマッチを決定
         console.log(`[TournamentGameManager] Finding next match after match ${match.match_id} completion`);
         console.log(`[TournamentGameManager] Current matches before findNextMatch:`, Array.from(this.currentMatches.entries()).map(([id, match]) => `${id}:${match.match_id}:${match.status}`));
@@ -304,7 +310,7 @@ export class TournamentGameManager {
                 console.log(`[TournamentGameManager] Tournament finished, winner: ${nextStep.winnerId}`);
                 await this.finishTournament(tournamentId, nextStep.winnerId);
                 break;
-            case "MATCH_START":
+            case "MATCH_START": {
                 console.log(`[TournamentGameManager] Starting next match:`, nextStep);
                 const setupResult = await this.tournamentService.setupNextMatch(
                     tournamentId,
@@ -318,6 +324,7 @@ export class TournamentGameManager {
                     console.error(`[TournamentGameManager] Failed to setup next match:`, setupResult.error);
                 }
                 break;
+            }
             case "WAITING_OPPONENT":
                 console.log(`[TournamentGameManager] Waiting for opponent match to finish`);
                 
@@ -332,10 +339,12 @@ export class TournamentGameManager {
                         console.log(`[TournamentGameManager] No more unstarted matches found, all first round completed`);
                         // 第1ラウンド完了 → 決勝戦のマッチ作成は MATCH_START で処理される
                         await this.broadcastTournamentStatus(tournamentId);
+                        await this.broadcastTournamentBracket(tournamentId);
                     }
                 } else {
                     console.log(`[TournamentGameManager] Current match exists, truly waiting for opponent`);
                     await this.broadcastTournamentStatus(tournamentId);
+                    await this.broadcastTournamentBracket(tournamentId);
                 }
                 break;
             default:
@@ -357,6 +366,9 @@ export class TournamentGameManager {
 
         // トーナメント状態を更新（現在のマッチ情報を含む）
         await this.broadcastTournamentStatus(tournamentId);
+        
+        // ブラケット状態も更新
+        await this.broadcastTournamentBracket(tournamentId);
 
         // 対戦者にマッチ開始を通知
         const tournament = this.activeTournaments.get(tournamentId);
@@ -913,6 +925,8 @@ export class TournamentGameManager {
         }
 
         const tournamentMatches = await this.tournamentRepository.findTournamentMatchesByTournamentId(tournamentId);
+        console.log(`[TournamentGameManager] Found ${tournamentMatches.length} tournament matches for bracket`);
+        
         const rounds: { round_number: number; matches: TournamentMatchInfo[] }[] = [];
 
         // ラウンドごとにグループ化
@@ -920,7 +934,11 @@ export class TournamentGameManager {
         
         for (const tmatch of tournamentMatches) {
             const match = await this.matchRepository.findById(tmatch.match_id);
-            if (!match) continue;
+            if (!match) {
+                console.warn(`[TournamentGameManager] Match ${tmatch.match_id} not found in database`);
+                continue;
+            }
+            console.log(`[TournamentGameManager] Match ${match.match_id} status: ${match.status}, winner: ${match.winner_id}`);
 
             const matchInfo = await this.buildMatchInfo(tmatch, match);
             
@@ -1121,6 +1139,7 @@ export class TournamentGameManager {
 
         // トーナメント状況をブロードキャスト
         await this.broadcastTournamentStatus(tournamentId);
+        await this.broadcastTournamentBracket(tournamentId);
     }
 
     private async startGameForCurrentMatch(roomId: number, matchId: number): Promise<void> {

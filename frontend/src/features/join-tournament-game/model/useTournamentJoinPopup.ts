@@ -60,7 +60,7 @@ export const useTournamentJoinPopup = ({
 				setIsLoading(false);
 			}
 		},
-		[navigate, onClose, isLoading, accessToken]
+		[navigate, onClose, isLoading]
 	);
 
 	// 1. トーナメントに参加する

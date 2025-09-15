@@ -20,7 +20,8 @@ const mockTournamentRepository = {
 } as any;
 
 const mockMatchRepository = {
-    findById: jest.fn()
+    findById: jest.fn(),
+    setMatchParticipantReady: jest.fn()
 } as any;
 
 const mockUserRepository = {

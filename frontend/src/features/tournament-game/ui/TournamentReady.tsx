@@ -48,7 +48,7 @@ export const TournamentReady = ({ statusData, currentUserId, send, isConnected }
 				});
 			}, 1000);
 		}
-	}, [statusData?.current_match?.player1?.ready, statusData?.current_match?.player2?.ready, countdown]);
+	}, [statusData?.current_match, statusData?.current_match?.player1?.ready, statusData?.current_match?.player2?.ready, countdown]);
 
 	if (!statusData || !statusData.current_match) {
 		return (

@@ -439,8 +439,8 @@ export class GameService {
 					await this.matchRepository.update(this.match);
 				}
 			} catch (error) {
-				}
-		} else {
+				console.error('[GameService] Failed to update match:', error);
+			}
 		}
 
 		// 統計情報を更新
@@ -485,6 +485,7 @@ export class GameService {
 			await this.statsService.updateUsersStats(this.match, room as any);
 
 		} catch (error) {
+			console.error('[GameService] Failed to record game result:', error);
 		}
 	}
 }
