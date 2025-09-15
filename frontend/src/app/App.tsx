@@ -4,6 +4,7 @@ import "./style.css";
 import Home from "../pages/top/index";
 import OnlineMain from "../pages/online-main/index";
 import Duel from "../pages/duel/index";
+import Local from "../pages/local/index";
 import { Layout } from "../widgets/layout";
 import Tournament from "../pages/tournament/index";
 import { MfaSetup } from "../features/mfa";
@@ -19,6 +20,7 @@ function App() {
 						<Route path="/" element={<Home />} />
 						<Route path="/home" element={<OnlineMain />} />
 						<Route path="/duel" element={<Duel />} />
+						<Route path="/local" element={<Local />} />
 						<Route path="/tournament" element={<Tournament />} />
 						<Route path="/settings/security" element={<MfaSetup />} />
 					</Route>
