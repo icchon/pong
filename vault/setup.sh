@@ -7,9 +7,8 @@ INIT_FILE="/vault/init/keys.json"
 ROLE_ID_FILE="/vault/init/role_id"
 SECRET_ID_FILE="/vault/init/secret_id"
 
-# Vaultサーバーが起動するのを待つ
-until vault status -address=${VAULT_ADDR} > /dev/null 2>&1; do
-  echo "Waiting for Vault to start..."
+until nc -z vault 8200; do
+  echo "Waiting for Vault port 8200 to be open..."
   sleep 1
 done
 

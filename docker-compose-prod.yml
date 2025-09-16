@@ -64,13 +64,14 @@ services:
     image: hashicorp/vault:latest
     container_name: vault
     ports:
-      - "8301:8300"
+      - "8200:8200"
+      - "8201:8201"
     volumes:
-      - ./vault/vault-prod.hcl:/vault/config/local.hcl:ro
-      - vault_data:/vault/file  # データ永続化用ボリューム
-      - vault_logs:/vault/logs  # 監査ログ用ボリューム
-      - vault_init:/vault/init  # 初期化情報保存用ボリューム
-    command: "server -config=/vault/config/local.hcl" # 設定ファイルを指定してサーバーモードで起動
+      - vault_init:/vault/init    # 初期化情報を共有
+      - vault_data:/vault/file    # Raftストレージ(データ)用
+      - vault_logs:/vault/logs    # 監査ログ用
+      - ./vault/vault-prod.hcl:/vault/config/vault-prod.hcl:ro
+    command: "vault server -config=/vault/config/vault-prod.hcl"
     environment:
       - VAULT_ADDR=http://127.0.0.1:8200
       - VAULT_API_ADDR=http://vault:8200
@@ -88,7 +89,7 @@ services:
     depends_on:
       - vault
     volumes:
-      - vault_init:/vault/init # 初期化情報を共有
+      - vault_init:/vault/init    # 初期化情報を共有
     environment:
       - VAULT_ADDR=http://vault:8200
       # VAULT_TOKENはスクリプト内で動的に取得するため不要
@@ -287,9 +288,9 @@ services:
 volumes:
   frontend_build:
   api_logs:
-  vault_data:
-  vault_logs:
-  vault_init:
+  vault_data:         # 追記
+  vault_logs:         # 追記
+  vault_init:         # 追記
   elasticsearch_data:
     driver: local
   filebeat_data:
