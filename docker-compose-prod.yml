@@ -33,11 +33,14 @@ services:
     volumes:
       - ${DB_PATH}:/db
       - api_logs:/usr/src/app/backend/logs
+      - vault_init:/vault/secrets:ro # AppRoleのIDを読み込む
     env_file:
       - ./backend/.env
     environment:
       - VAULT_ADDR=http://vault:8200
-      - VAULT_TOKEN=my-root-token
+      # VAULT_TOKENは使わない
+      - APPROLE_ROLE_ID_PATH=/vault/secrets/role_id
+      - APPROLE_SECRET_ID_PATH=/vault/secrets/secret_id
     depends_on:
       - vault-setup
     platform: linux/amd64
@@ -61,12 +64,17 @@ services:
     image: hashicorp/vault:latest
     container_name: vault
     ports:
-      - "8200:8200"
+      - "8301:8300"
     volumes:
-      - vault_audit_logs:/vault/logs
+      - ./vault/vault-prod.hcl:/vault/config/local.hcl:ro
+      - vault_data:/vault/file  # データ永続化用ボリューム
+      - vault_logs:/vault/logs  # 監査ログ用ボリューム
+      - vault_init:/vault/init  # 初期化情報保存用ボリューム
+    command: "server -config=/vault/config/local.hcl" # 設定ファイルを指定してサーバーモードで起動
     environment:
-      - VAULT_DEV_ROOT_TOKEN_ID=my-root-token
       - VAULT_ADDR=http://127.0.0.1:8200
+      - VAULT_API_ADDR=http://vault:8200
+      - VAULT_CLUSTER_ADDR=https://vault:8201
     cap_add:
       - IPC_LOCK
     networks:
@@ -79,9 +87,11 @@ services:
     container_name: vault-setup
     depends_on:
       - vault
+    volumes:
+      - vault_init:/vault/init # 初期化情報を共有
     environment:
       - VAULT_ADDR=http://vault:8200
-      - VAULT_TOKEN=my-root-token
+      # VAULT_TOKENはスクリプト内で動的に取得するため不要
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
     networks:
       - transcendence_prod_network
@@ -277,7 +287,9 @@ services:
 volumes:
   frontend_build:
   api_logs:
-  vault_audit_logs:
+  vault_data:
+  vault_logs:
+  vault_init:
   elasticsearch_data:
     driver: local
   filebeat_data:
