@@ -20,6 +20,7 @@ export class GameService {
 	public match: Match;
 	private players: User[];
 	private gameSetting: GameSetting;
+	private tournamentBroadcaster?: (message: string) => void; // トーナメント全体へのブロードキャスト
 	private ball: Ball;
 	private gameLoop: ReturnType<typeof setTimeout> | null = null;
 
@@ -47,16 +48,13 @@ export class GameService {
 		players: User[],
 		gameSetting: GameSetting,
 		private wsService: WsService, // WebSocketメッセージを送信
-		private onGameEnd: () => void,
+		private onGameEnd: (match?: Match) => void,
 		private statsService?: StatsService,
 		private matchRepository?: IMatchRepository
 	) {
 		this.match = match;
 		this.players = players;
 		this.gameSetting = gameSetting;
-		console.log(
-			`[GameService] CONSTRUCTOR: Ball speed setting = ${this.gameSetting.ball_speed}`
-		);
 		this.ball = this.initializeBall();
 
 		// パドルやスコアの初期化
@@ -99,30 +97,40 @@ export class GameService {
 	}
 
 	public async handleDisconnect(disconnectingUserId: number): Promise<void> {
-		console.log(
-			`[GameService] handleDisconnect: disconnectingUserId=${disconnectingUserId}, match.status=${this.match.status}`
-		);
 		if (this.match.status !== "in_progress") return;
 		const remainingPlayer = this.players.find((p) => p.user_id !== disconnectingUserId);
-		console.log(`[GameService] handleDisconnect: remainingPlayer=${remainingPlayer?.user_id}`);
 		if (remainingPlayer) {
 			await this.finishGame(remainingPlayer, "disconnect");
 		}
 		this.stopGame();
 	}
 
+	// トーナメント用のブロードキャスト関数を設定
+	public setTournamentBroadcaster(broadcaster: (message: string) => void): void {
+		this.tournamentBroadcaster = broadcaster;
+	}
+
 	public handlePlayerInput(input: PlayerInput): void {
 		console.log(
-			`[GameService] Player input received: ${input.playerId}, ${input.type}, ${input.keycode}`
+			`[GameService] handlePlayerInput called: playerId=${input.playerId}, type=${input.type}, keycode=${input.keycode}`
 		);
+
 		const playerIndex = this.players.findIndex((p) => p.user_id === input.playerId);
-		if (playerIndex === -1) return;
+		if (playerIndex === -1) {
+			console.log(`[GameService] Player not found: ${input.playerId}`);
+			return;
+		}
 
 		let move: "left" | "right" | "none" = "none";
 		if (input.type === "keydown") {
 			if (input.keycode === 37) move = "left";
 			if (input.keycode === 39) move = "right";
+		} else if (input.type === "keyup") {
+			// キーが離された時は移動を停止
+			move = "none";
 		}
+
+		console.log(`[GameService] Player ${playerIndex + 1} move direction: ${move}`);
 
 		if (playerIndex === 0) {
 			this.player1MoveDirection = move;
@@ -133,16 +141,31 @@ export class GameService {
 
 	public async handleSurrender(surrenderingUserId: number): Promise<void> {
 		console.log(
-			`[GameService] handleSurrender: surrenderingUserId=${surrenderingUserId}, match.status=${this.match.status}`
+			`[GameService] handleSurrender called for user ${surrenderingUserId}, match status: ${this.match.status}`
 		);
-		if (this.match.status !== "in_progress") return;
+
+		if (this.match.status !== "in_progress") {
+			console.log(
+				`[GameService] Surrender aborted - match not in progress: ${this.match.status}`
+			);
+			return;
+		}
 
 		const winner = this.players.find((p) => p.user_id !== surrenderingUserId);
-		console.log(`[GameService] handleSurrender: winner=${winner?.user_id}`);
+		console.log(
+			`[GameService] Winner found:`,
+			winner ? `${winner.user_id}:${winner.name}` : "null"
+		);
+
 		if (winner) {
+			console.log(`[GameService] Calling finishGame with winner ${winner.user_id}`);
 			await this.finishGame(winner, "surrender");
+			console.log(`[GameService] finishGame completed`);
 		}
+
+		console.log(`[GameService] Calling stopGame`);
 		this.stopGame();
+		console.log(`[GameService] handleSurrender completed`);
 	}
 
 	private getRandomDirection(): { x: number; y: number } {
@@ -165,15 +188,10 @@ export class GameService {
 		const x = Math.cos(radians) * this.gameSetting.ball_speed;
 		const y = Math.sin(radians) * this.gameSetting.ball_speed;
 
-		console.log(
-			`[GameService] Generated random direction: angle=${angle.toFixed(1)}°, direction=(${x.toFixed(1)}, ${y.toFixed(1)})`
-		);
-
 		return { x, y };
 	}
 
 	private initializeBall(): Ball {
-		console.log(`[GameService] Initializing ball with speed: ${this.gameSetting.ball_speed}`);
 		const direction = this.getRandomDirection();
 
 		return {
@@ -189,7 +207,6 @@ export class GameService {
 	}
 
 	private resetBall(): void {
-		console.log(`[GameService] Resetting ball with speed: ${this.gameSetting.ball_speed}`);
 		this.ball.pos.x = GameService.GAME_WIDTH / 2 - GameService.BALL_SIZE / 2;
 		this.ball.pos.y = GameService.GAME_HEIGHT / 2 - GameService.BALL_SIZE / 2;
 
@@ -197,28 +214,12 @@ export class GameService {
 		const direction = this.getRandomDirection();
 		this.ball.direction.x = direction.x;
 		this.ball.direction.y = direction.y;
-
-		console.log(
-			`[GameService] Ball reset: direction=(${this.ball.direction.x.toFixed(1)}, ${this.ball.direction.y.toFixed(1)})`
-		);
 	}
 
 	public async updateState(deltaTime: number): Promise<void> {
 		const dt = deltaTime / (1000 / 60);
 
-		// デバッグ: 現在のボール位置とパドル位置を毎秒1回ログ出力
-		if (Math.random() < 0.016) {
-			// 約60FPSで1/60 = 1秒に1回
-			console.log(
-				`[GameService] Ball: pos(${this.ball.pos.x.toFixed(1)}, ${this.ball.pos.y.toFixed(1)}) dir(${this.ball.direction.x.toFixed(1)}, ${this.ball.direction.y.toFixed(1)})`
-			);
-			console.log(
-				`[GameService] Player1 paddle: pos(${this.player1Paddle.x.toFixed(1)}, ${this.player1Paddle.y})`
-			);
-			console.log(
-				`[GameService] Player2 paddle: pos(${this.player2Paddle.x.toFixed(1)}, ${this.player2Paddle.y})`
-			);
-		}
+		// 座標ログ削除済み
 		if (this.player1MoveDirection === "left") {
 			this.player1Paddle.x = Math.max(
 				0,
@@ -267,25 +268,9 @@ export class GameService {
 			ball.pos.x + GameService.BALL_SIZE > p1Paddle.x &&
 			ball.pos.x < p1Paddle.x + GameService.PADDLE_WIDTH;
 
-		// 上側パドルの近くにボールが来たときの詳細ログ
-		if (ball.pos.y <= p1Paddle.y + 50 && ball.direction.y < 0) {
-			console.log(
-				`[GameService] Ball approaching top paddle: ball.y=${ball.pos.y.toFixed(1)}, paddle.y=${p1Paddle.y}, ball.dir.y=${ball.direction.y.toFixed(1)}`
-			);
-			console.log(
-				`[GameService] Y collision check: ${p1YCheck}, X collision check: ${p1XCheck}`
-			);
-		}
-
 		if (p1YCheck && p1XCheck) {
-			console.log(
-				`[GameService] Ball hit player1 paddle (top): ball.y=${ball.pos.y}, paddle.y=${p1Paddle.y}, ball.direction.y was ${this.ball.direction.y}`
-			);
 			this.ball.direction.y = this.gameSetting.ball_speed; // 下向きに跳ね返す（設定速度で正の値）
 			this.ball.pos.y = p1Paddle.y + GameService.PADDLE_HEIGHT + 1; // パドルの下に配置
-			console.log(
-				`[GameService] Ball bounced down with speed ${this.gameSetting.ball_speed}: direction.y=${this.ball.direction.y}, new position.y=${this.ball.pos.y}`
-			);
 		}
 
 		// Player2パドル（下側）との衝突判定詳細チェック
@@ -297,34 +282,15 @@ export class GameService {
 			ball.pos.x + GameService.BALL_SIZE > p2Paddle.x &&
 			ball.pos.x < p2Paddle.x + GameService.PADDLE_WIDTH;
 
-		// 下側パドルの近くにボールが来たときの詳細ログ
-		if (ball.pos.y >= p2Paddle.y - 50 && ball.direction.y > 0) {
-			console.log(
-				`[GameService] Ball approaching bottom paddle: ball.y=${ball.pos.y.toFixed(1)}, paddle.y=${p2Paddle.y}, ball.dir.y=${ball.direction.y.toFixed(1)}`
-			);
-			console.log(
-				`[GameService] Y collision check: ${p2YCheck}, X collision check: ${p2XCheck}`
-			);
-		}
-
 		if (p2YCheck && p2XCheck) {
-			console.log(
-				`[GameService] Ball hit player2 paddle (bottom): ball.y=${ball.pos.y}, paddle.y=${p2Paddle.y}, ball.direction.y was ${this.ball.direction.y}`
-			);
 			this.ball.direction.y = -this.gameSetting.ball_speed; // 上向きに跳ね返す（設定速度で負の値）
 			this.ball.pos.y = p2Paddle.y - GameService.BALL_SIZE - 1; // パドルの上に配置
-			console.log(
-				`[GameService] Ball bounced up with speed ${this.gameSetting.ball_speed}: direction.y=${this.ball.direction.y}, new position.y=${this.ball.pos.y}`
-			);
 		}
 
 		// スコアリング判定を衝突判定の後に行う
 		// Player1が得点（ボールが下の境界を超えた）
 		if (this.ball.pos.y >= GameService.GAME_HEIGHT - GameService.BALL_SIZE) {
 			this.player1Score++;
-			console.log(
-				`[GameService] Player 1 scored! Score: ${this.player1Score}-${this.player2Score}`
-			);
 			await this.checkForWinner();
 			if (this.match.status !== "finished") {
 				this.resetBall();
@@ -335,9 +301,6 @@ export class GameService {
 		// Player2が得点（ボールが上の境界を超えた）
 		if (this.ball.pos.y <= 0) {
 			this.player2Score++;
-			console.log(
-				`[GameService] Player 2 scored! Score: ${this.player1Score}-${this.player2Score}`
-			);
 			await this.checkForWinner();
 			if (this.match.status !== "finished") {
 				this.resetBall();
@@ -348,20 +311,13 @@ export class GameService {
 
 	private async checkForWinner(): Promise<void> {
 		if (this.player1Score >= GameService.WINNING_SCORE) {
-			console.log(
-				`[GameService] Player 1 wins! Final Score: ${this.player1Score}-${this.player2Score}`
-			);
 			await this.finishGame(this.players[0], "score");
 		} else if (this.player2Score >= GameService.WINNING_SCORE) {
-			console.log(
-				`[GameService] Player 2 wins! Final Score: ${this.player1Score}-${this.player2Score}`
-			);
 			await this.finishGame(this.players[1], "score");
 		}
 	}
 
 	private notifyGameStart(): void {
-		console.log("[GameService] Notifying game start.");
 		const message: ServerMessage = {
 			type: "game.start",
 			data: { ball: this.ball } as GameStartData,
@@ -382,7 +338,6 @@ export class GameService {
 	}
 
 	private notifyEndGame(reason: "disconnect" | "surrender" | "score" = "score"): void {
-		console.log(`[GameService] Notifying game end. Reason: ${reason}`);
 		const gameEndData: GameEndData = {
 			players: [
 				{
@@ -413,12 +368,31 @@ export class GameService {
 	private broadcast(message: ServerMessage): void {
 		// console.log(`[GameService] Broadcasting message: ${message.type}`);
 		const messageString = JSON.stringify(message);
-		for (const player of this.players) {
-			const sent = this.wsService.sendMessageToUser(player.user_id, messageString);
-			if (!sent) {
-				console.warn(
-					`[GameService] No socket found for player ${player.user_id}. Cannot send message.`
-				);
+
+		if (this.tournamentBroadcaster && message.type === "game.render") {
+			// トーナメント試合の場合：全参加者に配信
+			this.tournamentBroadcaster(messageString);
+		} else {
+			// 通常のDuel試合の場合：プレイヤーのみに配信
+			for (const player of this.players) {
+				const sent = this.wsService.sendMessageToUser(player.user_id, messageString);
+				if (!sent) {
+					console.warn(
+						`[GameService] No socket found for player ${player.user_id}. Cannot send message.`
+					);
+				}
+			}
+		}
+
+		// game.start, game.endは常にプレイヤーに送信
+		if (message.type !== "game.render") {
+			for (const player of this.players) {
+				const sent = this.wsService.sendMessageToUser(player.user_id, messageString);
+				if (!sent) {
+					console.warn(
+						`[GameService] No socket found for player ${player.user_id}. Cannot send message.`
+					);
+				}
 			}
 		}
 	}
@@ -426,7 +400,6 @@ export class GameService {
 	public getGameState(): GameRenderData | null {
 		// ゲームが終了している場合はnullを返す
 		if (this.match.status === "finished") {
-			console.log("[GameService] Game is finished, returning null game state");
 			return null;
 		}
 
@@ -455,7 +428,9 @@ export class GameService {
 		winner: User,
 		reason: "score" | "surrender" | "disconnect"
 	): Promise<void> {
-		console.log(`[GameService] Game finishing - Winner: ${winner.name}, Reason: ${reason}`);
+		console.log(
+			`[GameService] finishGame called - winner: ${winner.user_id}:${winner.name}, reason: ${reason}`
+		);
 
 		// スコアをMatchに反映
 		this.match.updateScore(this.player1Score, this.player2Score);
@@ -464,37 +439,21 @@ export class GameService {
 		);
 
 		// マッチを終了状態にする
+		console.log(`[GameService] Finishing match ${this.match.match_id}`);
 		this.match.finish(winner);
 
 		// Matchをデータベースに保存
 		if (this.matchRepository) {
 			try {
-				console.log(
-					`[GameService] Attempting to update match - ID: ${this.match.match_id}, Winner: ${this.match.winner_id}, Status: ${this.match.status}`
-				);
-
 				// match_id が 0 の場合は新規作成として扱う
 				if (this.match.match_id === 0) {
-					console.log(
-						`[GameService] Match ID is 0, creating new match instead of updating`
-					);
 					// 現状では update のみ実装されているため、ログを出力してスキップ
-					console.warn(
-						`[GameService] ⚠️ Cannot save match with ID 0 - need proper match creation flow`
-					);
 				} else {
 					await this.matchRepository.update(this.match);
-					console.log(
-						`[GameService] ✅ Match ${this.match.match_id} updated in database`
-					);
 				}
 			} catch (error) {
-				logger.error(`[GameService] ❌ Failed to update match in database:`, error);
+				console.error("[GameService] Failed to update match:", error);
 			}
-		} else {
-			console.warn(
-				`[GameService] ⚠️ MatchRepository not available, match not saved to database`
-			);
 		}
 
 		// 統計情報を更新
@@ -504,47 +463,42 @@ export class GameService {
 		this.notifyEndGame(reason);
 
 		// ゲーム終了コールバック
-		this.onGameEnd();
+		console.log(`[GameService] Calling onGameEnd callback with match ${this.match.match_id}`);
+		this.onGameEnd(this.match);
+		console.log(`[GameService] onGameEnd callback completed`);
 	}
 
 	private async recordGameResult(): Promise<void> {
-		console.log(
-			`[GameService] recordGameResult called - statsService: ${!!this.statsService}, winner_id: ${this.match.winner_id}`
-		);
-
 		if (!this.statsService) {
-			logger.error("[GameService] StatsService not available!");
 			return;
 		}
 
 		if (!this.match.winner_id) {
-			logger.error("[GameService] No winner_id set!");
 			return;
 		}
 
 		const winner = this.players.find((p) => p.user_id === this.match.winner_id);
 		const loser = this.players.find((p) => p.user_id !== this.match.winner_id);
 
-		console.log(
-			`[GameService] Players - Winner: ${winner?.name} (${winner?.user_id}), Loser: ${loser?.name} (${loser?.user_id})`
-		);
-
 		if (!winner || !loser) {
-			logger.error("[GameService] Winner or loser not found!");
 			return;
 		}
 
 		try {
-			// StatsServiceを使用してゲーム統計を更新
-			const room = { game_type: "duel" }; // 仮のroomオブジェクト
-			console.log(`[GameService] Calling updateUsersStats for match ${this.match.match_id}`);
+			// StatsServiceを使用してゲーム統計を更新（トーナメントでも更新する）
+			const gameType = this.tournamentBroadcaster ? "tournament" : "duel";
+			const room = { game_type: gameType };
+
+			console.log(
+				`[GameService] Updating stats for ${gameType} match ${this.match.match_id}`
+			);
 			await this.statsService.updateUsersStats(this.match, room as any);
 
 			console.log(
-				`[GameService] ✅ Game stats updated successfully: ${winner.name} beat ${loser.name}`
+				`[GameService] Stats updated successfully for ${gameType} match ${this.match.match_id}`
 			);
 		} catch (error) {
-			logger.error("[GameService] ❌ Failed to update game stats:", error);
+			console.error("[GameService] Failed to record game result:", error);
 		}
 	}
 }

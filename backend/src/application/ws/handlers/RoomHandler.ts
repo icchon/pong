@@ -63,62 +63,22 @@ export class RoomHandler implements MessageHandler {
 					`[RoomHandler] Found actual room_id ${room.room_id} (type: ${room.game_type}) for leave from matchingId ${roomId}`
 				);
 
-				// DisconnectionHandlerに明示的な退出を通知（理由も含める）
-				if (this.disconnectionHandler) {
-					this.disconnectionHandler.markExplicitLeave(
-						userId,
-						room.room_id,
-						message.data.reason
+				// page_unloadの場合は何もしない（ユーザーはroom/matchに残る）
+				if (message.data.reason === "page_unload") {
+					console.log(
+						`[RoomHandler] Page unload detected for user ${userId} - keeping in room/match for reconnection`
 					);
+					return;
 				}
 
-				// 即座にルームからプレイヤーを削除（遅延処理なし）
+				// 意図的な退出の場合は即座にルームから削除
+				console.log(
+					`[RoomHandler] Explicit leave (reason: ${message.data.reason}) - removing user ${userId} from room ${room.room_id}`
+				);
 				await this.roomService.removePlayerFromRoom(room.room_id, userId);
 				console.log(
-					`[RoomHandler] Player ${userId} immediately removed from room ${room.room_id} (type: ${room.game_type})`
+					`[RoomHandler] User ${userId} immediately removed from room ${room.room_id}`
 				);
-				break;
-			}
-			case "room.status_request": {
-				console.log(
-					`[RoomHandler] Room status requested by user ${userId} for room ${roomId}`
-				);
-
-				// まず duel タイプで検索、見つからない場合は tournament で検索
-				let room = await this.roomService.findRoomByMatchingId(roomId, "duel");
-				if (!room) {
-					room = await this.roomService.findRoomByMatchingId(roomId, "tournament");
-				}
-
-				if (room) {
-					console.log(`[RoomHandler] Sending room.status for room ${room.room_id}`);
-					// 要求したクライアントに直接room.statusを送信
-					const roomStatusMessage = {
-						type: "room.status",
-						data: {
-							players: room.participants.map((p: any) => ({
-								id: p.user_id.toString(),
-								name: p.name,
-								ready: p.is_ready || false,
-							})),
-							ownerId: room.owner_id?.toString(),
-						},
-					};
-					sendMessage(socket, JSON.stringify(roomStatusMessage));
-					console.log(`[RoomHandler] Room status sent:`, roomStatusMessage.data);
-				} else {
-					console.warn(`[RoomHandler] Room not found for status request: ${roomId}`);
-					sendMessage(
-						socket,
-						JSON.stringify({
-							type: "error",
-							data: {
-								code: "ROOM_NOT_FOUND",
-								message: `Room not found for ID: ${roomId}`,
-							},
-						})
-					);
-				}
 				break;
 			}
 			case "room.settings.update": {

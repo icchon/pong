@@ -4,6 +4,7 @@ import { RoomService } from "../services/game/RoomService";
 import { IUserRepository } from "../../domain/repositories/IUserRepository";
 import { DisconnectionHandler } from "./handlers/DisconnectionHandler";
 import { AuthenticatedWebSocket } from "./WsPlugin";
+import type { TournamentGameManager } from "../services/game/TournamentGameManager";
 import logger from "../../infrastructure/logging/logging";
 // import type { ClientMessage } from "@pong/shared/types/events";
 
@@ -18,6 +19,7 @@ interface MessageHandler {
 export class WsController {
 	private messageHandlers: Map<string, MessageHandler> = new Map();
 	private disconnectionHandler?: DisconnectionHandler;
+	private tournamentGameManager?: TournamentGameManager;
 
 	public registerHandler(messageType: string, handler: MessageHandler): void {
 		this.messageHandlers.set(messageType, handler);
@@ -31,6 +33,10 @@ export class WsController {
 		if (roomHandler && "setDisconnectionHandler" in roomHandler) {
 			(roomHandler as any).setDisconnectionHandler(handler);
 		}
+	}
+
+	public setTournamentGameManager(tournamentGameManager: TournamentGameManager): void {
+		this.tournamentGameManager = tournamentGameManager;
 	}
 
 	public async onConnection(
@@ -148,6 +154,66 @@ export class WsController {
 									`[wsController] Sent current game.render data for room ${room?.room_id}`
 								);
 							}, 100);
+						} else if (
+							authSocket.gameContext === "tournament" &&
+							this.tournamentGameManager
+						) {
+							// トーナメントの場合、ゲーム状態がなくてもトーナメント状態を確認
+							console.log(
+								`[wsController] Tournament room ${room.room_id} is in_progress, checking tournament state`
+							);
+							try {
+								const tournamentStatus =
+									await this.tournamentGameManager.getTournamentStatus(
+										room.room_id
+									);
+								if (tournamentStatus) {
+									// トーナメント状態を送信
+									const tournamentStatusMessage = {
+										type: "tournament.status",
+										data: tournamentStatus,
+									};
+									sendMessage(socket, JSON.stringify(tournamentStatusMessage));
+									console.log(
+										`[wsController] Sent tournament status for in-progress tournament:`,
+										{
+											status: tournamentStatus.status,
+											current_round: tournamentStatus.current_round,
+											current_match: tournamentStatus.current_match,
+										}
+									);
+
+									// もし現在のマッチのゲームが進行中の場合、game stateも送信
+									const gameState = gameManager.getGameState(room.room_id);
+									if (gameState) {
+										console.log(
+											`[wsController] Found active game in tournament, sending game state`
+										);
+										const gameStartMessage = {
+											type: "game.start",
+											data: { ball: gameState.ball },
+										};
+										sendMessage(socket, JSON.stringify(gameStartMessage));
+
+										setTimeout(() => {
+											const gameRenderMessage = {
+												type: "game.render",
+												data: gameState,
+											};
+											sendMessage(socket, JSON.stringify(gameRenderMessage));
+										}, 100);
+									}
+								} else {
+									console.warn(
+										`[wsController] Tournament room ${room.room_id} is in_progress but no tournament found`
+									);
+								}
+							} catch (error) {
+								console.error(
+									`[wsController] Error getting tournament status:`,
+									error
+								);
+							}
 						} else {
 							console.warn(
 								`[wsController] Room ${room.room_id} is in_progress but no active game found, treating as waiting room`
@@ -160,31 +226,47 @@ export class WsController {
 					} else {
 						// 待機中の場合、接続したクライアントに現在のルーム状態を送信
 						console.log(
-							`[wsController] Room ${room.room_id} is in waiting state, sending current room status`
+							`[wsController] Room ${room.room_id} is in waiting state, using broadcastRoomStatus to send proper ready states`
 						);
 
-						const roomStatusMessage = {
-							type: "room.status",
-							data: {
-								players: room.participants.map((p: any) => ({
-									id: p.user_id.toString(),
-									name: p.name,
-									ready: p.is_ready || false,
-								})),
-								ownerId: room.owner_id?.toString(),
-								isRandom: room.is_random,
-								gameSettings: {
-									ballSpeed: 5, // Default ball speed - should be loaded from database
-								},
-							},
-						};
-						// 即座に送信
-						sendMessage(socket, JSON.stringify(roomStatusMessage));
+						// トーナメントの場合の特別処理は、WsPluginで直接処理する方が適切
+						console.log(`[wsController] Game context: ${authSocket.gameContext}`);
 
-						// さらに少し遅延して再送信（クライアントのメッセージリスナーが確実に準備されるまで）
-						setTimeout(() => {
-							sendMessage(socket, JSON.stringify(roomStatusMessage));
-						}, 200);
+						// トーナメントの場合、tournament statusも送信してフロントエンドが正しい画面を表示できるようにする
+						if (authSocket.gameContext === "tournament" && this.tournamentGameManager) {
+							console.log(
+								`[wsController] Tournament room detected, sending tournament status for state restoration`
+							);
+							try {
+								const tournamentStatus =
+									await this.tournamentGameManager.getTournamentStatus(
+										room.room_id
+									);
+								if (tournamentStatus) {
+									const tournamentStatusMessage = {
+										type: "tournament.status",
+										data: tournamentStatus,
+									};
+									sendMessage(socket, JSON.stringify(tournamentStatusMessage));
+									console.log(
+										`[wsController] Sent tournament status for state restoration:`,
+										{
+											status: tournamentStatus.status,
+											current_round: tournamentStatus.current_round,
+											current_match: tournamentStatus.current_match,
+										}
+									);
+								}
+							} catch (error) {
+								console.error(
+									`[wsController] Error getting tournament status for state restoration:`,
+									error
+								);
+							}
+						}
+
+						// RoomService.broadcastRoomStatusを使って正しいready状態を送信
+						roomService.broadcastRoomStatus(room);
 					}
 				} else {
 					console.warn(
@@ -223,7 +305,26 @@ export class WsController {
 
 			console.log(`[wsController] Dispatching message type: ${type}`);
 			const messageTypePrefix = type.split(".")[0];
-			const handler = this.messageHandlers.get(messageTypePrefix);
+
+			// game.* メッセージの場合、コンテキストに基づいてルーティング
+			let handler = this.messageHandlers.get(messageTypePrefix);
+
+			if (messageTypePrefix === "game") {
+				const authSocket = socket as AuthenticatedWebSocket;
+				const gameContext = authSocket.gameContext;
+
+				if (gameContext === "duel") {
+					handler = this.messageHandlers.get("duel");
+					console.log(`[wsController] Routing game.* message to duel handler`);
+				} else if (gameContext === "tournament") {
+					handler = this.messageHandlers.get("tournament");
+					console.log(`[wsController] Routing game.* message to tournament handler`);
+				} else {
+					console.warn(
+						`[wsController] Unknown game context: ${gameContext}, falling back to prefix routing`
+					);
+				}
+			}
 
 			if (!handler) {
 				logger.error(`[wsController] No handler found for message type: ${type}`);

@@ -30,12 +30,16 @@ describe("GameStartService", () => {
 			findByMatchingId: jest.fn(),
 			findDuelRandomRoom: jest.fn(),
 			delete: jest.fn(),
-			updateParticipantReadyStatus: jest.fn(),
 		} as any;
 		mockMatchRepository = {
 			create: jest.fn(),
 			update: jest.fn(),
 			findById: jest.fn(),
+			findByRoomId: jest.fn(),
+			paginate: jest.fn(),
+			setMatchParticipantReady: jest.fn(),
+			getMatchParticipantReadyStates: jest.fn(),
+			addParticipant: jest.fn(),
 		} as any;
 		mockGameManager = {
 			startNewGame: jest.fn(),
@@ -56,9 +60,7 @@ describe("GameStartService", () => {
 	it("should create match from room successfully", async () => {
 		const roomId = 1;
 		const user1 = new User(1, "Player1", "", "", "");
-		user1.is_ready = true;
 		const user2 = new User(2, "Player2", "", "", "");
-		user2.is_ready = true;
 		const room = new Room(
 			roomId,
 			"duel",

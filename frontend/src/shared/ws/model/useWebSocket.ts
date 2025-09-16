@@ -5,7 +5,8 @@ import type { ClientMessage, ServerMessage, ErrorData } from "../../../../../sha
 
 const registerGeneralHandlers = (
 	conn: WebSocket,
-	setState: (state: Partial<WebSocketState>) => void
+	setState: (state: Partial<WebSocketState>) => void,
+	getCurrentState: () => WebSocketState
 ) => {
 	conn.onopen = () => {
 		console.log("WebSocket connection established");
@@ -13,17 +14,29 @@ const registerGeneralHandlers = (
 			isConnected: true,
 			connectionStatus: "connected",
 			error: undefined,
-			reconnectAttempts: 0, // 成功時にリセット
 		});
 	};
 
 	conn.onclose = (evt) => {
-		console.log(`WebSocket connection closed, code: ${evt.code}`);
+		console.log(`[useWebSocket] *** WEBSOCKET CLOSED *** code: ${evt.code}`);
+		const currentState = getCurrentState();
+		console.log(`[useWebSocket] State before close:`, {
+			manuallyDisconnected: currentState.manuallyDisconnected,
+			connectionStatus: currentState.connectionStatus,
+			isConnected: currentState.isConnected,
+		});
+
 		setState({
 			isConnected: false,
 			conn: null,
 			connectionStatus: "disconnected",
 			lastCloseCode: evt.code, // クローズコードを保存
+			manuallyDisconnected: currentState.manuallyDisconnected, // 現在の値を保持
+		});
+
+		console.log(`[useWebSocket] State after close set:`, {
+			manuallyDisconnected: currentState.manuallyDisconnected,
+			lastCloseCode: evt.code,
 		});
 
 		// 特定のエラーコードに対する処理
@@ -102,13 +115,17 @@ const registerMessageHandler = (conn: WebSocket) => {
 // Websocketの接続
 const establishConnection = (
 	url: string,
-	setState: (state: Partial<WebSocketState>) => void
+	setState: (state: Partial<WebSocketState>) => void,
+	getCurrentState: () => WebSocketState,
+	protocols?: string | string[]
 ): WebSocket | null => {
 	setState({ connectionStatus: "connecting" });
 
 	try {
-		const conn = new WebSocket(url);
-		registerGeneralHandlers(conn, setState);
+		console.log("[WebSocket] Creating connection with URL:", url);
+		console.log("[WebSocket] Using protocols:", protocols);
+		const conn = new WebSocket(url, protocols);
+		registerGeneralHandlers(conn, setState, getCurrentState);
 		registerMessageHandler(conn);
 		setState({ conn });
 		return conn;
@@ -158,20 +175,20 @@ const sendMessage = (conn: WebSocket | null, message: ClientMessage): boolean =>
 	}
 };
 
-// デフォルトのWebSocket URLを生成
-const getDefaultWebSocketUrl = (): string => {
-	const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-	return `${protocol}//${window.location.host}/api/ws`;
-};
-
 // メインフック
 export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) => {
 	const { state, setState } = useWebSocketStore();
-	const { autoConnect = false, reconnect = false, reconnectInterval = 3000 } = options;
+	const { protocols } = options;
 
 	const connect = useCallback(
 		(wsUrl?: string) => {
-			const targetUrl = wsUrl || url || getDefaultWebSocketUrl();
+			const targetUrl = wsUrl || url;
+
+			// URLが指定されていない場合は接続しない
+			if (!targetUrl) {
+				console.log("[useWebSocket] No URL provided, skipping connection");
+				return;
+			}
 
 			// 既に接続中または接続済みの場合は何もしない
 			if (
@@ -189,21 +206,23 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 				state.conn.close();
 			}
 
-			// Manual connection should reset reconnect attempts and clear any previous errors
+			// Manual connection should clear any previous errors (but keep manuallyDisconnected flag intact)
 			setState({
-				reconnectAttempts: 0,
 				error: undefined,
 			});
 
-			establishConnection(targetUrl, setState);
+			establishConnection(targetUrl, setState, () => state, protocols);
 		},
-		[url, setState, state.conn]
+		[url, setState, state, protocols]
 	);
 
 	const disconnect = useCallback(() => {
-		// Reset reconnect attempts and clear errors when manually disconnecting
+		console.log(
+			"[useWebSocket] *** DISCONNECT CALLED *** Setting manuallyDisconnected=true and closing connection"
+		);
+		// Mark as manually disconnected to prevent auto-reconnection
 		setState({
-			reconnectAttempts: 0,
+			manuallyDisconnected: true,
 			error: undefined,
 		});
 		closeConnection(setState, state.conn);
@@ -216,93 +235,26 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 		[state.conn]
 	);
 
-	// 自動接続
+	const markManualDisconnect = useCallback(() => {
+		console.log(
+			"[useWebSocket] *** MARK MANUAL DISCONNECT CALLED *** Setting manuallyDisconnected=true"
+		);
+		setState({
+			manuallyDisconnected: true,
+		});
+	}, [setState]);
+
+	// NO automatic reconnection - only manual connection on mount
 	useEffect(() => {
-		if (autoConnect && !state.isConnected && state.connectionStatus === "disconnected") {
-			connect();
-		}
-	}, [autoConnect, state.isConnected, state.connectionStatus, connect]);
+		console.log(`[useWebSocket] No automatic reconnection - manual connection only`);
+		console.log(`[useWebSocket] Current state:`, {
+			connectionStatus: state.connectionStatus,
+			isConnected: state.isConnected,
+		});
 
-	// 自動再接続
-	useEffect(() => {
-		if (reconnect && state.connectionStatus === "disconnected" && state.isConnected === false) {
-			// ナビゲーション退出（4004）の場合は再接続しない
-			if (state.lastCloseCode === 4004) {
-				console.log(
-					"[useWebSocket] Skipping auto-reconnect due to navigation leave (code 4004)"
-				);
-				return;
-			}
-
-			// code 4001 (Newer connection established) の場合も再接続しない（開発環境での重複接続防止）
-			if (state.lastCloseCode === 4001) {
-				console.log(
-					"[useWebSocket] Skipping auto-reconnect due to newer connection (code 4001)"
-				);
-				return;
-			}
-
-			// Normal disconnect (code 1000) from manual leave should not auto-reconnect
-			if (state.lastCloseCode === 1000) {
-				console.log(
-					"[useWebSocket] Skipping auto-reconnect due to normal disconnect (manual leave)"
-				);
-				return;
-			}
-
-			// 再接続は1回だけ（リロード対応）
-			const currentAttempts = state.reconnectAttempts || 0;
-
-			if (currentAttempts >= 1) {
-				console.log(
-					"[useWebSocket] Already attempted reconnect once, stopping auto-reconnect"
-				);
-				setState({ error: "Failed to reconnect after reload attempt" });
-				return;
-			}
-
-			console.log(
-				`[useWebSocket] Auto-reconnecting in ${reconnectInterval}ms (reload attempt)`
-			);
-			const timer = setTimeout(() => {
-				// 再接続前にもう一度状態をチェック
-				if (
-					state.conn &&
-					(state.conn.readyState === WebSocket.CONNECTING ||
-						state.conn.readyState === WebSocket.OPEN)
-				) {
-					console.log(
-						"[useWebSocket] Connection already exists, canceling auto-reconnect"
-					);
-					return;
-				}
-
-				// Double-check that we still need to reconnect
-				if (state.reconnectAttempts && state.reconnectAttempts >= 1) {
-					console.log(
-						"[useWebSocket] Reconnect attempts exceeded during timeout, canceling"
-					);
-					return;
-				}
-
-				console.log("[useWebSocket] Attempting auto-reconnect for reload");
-				setState({ reconnectAttempts: currentAttempts + 1 });
-				connect();
-			}, reconnectInterval);
-
-			return () => clearTimeout(timer);
-		}
-	}, [
-		reconnect,
-		state.connectionStatus,
-		state.isConnected,
-		state.lastCloseCode,
-		state.reconnectAttempts,
-		reconnectInterval,
-		connect,
-		state.conn,
-		setState,
-	]);
+		// No automatic reconnection logic at all
+		// Components should explicitly call connect() when they mount
+	}, [state.connectionStatus, state.isConnected]);
 
 	// アンマウント時のクリーンアップ
 	useEffect(() => {
@@ -346,6 +298,8 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 		connect,
 		disconnect,
 		send,
+		markManualDisconnect,
+		manuallyDisconnected: state.manuallyDisconnected,
 	};
 };
 

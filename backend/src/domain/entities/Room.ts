@@ -5,6 +5,12 @@ import { User } from "./User";
 
 export type Status = "waiting" | "in_progress" | "finished";
 
+export interface RoomParticipant {
+	user_id: number;
+	name: string;
+	is_ready: boolean;
+}
+
 /**
  * roomの定義
  * @param room_id - ルームのID。nullの場合は新規作成時
