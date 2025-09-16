@@ -87,8 +87,10 @@ export class StatsService {
 		const expectedScoreLoser =
 			1 / (1 + Math.pow(10, (winnerStats.currentRating - loserStats.currentRating) / 400));
 
-		const newWinnerRating = winnerStats.currentRating + K * (1 - expectedScoreWinner);
-		const newLoserRating = loserStats.currentRating + K * (0 - expectedScoreLoser);
+		const newWinnerRating = Math.round(
+			winnerStats.currentRating + K * (1 - expectedScoreWinner)
+		);
+		const newLoserRating = Math.round(loserStats.currentRating + K * (0 - expectedScoreLoser));
 
 		return { newWinnerRating, newLoserRating };
 	}

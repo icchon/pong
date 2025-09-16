@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { useUserStats, useUserMatchHistory } from "../api/userStats";
-import { StatsGraph } from "./StatsGraph";
-import { Popup } from "./Popup";
+import { useUserStats, useUserMatchHistory } from "../../shared/api/userStats";
+import { StatsGraph } from "./ui/StatsGraph";
+import { Popup } from "../../shared/ui/Popup";
+import { MatchHistory } from "./ui/MatchHistory";
+import { CurrentRating } from "./ui/CurrentRating";
 
 interface UserStatsPopupProps {
 	userId?: number;
@@ -10,15 +12,23 @@ interface UserStatsPopupProps {
 
 export const UserStatsPopup = ({ userId, onClose }: UserStatsPopupProps) => {
 	const [gameType, setGameType] = useState<"duel" | "tournament">("duel");
+	const [currentPage, setCurrentPage] = useState(1);
+
+	// APIからのデータ取得を有効化
 	const { stats, loading: statsLoading, error: statsError } = useUserStats(userId, gameType);
 	const {
 		matchHistory,
 		loading: historyLoading,
 		error: historyError,
-	} = useUserMatchHistory(userId, gameType);
+	} = useUserMatchHistory(userId, gameType, currentPage);
 
 	const isLoading = statsLoading || historyLoading;
 	const error = statsError || historyError;
+
+	const handleGameTypeChange = (type: "duel" | "tournament") => {
+		setGameType(type);
+		setCurrentPage(1);
+	};
 
 	const tabStyle = (type: "duel" | "tournament") =>
 		`border rounded-md px-4 p-2 font-medium cursor-pointer ${
@@ -29,16 +39,20 @@ export const UserStatsPopup = ({ userId, onClose }: UserStatsPopupProps) => {
 
 	return (
 		<Popup title="Game Statistics" onClose={onClose}>
-			<div className="mb-4">
+			{/* 切り替えたぶ */}
+			<div className="mb-6">
 				<ul className="flex flex-wrap">
 					<li className="mr-2">
-						<a onClick={() => setGameType("duel")} className={tabStyle("duel")}>
+						<a
+							onClick={() => handleGameTypeChange("duel")}
+							className={tabStyle("duel")}
+						>
 							Duel
 						</a>
 					</li>
 					<li>
 						<a
-							onClick={() => setGameType("tournament")}
+							onClick={() => handleGameTypeChange("tournament")}
 							className={tabStyle("tournament")}
 						>
 							Tournament
@@ -52,57 +66,33 @@ export const UserStatsPopup = ({ userId, onClose }: UserStatsPopupProps) => {
 			{stats && (
 				<div className="flex space-y-4">
 					<div className="pr-5">
+						{/* グラフ出力部分 */}
 						<h3 className="text-[var(--secondary)] font-bold mb-2">Rating History</h3>
 						{stats.ratingHistory && stats.ratingHistory.length > 0 ? (
 							<StatsGraph
 								data={stats.ratingHistory.map((h) => h.rating)}
 								labels={stats.ratingHistory.map((h) =>
-									new Date(h.recordedAt).toLocaleDateString()
+									new Date(h.date).toLocaleDateString()
 								)}
 							/>
 						) : (
 							<h1 className="my-4 text-sm">No ratings found</h1>
 						)}
-
-						<div className="grid grid-cols-2 gap-2 text-sm">
-							<div className="text-[var(--primary)]">
-								<span className="text-[var(--secondary)]">Rating:</span>{" "}
-								{stats.currentRating}
-							</div>
-							<div className="text-[var(--primary)]">
-								<span className="text-[var(--secondary)]">Matches:</span>{" "}
-								{stats.totalWins + stats.totalLosses}
-							</div>
-							<div className="text-[var(--primary)]">
-								<span className="text-[var(--secondary)]">Wins:</span>{" "}
-								{stats.totalWins}
-							</div>
-							<div className="text-[var(--primary)]">
-								<span className="text-[var(--secondary)]">Win Rate:</span>{" "}
-								{stats.totalWins + stats.totalLosses > 0
-									? (
-											(stats.totalWins /
-												(stats.totalWins + stats.totalLosses)) *
-											100
-										).toFixed(1)
-									: 0}
-								%
-							</div>
-						</div>
+						<CurrentRating {...stats} />
 					</div>
+
 					<div>
 						<h3 className="text-[var(--secondary)] font-bold mb-2">Match History</h3>
-						{matchHistory?.matches.length === 0 && (
-							<div className="my-4 text-sm">No matches found.</div>
+						{historyLoading ? (
+							<div>Loading history...</div>
+						) : matchHistory && matchHistory.matches.length > 0 ? (
+							<MatchHistory
+								matchHistory={matchHistory}
+								onPageChange={setCurrentPage}
+							/>
+						) : (
+							<h1 className="my-4 text-sm">No match history found</h1>
 						)}
-						<ul className="space-y-2">
-							{matchHistory?.matches.map((match) => (
-								<li key={match.matchId} className="text-[var(--primary)] text-sm">
-									{new Date(match.playedAt).toLocaleString()} - {match.result} vs{" "}
-									{match.opponent.displayName} ({match.score})
-								</li>
-							))}
-						</ul>
 					</div>
 				</div>
 			)}

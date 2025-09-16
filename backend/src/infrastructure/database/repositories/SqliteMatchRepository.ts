@@ -211,24 +211,49 @@ export class SqliteMatchRepository implements IMatchRepository {
             `);
 			const matchRows = matchesStmt.all(userId, gameType, limit, offset);
 
-			// 3. 各マッチの参加者IDを取得し、Matchエンティティを構築する
-			const getParticipantsStmt = this.db
-				.prepare(
-					`
-                SELECT
-                    user_id
-                FROM
-                    match_participants
-                WHERE
-                    match_id = ?
-            `
-				)
-				.pluck();
+			// 3. 各マッチの参加者情報（スコア、レーティング含む）を取得し、Matchエンティティを構築する
+			const getParticipantsInfoStmt = this.db.prepare(`
+				SELECT
+					mp.user_id,
+					mp.final_score,
+					rh.rating
+				FROM
+					match_participants AS mp
+				LEFT JOIN
+					rating_history AS rh ON mp.user_id = rh.user_id AND mp.match_id = rh.match_id
+				WHERE
+					mp.match_id = ?
+			`);
 
 			const matches = matchRows
 				.map((row: any) => {
-					const participantIds = getParticipantsStmt.all(row.match_id) as number[];
-					return Match.toInstance(row, participantIds);
+					const participantsInfo = getParticipantsInfoStmt.all(row.match_id) as {
+						user_id: number;
+						final_score: number | null;
+						rating: number | null;
+					}[];
+
+					if (participantsInfo.length === 0) {
+						return null;
+					}
+
+					const participantIds = participantsInfo.map((p) => p.user_id);
+					const match = Match.toInstance(row, participantIds);
+
+					if (match) {
+						const player1Info = participantsInfo.find(
+							(p) => p.user_id === match.participant_ids[0]
+						);
+						const player2Info = participantsInfo.find(
+							(p) => p.user_id === match.participant_ids[1]
+						);
+
+						match.player1_score = player1Info?.final_score ?? null;
+						match.player2_score = player2Info?.final_score ?? null;
+						match.player1_rating_after = player1Info?.rating ?? null;
+						match.player2_rating_after = player2Info?.rating ?? null;
+					}
+					return match;
 				})
 				.filter((match): match is Match => match !== null); // nullを除外
 
