@@ -43,7 +43,7 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({
 
 	const handleReadyClick = () => {
 		if (user?.user_id && roomId) {
-			const sent = send({
+			send({
 				type: "game.ready",
 				data: {},
 			});

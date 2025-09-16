@@ -83,7 +83,7 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 				messageType = isWaitingInLobby ? "duel.ready" : "game.ready";
 			}
 
-			const sent = send({
+			send({
 				type: messageType,
 				data: {},
 			});

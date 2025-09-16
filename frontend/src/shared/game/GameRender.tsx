@@ -192,7 +192,7 @@ export const GameRender = ({
 						key_event: "keydown",
 					},
 				};
-				const success = send(message);
+				send(message);
 			}
 		};
 
@@ -235,7 +235,7 @@ export const GameRender = ({
 						key_event: "keyup",
 					},
 				};
-				const success = send(message);
+				send(message);
 			}
 		};
 

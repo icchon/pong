@@ -301,7 +301,7 @@ export const TournamentBracket = ({
 												<button
 													onClick={() => {
 														if (send && isConnected) {
-															const sent = send({
+															send({
 																type: "game.ready",
 																data: {},
 															});

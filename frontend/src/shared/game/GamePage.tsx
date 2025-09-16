@@ -140,14 +140,6 @@ export const GamePage: React.FC<GamePageProps> = ({
 
 	const handleGameRender = useCallback(
 		(data: GameRenderData) => {
-			// トーナメントの場合、現在のユーザーがこのゲームに参加しているかチェック
-			if (gameType === "tournament") {
-				const currentUserId = user?.user_id;
-				const isPlayerInGame = data.players.some(
-					(player) => parseInt(player.id) === currentUserId
-				);
-			}
-
 			// Force re-render by creating new state
 			setGameData((prevData) => {
 				return data;
@@ -157,7 +149,7 @@ export const GamePage: React.FC<GamePageProps> = ({
 				setRenderState("playing");
 			}
 		},
-		[renderingState, gameType, user?.user_id]
+		[renderingState, user?.user_id]
 	);
 
 	const handleGameEnd = useCallback(

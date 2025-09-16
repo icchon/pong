@@ -29,7 +29,7 @@ export const TournamentReady = ({
 			data: {},
 		};
 
-		const success = send(message);
+		send(message);
 
 		// Button press animation
 		setPulseAnimation(true);
