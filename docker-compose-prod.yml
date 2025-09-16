@@ -35,6 +35,11 @@ services:
       - api_logs:/usr/src/app/backend/logs
     env_file:
       - ./backend/.env
+    environment:
+      - VAULT_ADDR=http://vault:8200
+      - VAULT_TOKEN=my-root-token
+    depends_on:
+      - vault-setup
     platform: linux/amd64
     networks:
       - transcendence_prod_network
@@ -49,6 +54,35 @@ services:
     environment:
       - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
     platform: linux/amd64
+    networks:
+      - transcendence_prod_network
+
+  vault:
+    image: hashicorp/vault:latest
+    container_name: vault
+    ports:
+      - "8200:8200"
+    volumes:
+      - vault_audit_logs:/vault/logs
+    environment:
+      - VAULT_DEV_ROOT_TOKEN_ID=my-root-token
+      - VAULT_ADDR=http://127.0.0.1:8200
+    cap_add:
+      - IPC_LOCK
+    networks:
+      - transcendence_prod_network
+
+  vault-setup:
+    build:
+      context: ./vault
+      dockerfile: Dockerfile
+    container_name: vault-setup
+    depends_on:
+      - vault
+    environment:
+      - VAULT_ADDR=http://vault:8200
+      - VAULT_TOKEN=my-root-token
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
     networks:
       - transcendence_prod_network
   
@@ -243,6 +277,7 @@ services:
 volumes:
   frontend_build:
   api_logs:
+  vault_audit_logs:
   elasticsearch_data:
     driver: local
   filebeat_data:
