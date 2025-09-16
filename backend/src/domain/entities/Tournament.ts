@@ -1,6 +1,7 @@
 import { plainToInstance } from "class-transformer";
 import { User } from "./User";
 import type { Status } from "./Room";
+import logger from "../../infrastructure/logging/logging";
 
 // トーナメント設定定数
 const TOURNAMENT_CONFIG = {
@@ -48,56 +49,55 @@ export class Tournament {
 	}
 
 	public start(): [number, number | null][] {
-		console.log(
-			`[Tournament] Starting tournament ${this.tournament_id} - status: ${this.status}, participants: ${this.participant_ids.length}/${this.max_participants}`
+		logger.info(
+			`Starting tournament ${this.tournament_id} - status: ${this.status}, participants: ${this.participant_ids.length}/${this.max_participants}`
 		);
 
 		if (this.status !== "waiting") {
-			console.log(`[Tournament] Cannot start - status is not 'waiting': ${this.status}`);
+			logger.warn(`Cannot start tournament - status is not 'waiting': ${this.status}`);
 			return [];
 		}
 
 		// 設定された参加者数に達しているかチェック
 		if (this.participant_ids.length !== this.max_participants) {
-			console.log(
-				`[Tournament] Cannot start - participant count mismatch: ${this.participant_ids.length} !== ${this.max_participants}`
+			logger.warn(
+				`Cannot start tournament - participant count mismatch: ${this.participant_ids.length} !== ${this.max_participants}`
 			);
 			return [];
 		}
 
 		// 有効なトーナメント形式かチェック（2の累乗）
 		if (!TOURNAMENT_CONFIG.VALID_PARTICIPANT_COUNTS.includes(this.max_participants)) {
-			console.log(
-				`[Tournament] Cannot start - invalid participant count: ${this.max_participants}. Valid counts:`,
-				TOURNAMENT_CONFIG.VALID_PARTICIPANT_COUNTS
+			logger.warn(
+				`Cannot start tournament - invalid participant count: ${this.max_participants}. Valid counts: ${TOURNAMENT_CONFIG.VALID_PARTICIPANT_COUNTS.join(", ")}`
 			);
 			return [];
 		}
 
-		console.log(`[Tournament] All checks passed, creating bracket...`);
+		logger.info(`All checks passed, creating bracket for tournament ${this.tournament_id}`);
 		this.status = "in_progress";
 		this.updated_at = new Date();
 		return this.createBracket();
 	}
 
 	public finish(winner: User): boolean {
-		console.log(
-			`[Tournament.finish] Called with winner: ${winner.name} (${winner.user_id}), current status: ${this.status}`
+		logger.info(
+			`Tournament finish called with winner: ${winner.name} (${winner.user_id}), current status: ${this.status}`
 		);
 		if (this.status !== "in_progress") {
-			console.log(
-				`[Tournament.finish] Failed - status is '${this.status}', expected 'in_progress'`
+			logger.warn(
+				`Tournament finish failed - status is '${this.status}', expected 'in_progress'`
 			);
 			return false;
 		}
-		console.log(
-			`[Tournament.finish] Setting winner_id to ${winner.user_id} and status to 'finished'`
+		logger.info(
+			`Setting tournament ${this.tournament_id} winner_id to ${winner.user_id} and status to 'finished'`
 		);
 		this.winner_id = winner.user_id;
 		this.status = "finished";
 		this.finished_at = new Date();
-		console.log(
-			`[Tournament.finish] Success - tournament finished with winner ${winner.user_id}`
+		logger.info(
+			`Tournament ${this.tournament_id} finished successfully with winner ${winner.user_id}`
 		);
 		return true;
 	}

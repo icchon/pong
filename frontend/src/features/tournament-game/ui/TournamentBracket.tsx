@@ -300,22 +300,11 @@ export const TournamentBracket = ({
 											) : (
 												<button
 													onClick={() => {
-														console.log(
-															"[TournamentBracket] Ready button clicked for current match"
-														);
 														if (send && isConnected) {
 															const sent = send({
 																type: "game.ready",
 																data: {},
 															});
-															console.log(
-																"game.ready message sent status:",
-																sent
-															);
-														} else {
-															console.warn(
-																"Cannot send ready message: send function or connection not available"
-															);
 														}
 													}}
 													disabled={!isConnected}

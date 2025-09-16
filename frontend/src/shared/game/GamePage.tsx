@@ -79,7 +79,6 @@ export const GamePage: React.FC<GamePageProps> = ({
 	// roomIdがない場合はホームにリダイレクト
 	useEffect(() => {
 		if (!roomId) {
-			console.log(`[${gameType}] No roomId found, redirecting to home`);
 			navigate("/home");
 			return;
 		}
@@ -88,9 +87,6 @@ export const GamePage: React.FC<GamePageProps> = ({
 	// アクセストークンがない場合はホームにリダイレクト（認証初期化完了後のみチェック）
 	useEffect(() => {
 		if (roomId && auth?.isInitialized && !accessToken) {
-			console.log(
-				`[${gameType}] No access token found after initialization, redirecting to home`
-			);
 			navigate("/");
 			return;
 		}
@@ -137,65 +133,27 @@ export const GamePage: React.FC<GamePageProps> = ({
 	}, [auth?.isInitialized, auth?.isAuthenticated, navigate]);
 
 	// ゲームハンドラー
-	const handleGameStart = useCallback(
-		(data: GameStartData) => {
-			console.log(
-				`[${gameType}] game.start message received, switching to playing state:`,
-				data
-			);
-			setRenderState("playing");
-			setGameResult({ message: "", show: false });
-		},
-		[gameType]
-	);
+	const handleGameStart = useCallback((data: GameStartData) => {
+		setRenderState("playing");
+		setGameResult({ message: "", show: false });
+	}, []);
 
 	const handleGameRender = useCallback(
 		(data: GameRenderData) => {
-			console.log(`${gameType.toUpperCase()} GAME RENDER DATA RECEIVED:`, {
-				ball: data.ball,
-				playersCount: data.players.length,
-				player1: data.players[0] ? { x: data.players[0].x, y: data.players[0].y } : null,
-				player2: data.players[1] ? { x: data.players[1].x, y: data.players[1].y } : null,
-			});
-
 			// トーナメントの場合、現在のユーザーがこのゲームに参加しているかチェック
 			if (gameType === "tournament") {
 				const currentUserId = user?.user_id;
 				const isPlayerInGame = data.players.some(
 					(player) => parseInt(player.id) === currentUserId
 				);
-
-				console.log(
-					`[${gameType}] Checking if current user (${currentUserId}) is in this game:`,
-					{
-						currentUserId,
-						playersInGame: data.players.map((p) => ({ id: p.id, name: p.name })),
-						isPlayerInGame,
-					}
-				);
-
-				if (!isPlayerInGame) {
-					console.log(
-						`[${gameType}] Current user is not playing in this match, but allowing spectating`
-					);
-					// 観戦者の場合でもゲームデータを受信して表示する
-					// return を削除して観戦を許可
-				}
 			}
-
-			console.log("=== SETTING GAME DATA ===", data);
 
 			// Force re-render by creating new state
 			setGameData((prevData) => {
-				console.log("=== GAME DATA STATE TRANSITION ===", { from: prevData, to: data });
 				return data;
 			});
 
-			console.log("=== GAME DATA SET COMPLETED ===");
 			if (renderingState !== "playing") {
-				console.log(
-					`[${gameType}] Setting render state to playing due to game render data`
-				);
 				setRenderState("playing");
 			}
 		},
@@ -204,8 +162,6 @@ export const GamePage: React.FC<GamePageProps> = ({
 
 	const handleGameEnd = useCallback(
 		(data: GameEndData) => {
-			console.log(`${gameType.toUpperCase()} GAME END RECEIVED:`, data);
-
 			// 結果メッセージを作成
 			const player1 = data.players[0];
 			const player2 = data.players[1];
@@ -246,11 +202,6 @@ export const GamePage: React.FC<GamePageProps> = ({
 				}
 			}
 
-			console.log(`SETTING ${gameType.toUpperCase()} GAME RESULT:`, {
-				title,
-				message: resultMessage,
-			});
-
 			setGameResult({
 				message: resultMessage,
 				show: true,
@@ -260,9 +211,6 @@ export const GamePage: React.FC<GamePageProps> = ({
 
 			// トーナメントの場合は tournament.status での判定を待つため、一旦ゲームデータだけクリア
 			if (gameType === "tournament") {
-				console.log(
-					`[${gameType}] Tournament match ended, clearing game data and moving to lobby to wait for tournament status`
-				);
 				setGameData(null);
 				setRenderState("lobby"); // ロビーに戻してtournament.statusを待つ
 			} else {
@@ -284,74 +232,38 @@ export const GamePage: React.FC<GamePageProps> = ({
 	}, []);
 
 	// Tournament results handler - dedicated handler for final results
-	const handleTournamentResults = useCallback(
-		(data: TournamentStatusData) => {
-			console.log(
-				`[${gameType}] ***** tournament.results received (dedicated results event) *****`
-			);
-			console.log(`[${gameType}] Tournament results - Winner:`, data.winner);
-			console.log(`[${gameType}] Tournament results - Status:`, data.status);
-			console.log(`[${gameType}] Tournament results - Data:`, JSON.stringify(data, null, 2));
+	const handleTournamentResults = useCallback((data: TournamentStatusData) => {
+		setTournamentStatus(data);
 
-			setTournamentStatus(data);
-
-			// Tournament ended, return to lobby
-			console.log(`[${gameType}] ***** Tournament ended, returning to lobby *****`);
-			setRenderState("lobby");
-		},
-		[gameType]
-	);
+		// Tournament ended, return to lobby
+		setRenderState("lobby");
+	}, []);
 
 	// Tournament-specific handlers
 	const handleTournamentStatus = useCallback(
 		(data: TournamentStatusData) => {
-			console.log(`[${gameType}] tournament.status received:`, data);
-			console.log(`[${gameType}] Tournament status details:`, {
-				status: data.status,
-				current_match: data.current_match,
-				current_round: data.current_round,
-				participants: data.total_participants,
-				winner: data.winner,
-			});
-
 			setTournamentStatus(data);
 
 			// トーナメントの状態に応じてレンダリング状態を調整
 			if (data.status === "finished") {
-				console.log(`[${gameType}] Tournament finished, showing results popup`);
-				console.log(`[${gameType}] Tournament winner:`, data.winner);
-
 				// Tournament finished, return to lobby
 				setRenderState("lobby");
 			} else {
 				// トーナメント進行中は常にロビー画面（ゲーム中以外）
 				if (renderingState !== "lobby") {
-					console.log(
-						`[${gameType}] Tournament in progress, returning to lobby for match coordination`
-					);
 					setRenderState("lobby");
 				}
 			}
 		},
-		[gameType, renderingState]
+		[renderingState]
 	);
 
-	const handleTournamentBracket = useCallback(
-		(data: TournamentBracketData) => {
-			console.log(`[${gameType}] tournament.bracket received:`, data);
-			console.log(`[${gameType}] Bracket details:`, {
-				tournament_id: data.tournament_id,
-				rounds_count: data.rounds?.length,
-				rounds: data.rounds,
-			});
-			setTournamentBracket(data);
-		},
-		[gameType]
-	);
+	const handleTournamentBracket = useCallback((data: TournamentBracketData) => {
+		setTournamentBracket(data);
+	}, []);
 
 	const handleTournamentMatchStart = useCallback(
 		(data: TournamentMatchStartData) => {
-			console.log(`[${gameType}] tournament.match.start received:`, data);
 			setGameResult({ message: "", show: false });
 
 			// 現在のユーザーが試合に参加しているかチェック
@@ -361,48 +273,30 @@ export const GamePage: React.FC<GamePageProps> = ({
 				(data.player1_id === currentUser.user_id.toString() ||
 					data.player2_id === currentUser.user_id.toString())
 			) {
-				console.log(
-					`[${gameType}] Current user is in this match, staying in lobby for READY button`
-				);
 				// トーナメントでは常にロビーにとどまり、TournamentLobbyのREADYボタンを使用
 				setRenderState("lobby");
 			} else {
-				console.log(`[${gameType}] Current user not in this match, staying in lobby`);
 				setRenderState("lobby");
 			}
 
 			// gameDataが既に存在し、両プレイヤーの情報が揃っている場合は直接ゲーム開始
 			if (gameData && gameData.players && gameData.players.length === 2) {
-				console.log(
-					`[${gameType}] Game data already available, checking if we should start playing`
-				);
 				// プレイヤーの準備状況に関係なく、ゲームデータが送信されていればゲーム進行中
 				if (
 					currentUser &&
 					(data.player1_id === currentUser.user_id.toString() ||
 						data.player2_id === currentUser.user_id.toString())
 				) {
-					console.log(
-						`[${gameType}] Current user is playing and game data available, switching to playing state`
-					);
 					setRenderState("playing");
 				}
 			}
 		},
-		[gameType, gameData, auth?.user]
+		[gameData, auth?.user]
 	);
 
 	// Tournament termination handler
 	const handleTournamentTermination = useCallback(
 		(data: TournamentTerminationData) => {
-			console.log(`[${gameType}] tournament.terminated received:`, data);
-			console.log(`[${gameType}] Tournament termination details:`, {
-				tournamentId: data.tournamentId,
-				reason: data.reason,
-				disconnectedUserId: data.disconnectedUserId,
-				message: data.message,
-			});
-
 			// Clear any current game state and return to lobby
 			setGameData(null);
 			setRenderState("lobby");
@@ -419,13 +313,11 @@ export const GamePage: React.FC<GamePageProps> = ({
 				navigate("/home");
 			}, 3000);
 		},
-		[gameType, navigate]
+		[navigate]
 	);
 
 	// Tournament end handler for forced termination
 	const handleTournamentEnd = useCallback(() => {
-		console.log(`[${gameType}] tournament.end received - forced termination`);
-
 		// Clear any current game state
 		setGameData(null);
 		setRenderState("lobby");
@@ -439,13 +331,12 @@ export const GamePage: React.FC<GamePageProps> = ({
 
 		// Disconnect WebSocket and navigate to HOME
 		setTimeout(() => {
-			console.log(`[${gameType}] Navigating to home due to tournament.end`);
 			if (isConnected) {
 				disconnect();
 			}
 			navigate("/home");
 		}, 2000);
-	}, [gameType, navigate, disconnect, isConnected]);
+	}, [navigate, disconnect, isConnected]);
 
 	// ゲームメッセージのリスナーを登録
 	useWebSocketMessage<GameStartData>("game.start", handleGameStart);
@@ -542,16 +433,6 @@ export const GamePage: React.FC<GamePageProps> = ({
 			{/* Debug: Log tournament bracket display conditions */}
 			{gameType === "tournament" &&
 				(() => {
-					console.log(`[GamePage] Tournament bracket display check:`, {
-						gameType,
-						renderingState,
-						tournamentStatus: tournamentStatus?.status,
-						hasBracket: !!tournamentBracket,
-						shouldShow:
-							renderingState === "lobby" &&
-							tournamentStatus?.status === "in_progress" &&
-							!!tournamentBracket,
-					});
 					return null;
 				})()}
 			{gameRendering()}
@@ -580,15 +461,8 @@ export const GamePage: React.FC<GamePageProps> = ({
 									{
 										label: "Back to Home",
 										onClick: () => {
-											console.log(
-												`[${gameType}] Home button clicked (with navigation state)`
-											);
-
 											// Prevent duplicate disconnections
 											if (isDisconnecting.current) {
-												console.log(
-													`[${gameType}] Already disconnecting, ignoring duplicate click`
-												);
 												return;
 											}
 											isDisconnecting.current = true;

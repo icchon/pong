@@ -3,6 +3,7 @@ import { ClientMessage } from "@pong/shared/types/events";
 import { TournamentGameManager } from "../../services/game/TournamentGameManager";
 import { PlayerInput } from "../../services/game/GameService";
 import { TournamentGameHandler } from "./TournamentGameHandler";
+import logger from "../../../infrastructure/logging/logging";
 
 interface AuthenticatedWebSocket extends WebSocket {
 	userId?: number;
@@ -32,7 +33,7 @@ export class TournamentHandler implements MessageHandler {
 		const { userId, roomId } = socket;
 
 		if (!userId || roomId === undefined) {
-			console.error("[TournamentHandler] Connection details not found for socket.");
+			logger.error("Connection details not found for socket.");
 			sendMessage(
 				socket,
 				JSON.stringify({
@@ -45,9 +46,7 @@ export class TournamentHandler implements MessageHandler {
 
 		switch (message.type) {
 			case "tournament.start": {
-				console.log(
-					`[TournamentHandler] Processing tournament.start for user ${userId} in room ${roomId}`
-				);
+				logger.info(`Processing tournament.start for user ${userId} in room ${roomId}`);
 				await this.tournamentGameManager.handleTournamentStart(roomId, userId);
 				break;
 			}
@@ -61,9 +60,7 @@ export class TournamentHandler implements MessageHandler {
 			}
 
 			default:
-				console.warn(
-					`[TournamentHandler] Unknown tournament message type: ${message.type}`
-				);
+				logger.warn(`Unknown tournament message type: ${message.type}`);
 				sendMessage(
 					socket,
 					JSON.stringify({

@@ -115,8 +115,8 @@ export class TournamentController {
 	// 参加者数チェックしてトーナメント自動開始
 	private async checkAndStartTournament(room: Room): Promise<void> {
 		// トーナメントは手動開始のみ（自動開始は削除）
-		console.log(
-			`[TournamentController] User joined tournament room ${room.room_matching_id}. Participants: ${room.participants.length}/${room.max_participants}`
+		logger.debug(
+			`User joined tournament room ${room.room_matching_id}. Participants: ${room.participants.length}/${room.max_participants}`
 		);
 	}
 

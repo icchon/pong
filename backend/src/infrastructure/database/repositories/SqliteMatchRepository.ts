@@ -70,10 +70,7 @@ export class SqliteMatchRepository implements IMatchRepository {
 		try {
 			return createMatchTransaction(roomId, participantIds);
 		} catch (error) {
-			console.error(
-				`[SqliteMatchRepository] Error creating match for room ${roomId}:`,
-				error
-			);
+			logger.error(`[SqliteMatchRepository] Error creating match for room ${roomId}:`, error);
 			throw new Error(
 				`Failed to create match: ${error instanceof Error ? error.message : String(error)}`
 			);

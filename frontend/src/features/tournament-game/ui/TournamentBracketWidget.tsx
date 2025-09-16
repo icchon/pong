@@ -16,11 +16,6 @@ const TournamentBracketTree: React.FC<{ bracketData: TournamentBracketData }> = 
 
 	const rounds = [...bracketData.rounds].sort((a, b) => a.round_number - b.round_number);
 
-	console.log(
-		"[TournamentBracket] All rounds:",
-		rounds.map((r) => ({ round_number: r.round_number, matches_count: r.matches.length }))
-	);
-
 	// Get semifinals (first round with multiple matches) and finals (round with 1 match)
 	const semifinalRound = rounds.find((r) => r.matches.length > 1);
 	const finalRound = rounds.find((r) => r.matches.length === 1);
@@ -32,13 +27,8 @@ const TournamentBracketTree: React.FC<{ bracketData: TournamentBracketData }> = 
 	// Always show final match, but display ? VS ? if participants aren't determined yet
 	let finalMatch = null;
 
-	console.log("[TournamentBracket] Rounds data:", rounds);
-	console.log("[TournamentBracket] First round matches:", semifinals);
-	console.log("[TournamentBracket] Final round matches:", finals);
-
 	if (finals.length > 0 && finals[0]) {
 		const final = finals[0];
-		console.log("[TournamentBracket] Final match data:", final);
 		// If participants are determined (real names, not TBD), show them
 		if (
 			final.player1 &&

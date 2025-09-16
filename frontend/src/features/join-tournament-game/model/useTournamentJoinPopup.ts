@@ -51,7 +51,6 @@ export const useTournamentJoinPopup = ({
 			setError(null);
 			try {
 				const gameSession = await apiFunction();
-				console.log("API call successful, navigating to tournament:", gameSession);
 				navigate(`/tournament?roomId=${gameSession.matchingId}`);
 				onClose();
 			} catch (e) {

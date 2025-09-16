@@ -1,6 +1,7 @@
 import { AbstractGameHandler } from "./AbstractGameHandler";
 import { TournamentGameManager } from "../../services/game/TournamentGameManager";
 import { PlayerInput } from "../../services/game/GameService";
+import logger from "../../../infrastructure/logging/logging";
 
 export class TournamentGameHandler extends AbstractGameHandler {
 	constructor(private tournamentGameManager: TournamentGameManager) {
@@ -8,18 +9,10 @@ export class TournamentGameHandler extends AbstractGameHandler {
 	}
 
 	protected async setPlayerReady(roomId: number, userId: number): Promise<void> {
-		console.log(
-			`[TournamentGameHandler] setPlayerReady called - roomId: ${roomId}, userId: ${userId}`
-		);
-		console.log(`[TournamentGameHandler] Player ${userId} is ready for game`);
 		try {
-			console.log(
-				`[TournamentGameHandler] About to call tournamentGameManager.setPlayerReady(${roomId}, ${userId})`
-			);
 			await this.tournamentGameManager.setPlayerReady(roomId, userId);
-			console.log(`[TournamentGameHandler] Player ${userId} marked as ready`);
 		} catch (error) {
-			console.error(
+			logger.error(
 				`[TournamentGameHandler] Error in setPlayerReady for user ${userId}:`,
 				error
 			);

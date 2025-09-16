@@ -11,6 +11,7 @@ import type {
 	TournamentBracketData,
 	TournamentMatchInfo,
 } from "@pong/shared/types/tournament";
+import type { GameSettingsData } from "../../../../shared/types/room";
 
 interface GameLobbyProps {
 	setRenderState: (state: "lobby" | "playing" | "ready") => void;
@@ -26,7 +27,7 @@ interface GameLobbyProps {
 		currentUser?: { id: string; name: string; ready: boolean };
 		ownerId?: string;
 		isRandom?: boolean;
-		gameSettings?: any;
+		gameSettings?: GameSettingsData;
 	}; // DuelLobby用のuseDuelLobbyフック（オプション）
 	roomStatus?: RoomStatusData | null;
 	tournamentStatus?: TournamentStatusData | null;
@@ -58,29 +59,15 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 	// eslint-disable-next-line react-hooks/rules-of-hooks
 	const lobbyData = useLobbyHook ? useLobbyHook(roomStatus) : null;
 
-	// DEBUG: lobbyDataの変更を監視
-	React.useEffect(() => {
-		if (gameType === "duel") {
-			console.log("[GameLobby] lobbyData updated:", lobbyData);
-		}
-	}, [lobbyData, gameType]);
-
 	// WebSocketの準備ができたら接続（URLとプロトコルが揃ったとき）
 	React.useEffect(() => {
 		const anyNavigating = isNavigating || parentIsNavigating;
 		if (roomId && !isConnected && !anyNavigating) {
-			console.log(`[${gameType}Lobby] Attempting to connect to room (with navigation check)`);
 			setTimeout(() => connect(), 0);
-		} else if (anyNavigating) {
-			console.log(
-				`[${gameType}Lobby] Skipping connection due to navigation in progress (local: ${isNavigating}, parent: ${parentIsNavigating})`
-			);
 		}
 	}, [roomId, isConnected, connect, gameType, isNavigating, parentIsNavigating]);
 
 	const handleReadyClick = () => {
-		console.log(`${gameType} Ready button clicked`);
-		console.log("DEBUG: userId =", user?.user_id, ", roomId =", roomId);
 		if (user?.user_id && roomId) {
 			// トーナメントでは game.ready のみ使用（tournament.readyは削除）
 			// duelでは duel.ready または game.ready を使用
@@ -89,20 +76,17 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 			if (gameType === "tournament") {
 				// トーナメントでは常に game.ready を使用
 				messageType = "game.ready";
-				console.log(`[Tournament] Using ${messageType}`);
 			} else {
 				// Duel の場合: 参加者が揃っていない場合はduel.ready、揃っている場合はgame.ready
 				const hasAllPlayers = roomStatus && roomStatus.players.length >= 2;
 				const isWaitingInLobby = !hasAllPlayers;
 				messageType = isWaitingInLobby ? "duel.ready" : "game.ready";
-				console.log(`[Duel] Using ${messageType} (hasAllPlayers: ${hasAllPlayers})`);
 			}
 
 			const sent = send({
 				type: messageType,
 				data: {},
 			});
-			console.log(`DEBUG: ${gameType} Message sent status:`, sent);
 		} else {
 			console.warn(`Cannot send ${gameType} ready message: userId or roomId is missing.`);
 			console.warn("DEBUG: Missing values - userId:", user?.user_id, "roomId:", roomId);
@@ -110,8 +94,6 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 	};
 
 	const handleLeaveRoom = () => {
-		console.log(`[${gameType}Lobby] Leave room button clicked (with navigation state)`);
-
 		// Set navigating state to prevent reconnection
 		setIsNavigating(true);
 
@@ -129,7 +111,6 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 	};
 
 	const handleSettingsChange = (message: ClientMessage) => {
-		console.log(`[${gameType}Lobby] Game settings change requested:`, message);
 		send(message);
 	};
 

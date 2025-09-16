@@ -1,6 +1,7 @@
 import { WebSocket } from "ws";
 import { ClientMessage } from "@pong/shared/types/events";
 import { PlayerInput } from "../../services/game/GameService";
+import logger from "../../../infrastructure/logging/logging";
 
 interface AuthenticatedWebSocket extends WebSocket {
 	userId?: number;
@@ -17,7 +18,7 @@ export abstract class AbstractGameHandler {
 		const { userId, roomId } = socket;
 
 		if (!userId || roomId === undefined) {
-			console.error("[AbstractGameHandler] Connection details not found for socket.");
+			logger.error("[AbstractGameHandler] Connection details not found for socket.");
 			sendMessage(
 				socket,
 				JSON.stringify({
@@ -42,7 +43,7 @@ export abstract class AbstractGameHandler {
 				break;
 			}
 			default:
-				console.warn(`[AbstractGameHandler] Unknown game message type: ${message.type}`);
+				logger.warn(`[AbstractGameHandler] Unknown game message type: ${message.type}`);
 				sendMessage(
 					socket,
 					JSON.stringify({
@@ -63,24 +64,15 @@ export abstract class AbstractGameHandler {
 		sendMessage: (socket: WebSocket, message: string) => void,
 		socket: WebSocket
 	): Promise<void> {
-		console.log(
-			`[${this.getHandlerName()}] *** GAME EVENT RECEIVED *** Player ${userId} sent input: ${data.key_event} ${data.keycode} in room ${roomId}`
-		);
-
 		try {
 			const playerInput: PlayerInput = {
 				playerId: userId,
 				keycode: data.keycode,
 				type: data.key_event as "keydown" | "keyup",
 			};
-			console.log(
-				`[${this.getHandlerName()}] *** CALLING handlePlayerInput *** with:`,
-				playerInput
-			);
 			await this.handlePlayerInput(roomId, playerInput);
-			console.log(`[${this.getHandlerName()}] *** PLAYER INPUT HANDLED SUCCESSFULLY ***`);
 		} catch (error) {
-			console.error(`[${this.getHandlerName()}] *** ERROR HANDLING PLAYER INPUT ***:`, error);
+			logger.error(`[${this.getHandlerName()}] *** ERROR HANDLING PLAYER INPUT ***:`, error);
 			sendMessage(
 				socket,
 				JSON.stringify({
@@ -103,13 +95,10 @@ export abstract class AbstractGameHandler {
 		sendMessage: (socket: WebSocket, message: string) => void,
 		socket: WebSocket
 	): Promise<void> {
-		console.log(`[${this.getHandlerName()}] Player ${userId} is ready for game`);
-
 		try {
 			await this.setPlayerReady(roomId, userId);
-			console.log(`[${this.getHandlerName()}] Player ${userId} marked as ready`);
 		} catch (error) {
-			console.error(`[${this.getHandlerName()}] Error setting player ready:`, error);
+			logger.error(`[${this.getHandlerName()}] Error setting player ready:`, error);
 			sendMessage(
 				socket,
 				JSON.stringify({
@@ -130,13 +119,10 @@ export abstract class AbstractGameHandler {
 		sendMessage: (socket: WebSocket, message: string) => void,
 		socket: WebSocket
 	): Promise<void> {
-		console.log(`[${this.getHandlerName()}] Player ${userId} is surrendering`);
-
 		try {
 			await this.handlePlayerSurrender(roomId, userId);
-			console.log(`[${this.getHandlerName()}] Player ${userId} surrender processed`);
 		} catch (error) {
-			console.error(`[${this.getHandlerName()}] Error handling surrender:`, error);
+			logger.error(`[${this.getHandlerName()}] Error handling surrender:`, error);
 			sendMessage(
 				socket,
 				JSON.stringify({

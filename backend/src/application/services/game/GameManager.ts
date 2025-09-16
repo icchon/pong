@@ -12,6 +12,7 @@ import { IMatchRepository } from "../../../domain/repositories/IMatchRepository"
 import { Room } from "../../../domain/entities/Room";
 import { RoomStatusData } from "@pong/shared/types/room";
 import { StatsService } from "../../../domain/services/StatsService";
+import logger from "../../../infrastructure/logging/logging";
 
 export class GameManager {
 	private activeGames: Map<number, GameService> = new Map();
@@ -31,36 +32,21 @@ export class GameManager {
 		customOnGameEnd?: (finishedMatch?: Match) => Promise<void>,
 		tournamentBroadcaster?: (message: string) => void
 	): Promise<void> {
-		console.log(
-			`[GameManager] startNewGame called for match ${match.match_id}, room_id ${match.room_id}`
-		);
-		console.log(`[GameManager] Current active games:`, Object.fromEntries(this.activeGames));
 		if (this.activeGames.has(match.room_id)) {
-			console.log(
+			logger.warn(
 				`[GameManager] Game already active for room ${match.room_id}, returning early`
 			);
 			return;
 		}
-
-		console.log(
-			`[GameManager] Starting game for match ${match.match_id} with participant_ids:`,
-			match.participant_ids
-		);
-
 		// 試合の参加者情報を取得
 		const players: (User | null)[] = await Promise.all(
 			match.participant_ids.map((id) => this.userRepository.findById(id))
 		);
 
-		console.log(
-			`[GameManager] Found ${players.length} players:`,
-			players.map((p) => (p ? `${p.user_id}:${p.name}` : "null"))
-		);
-
 		// nullが含まれていないかチェック（型ガード）
 		const validPlayers = players.filter((p): p is User => p !== null);
 		if (validPlayers.length !== match.participant_ids.length) {
-			console.error(
+			logger.error(
 				`[GameManager] Invalid player count: expected ${match.participant_ids.length}, got ${validPlayers.length}`
 			);
 			return;
@@ -82,7 +68,6 @@ export class GameManager {
 
 		// トーナメント用broadcaster設定
 		if (tournamentBroadcaster) {
-			console.log(`[GameManager] Setting tournament broadcaster for match ${match.match_id}`);
 			gameService.setTournamentBroadcaster(tournamentBroadcaster);
 		}
 
@@ -98,32 +83,22 @@ export class GameManager {
 	}
 
 	public handlePlayerInput(roomId: number, input: PlayerInput): void {
-		console.log(
-			`[GameManager] handlePlayerInput called - roomId: ${roomId}, player: ${input.playerId}`
-		);
 		const game = this.activeGames.get(roomId);
 		if (game) {
-			console.log(
-				`[GameManager] Found active game for room ${roomId}, forwarding input to GameService`
-			);
 			game.handlePlayerInput(input);
 		} else {
-			console.warn(`[GameManager] No active game found for room ${roomId}`);
-			console.log(`[GameManager] Active games:`, Array.from(this.activeGames.keys()));
+			logger.warn(`[GameManager] No active game found for room ${roomId}`);
+			logger.debug(`[GameManager] Active games:`, Array.from(this.activeGames.keys()));
 		}
 	}
 
 	public async handleSurrender(roomId: number, userId: number): Promise<void> {
-		console.log(`[GameManager] handleSurrender called - roomId: ${roomId}, userId: ${userId}`);
 		const game = this.activeGames.get(roomId);
 		if (game) {
-			console.log(
-				`[GameManager] Found active game for surrender in room ${roomId}, forwarding to GameService`
-			);
 			await game.handleSurrender(userId);
 		} else {
-			console.warn(`[GameManager] No active game found for surrender in room ${roomId}`);
-			console.log(
+			logger.warn(`[GameManager] No active game found for surrender in room ${roomId}`);
+			logger.debug(
 				`[GameManager] Active games for surrender:`,
 				Array.from(this.activeGames.keys())
 			);

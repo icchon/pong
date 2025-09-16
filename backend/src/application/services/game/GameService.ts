@@ -111,13 +111,9 @@ export class GameService {
 	}
 
 	public handlePlayerInput(input: PlayerInput): void {
-		console.log(
-			`[GameService] handlePlayerInput called: playerId=${input.playerId}, type=${input.type}, keycode=${input.keycode}`
-		);
-
 		const playerIndex = this.players.findIndex((p) => p.user_id === input.playerId);
 		if (playerIndex === -1) {
-			console.log(`[GameService] Player not found: ${input.playerId}`);
+			logger.warn(`[GameService] Player not found: ${input.playerId}`);
 			return;
 		}
 
@@ -130,8 +126,6 @@ export class GameService {
 			move = "none";
 		}
 
-		console.log(`[GameService] Player ${playerIndex + 1} move direction: ${move}`);
-
 		if (playerIndex === 0) {
 			this.player1MoveDirection = move;
 		} else {
@@ -140,32 +134,20 @@ export class GameService {
 	}
 
 	public async handleSurrender(surrenderingUserId: number): Promise<void> {
-		console.log(
-			`[GameService] handleSurrender called for user ${surrenderingUserId}, match status: ${this.match.status}`
-		);
-
 		if (this.match.status !== "in_progress") {
-			console.log(
+			logger.warn(
 				`[GameService] Surrender aborted - match not in progress: ${this.match.status}`
 			);
 			return;
 		}
 
 		const winner = this.players.find((p) => p.user_id !== surrenderingUserId);
-		console.log(
-			`[GameService] Winner found:`,
-			winner ? `${winner.user_id}:${winner.name}` : "null"
-		);
 
 		if (winner) {
-			console.log(`[GameService] Calling finishGame with winner ${winner.user_id}`);
 			await this.finishGame(winner, "surrender");
-			console.log(`[GameService] finishGame completed`);
 		}
 
-		console.log(`[GameService] Calling stopGame`);
 		this.stopGame();
-		console.log(`[GameService] handleSurrender completed`);
 	}
 
 	private getRandomDirection(): { x: number; y: number } {
@@ -326,7 +308,6 @@ export class GameService {
 	}
 
 	private notifyGameRender(): void {
-		// console.log("[GameService] Notifying game render.");
 		const gameState = this.getGameState();
 		if (gameState) {
 			const message: ServerMessage = {
@@ -366,7 +347,6 @@ export class GameService {
 	 * この試合に参加している全プレイヤーにメッセージを送信します。
 	 */
 	private broadcast(message: ServerMessage): void {
-		// console.log(`[GameService] Broadcasting message: ${message.type}`);
 		const messageString = JSON.stringify(message);
 
 		if (this.tournamentBroadcaster && message.type === "game.render") {
@@ -377,7 +357,7 @@ export class GameService {
 			for (const player of this.players) {
 				const sent = this.wsService.sendMessageToUser(player.user_id, messageString);
 				if (!sent) {
-					console.warn(
+					logger.warn(
 						`[GameService] No socket found for player ${player.user_id}. Cannot send message.`
 					);
 				}
@@ -389,7 +369,7 @@ export class GameService {
 			for (const player of this.players) {
 				const sent = this.wsService.sendMessageToUser(player.user_id, messageString);
 				if (!sent) {
-					console.warn(
+					logger.warn(
 						`[GameService] No socket found for player ${player.user_id}. Cannot send message.`
 					);
 				}
@@ -428,18 +408,10 @@ export class GameService {
 		winner: User,
 		reason: "score" | "surrender" | "disconnect"
 	): Promise<void> {
-		console.log(
-			`[GameService] finishGame called - winner: ${winner.user_id}:${winner.name}, reason: ${reason}`
-		);
-
 		// スコアをMatchに反映
 		this.match.updateScore(this.player1Score, this.player2Score);
-		console.log(
-			`[GameService] Updating match score before finish: ${this.match.player1_score}-${this.match.player2_score}`
-		);
 
 		// マッチを終了状態にする
-		console.log(`[GameService] Finishing match ${this.match.match_id}`);
 		this.match.finish(winner);
 
 		// Matchをデータベースに保存
@@ -452,7 +424,7 @@ export class GameService {
 					await this.matchRepository.update(this.match);
 				}
 			} catch (error) {
-				console.error("[GameService] Failed to update match:", error);
+				logger.error("[GameService] Failed to update match:", error);
 			}
 		}
 
@@ -463,9 +435,7 @@ export class GameService {
 		this.notifyEndGame(reason);
 
 		// ゲーム終了コールバック
-		console.log(`[GameService] Calling onGameEnd callback with match ${this.match.match_id}`);
 		this.onGameEnd(this.match);
-		console.log(`[GameService] onGameEnd callback completed`);
 	}
 
 	private async recordGameResult(): Promise<void> {
@@ -489,16 +459,9 @@ export class GameService {
 			const gameType = this.tournamentBroadcaster ? "tournament" : "duel";
 			const room = { game_type: gameType };
 
-			console.log(
-				`[GameService] Updating stats for ${gameType} match ${this.match.match_id}`
-			);
 			await this.statsService.updateUsersStats(this.match, room as any);
-
-			console.log(
-				`[GameService] Stats updated successfully for ${gameType} match ${this.match.match_id}`
-			);
 		} catch (error) {
-			console.error("[GameService] Failed to record game result:", error);
+			logger.error("[GameService] Failed to record game result:", error);
 		}
 	}
 }

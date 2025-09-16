@@ -1,6 +1,7 @@
 import { GameManager } from "../../services/game/GameManager";
 import { RoomService } from "../../services/game/RoomService";
 import { TournamentGameManager } from "../../services/game/TournamentGameManager";
+import logger from "../../../infrastructure/logging/logging";
 
 interface AuthenticatedWebSocket {
 	userId?: number;
@@ -22,9 +23,7 @@ export class DisconnectionHandler {
 			return;
 		}
 
-		console.log(
-			`[DisconnectionHandler] WebSocket disconnected for user ${userId}, gameContext: ${gameContext}`
-		);
+		logger.info(`WebSocket disconnected for user ${userId}, gameContext: ${gameContext}`);
 
 		// トーナメントの場合、強制終了を試行
 		if (gameContext === "tournament" && this.tournamentGameManager) {
@@ -35,8 +34,8 @@ export class DisconnectionHandler {
 					"tournament"
 				);
 				if (room) {
-					console.log(
-						`[DisconnectionHandler] Found tournament room ${room.room_id} for disconnected user ${userId}`
+					logger.debug(
+						`Found tournament room ${room.room_id} for disconnected user ${userId}`
 					);
 
 					// トーナメントの強制終了を試行
@@ -47,30 +46,23 @@ export class DisconnectionHandler {
 						);
 
 					if (terminated) {
-						console.log(
-							`[DisconnectionHandler] Tournament in room ${room.room_id} terminated due to user ${userId} disconnection`
+						logger.warn(
+							`Tournament in room ${room.room_id} terminated due to user ${userId} disconnection`
 						);
 					} else {
-						console.log(
-							`[DisconnectionHandler] Tournament in room ${room.room_id} not terminated (not in progress or other reason)`
+						logger.debug(
+							`Tournament in room ${room.room_id} not terminated (not in progress or other reason)`
 						);
 					}
 				} else {
-					console.log(
-						`[DisconnectionHandler] No tournament room found for roomMatchingId ${roomMatchingId}`
-					);
+					logger.debug(`No tournament room found for roomMatchingId ${roomMatchingId}`);
 				}
 			} catch (error) {
-				console.error(
-					`[DisconnectionHandler] Error handling tournament disconnection for user ${userId}:`,
-					error
-				);
+				logger.error(`Error handling tournament disconnection for user ${userId}:`, error);
 			}
 		}
 
 		// その他の切断処理は現在不要（stateless approach）
-		console.log(
-			`[DisconnectionHandler] WebSocket disconnection handling completed for user ${userId}`
-		);
+		logger.debug(`WebSocket disconnection handling completed for user ${userId}`);
 	}
 }

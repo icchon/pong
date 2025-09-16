@@ -40,7 +40,6 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 	// 初回マウント時のみ接続（退出していない場合のみ）
 	React.useEffect(() => {
 		if (roomId && !isConnected && !hasLeftRoom) {
-			console.log("[TournamentLobby] Connecting to room");
 			// ハンドラー登録が完了するのを待つため少し遅延
 			setTimeout(() => connect(), 0);
 		}
@@ -49,7 +48,6 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 	// 接続完了後にルーム状態を要求（サーバーが自動的にトーナメント状態も送信）
 	React.useEffect(() => {
 		if (isConnected && roomId && user?.user_id) {
-			console.log("[TournamentLobby] Connected, requesting room status");
 			// ルーム状態を要求（サーバーが自動的にトーナメント情報も提供）
 			setTimeout(() => {
 				send({
@@ -63,9 +61,6 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 	// 対戦していないプレイヤーの場合は観戦画面
 	// 現在の対戦を観戦できるように setRenderState("playing") を呼び出す
 	React.useEffect(() => {
-		console.log("[TournamentLobby] Spectating effect - tournamentStatus:", tournamentStatus);
-		console.log("[TournamentLobby] Spectating effect - user:", user?.user_id);
-
 		if (
 			tournamentStatus &&
 			tournamentStatus.status === "in_progress" &&
@@ -78,19 +73,8 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 				tournamentStatus.current_match.player2?.id === user.user_id.toString();
 			const isPlaying = isPlayer1 || isPlayer2;
 
-			console.log("[TournamentLobby] Current match:", tournamentStatus.current_match);
-			console.log(
-				"[TournamentLobby] User is playing:",
-				isPlaying,
-				"| Player1:",
-				isPlayer1,
-				"| Player2:",
-				isPlayer2
-			);
-
 			if (!isPlaying) {
 				// 観戦者として "playing" 状態に移行してゲーム画面を表示
-				console.log("[TournamentLobby] Switching to spectating mode");
 				setRenderState("playing");
 			}
 		} else if (
@@ -99,13 +83,11 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 			!tournamentStatus.current_match
 		) {
 			// 現在の試合がない場合はロビーに戻る
-			console.log("[TournamentLobby] No current match, staying in lobby");
 			setRenderState("lobby");
 		}
 	}, [tournamentStatus, user, setRenderState]);
 
 	const handleStartTournament = () => {
-		console.log("[TournamentLobby] Start tournament button clicked");
 		if (user?.user_id && roomId) {
 			send({
 				type: "tournament.start",
@@ -117,7 +99,6 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 	};
 
 	const handleReadyClick = () => {
-		console.log("[TournamentLobby] Ready button clicked");
 		if (user?.user_id && roomId && !isReady) {
 			setIsReady(true);
 			// トーナメント内の各マッチでは game.ready を使用
@@ -135,7 +116,6 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 	};
 
 	const handleLeaveRoom = () => {
-		console.log("[TournamentLobby] Leave room button clicked");
 		setHasLeftRoom(true); // 退出状態を設定して再接続を防ぐ
 		// Send explicit leave message if connected
 		if (isConnected) {
@@ -219,10 +199,6 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 
 	// トーナメント終了時の結果表示
 	if (tournamentStatus && tournamentStatus.status === "finished") {
-		console.log(
-			"[TournamentLobby] Showing tournament results - winner:",
-			tournamentStatus.winner
-		);
 		return (
 			<div className="flex flex-col items-center justify-center w-full h-screen bg-[var(--background)] px-4">
 				<Title text="TOURNAMENT RESULTS" />

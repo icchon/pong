@@ -3,6 +3,7 @@ import { TournamentMatch } from "../../../domain/entities/TournamentMatch";
 import { Status } from "../../../domain/entities/Room";
 import { ITournamentRepository } from "../../../domain/repositories/ITournamentRepository";
 import { Database } from "better-sqlite3";
+import logger from "../../logging/logging";
 
 type TournamentRow = {
 	tournament_id: number;
@@ -59,9 +60,9 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 	}
 
 	public async update(tournament: Tournament): Promise<void> {
-		console.log(`[SqliteTournamentRepository] Updating tournament ${tournament.tournament_id}`);
-		console.log(
-			`[SqliteTournamentRepository] Tournament values - winner_id: ${tournament.winner_id}, status: ${tournament.status}, finished_at: ${tournament.finished_at}`
+		logger.debug(`Updating tournament ${tournament.tournament_id}`);
+		logger.debug(
+			`Tournament values - winner_id: ${tournament.winner_id}, status: ${tournament.status}, finished_at: ${tournament.finished_at}`
 		);
 
 		const tournamentUpdateStmt = this.db.prepare(`
@@ -84,8 +85,8 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 			tournament.tournament_id
 		);
 
-		console.log(
-			`[SqliteTournamentRepository] Update result - changes: ${result.changes}, lastInsertRowid: ${result.lastInsertRowid}`
+		logger.debug(
+			`Tournament update result - changes: ${result.changes}, lastInsertRowid: ${result.lastInsertRowid}`
 		);
 
 		if (result.changes > 0) {

@@ -4,6 +4,7 @@ import { GameManager } from "../../services/game/GameManager";
 import { RoomService } from "../../services/game/RoomService";
 import { PlayerInput } from "../../services/game/GameService";
 import { DuelGameHandler } from "./DuelGameHandler";
+import logger from "../../../infrastructure/logging/logging";
 
 interface AuthenticatedWebSocket extends WebSocket {
 	userId?: number;
@@ -36,7 +37,7 @@ export class DuelHandler implements MessageHandler {
 		const { userId, roomId } = socket;
 
 		if (!userId || roomId === undefined) {
-			console.error("[DuelHandler] Connection details not found for socket.");
+			logger.error("[DuelHandler] Connection details not found for socket.");
 			sendMessage(
 				socket,
 				JSON.stringify({
@@ -49,17 +50,13 @@ export class DuelHandler implements MessageHandler {
 
 		switch (message.type) {
 			case "duel.ready": {
-				console.log(
-					`[DuelHandler] Player ${userId} with roomMatchingId ${roomId} is ready for duel.`
-				);
-
 				try {
 					const result = await this.roomService.setPlayerReadyByMatchingId(
 						roomId,
 						userId
 					);
 					if (result.isErr()) {
-						console.error("[DuelHandler] Error setting player ready:", result.error);
+						logger.error("[DuelHandler] Error setting player ready:", result.error);
 						sendMessage(
 							socket,
 							JSON.stringify({
@@ -67,13 +64,9 @@ export class DuelHandler implements MessageHandler {
 								data: { code: "DUEL_READY_ERROR", message: result.error.message },
 							})
 						);
-					} else {
-						console.log(
-							`[DuelHandler] Player ${userId} marked as ready for duel in room ${roomId}`
-						);
 					}
 				} catch (error) {
-					console.error("[DuelHandler] Error setting duel player ready:", error);
+					logger.error("[DuelHandler] Error setting duel player ready:", error);
 					sendMessage(
 						socket,
 						JSON.stringify({
@@ -100,7 +93,7 @@ export class DuelHandler implements MessageHandler {
 			}
 
 			default:
-				console.warn(`[DuelHandler] Unknown duel message type: ${message.type}`);
+				logger.warn(`[DuelHandler] Unknown duel message type: ${message.type}`);
 				sendMessage(
 					socket,
 					JSON.stringify({

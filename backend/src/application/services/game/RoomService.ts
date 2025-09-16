@@ -18,6 +18,7 @@ import { GameManager } from "./GameManager";
 import { Match } from "../../../domain/entities/Match";
 import { GameSetting } from "../../../domain/game/GameSetting";
 import type { TournamentGameManager } from "./TournamentGameManager";
+import logger from "../../../infrastructure/logging/logging";
 
 export class RoomService {
 	private joinRoom: JoinRoom;
@@ -52,15 +53,12 @@ export class RoomService {
 				// 再参加成功時に必ずルーム状態をブロードキャスト
 				const updatedRoom = await this.roomRepository.findByRoomId(roomId);
 				if (updatedRoom) {
-					console.log(
-						`[RoomService] Broadcasting room status after successful rejoin for user ${user.user_id}`
-					);
 					this.broadcastRoomStatusOnChange(updatedRoom);
 				}
 			}
 			return success;
 		} catch (error) {
-			console.error(
+			logger.error(
 				`[RoomService] Error during safe rejoin for user ${user.user_id} to room ${roomId}:`,
 				error
 			);
@@ -175,11 +173,6 @@ export class RoomService {
 				return err(new RoomInvalidStateError("Cannot change settings during game"));
 			}
 
-			// ゲーム設定を更新（存在しない場合は作成）
-			console.log(
-				`[RoomService] Updating game settings for room ${room.room_id}: ballSpeed=${settingsUpdate.ballSpeed}`
-			);
-
 			// まず既存の設定を確認
 			const existingSettings = await this.gameSettingsRepository.findByRoomId(room.room_id);
 			let updateResult: boolean;
@@ -191,9 +184,6 @@ export class RoomService {
 				});
 			} else {
 				// 設定が存在しない場合は新規作成
-				console.log(
-					`[RoomService] No existing settings found for room ${room.room_id}, creating new settings`
-				);
 				updateResult = await this.gameSettingsRepository.create(room.room_id, {
 					ball_speed: settingsUpdate.ballSpeed,
 				});
@@ -204,24 +194,18 @@ export class RoomService {
 				const updatedSettings = await this.gameSettingsRepository.findByRoomId(
 					room.room_id
 				);
-				console.log(
-					`[RoomService] Settings saved to DB: ${JSON.stringify(updatedSettings)}`
-				);
 
 				// 設定変更をルーム参加者に通知
 				await this.broadcastRoomStatus(room);
-				console.log(
-					`[RoomService] Game settings updated for room ${room.room_id} by user ${userId}`
-				);
 				return ok(true);
 			} else {
-				console.error(
+				logger.error(
 					`[RoomService] Failed to update game settings for room ${room.room_id}`
 				);
 				return err(new RoomInvalidStateError("Failed to update game settings"));
 			}
 		} catch (error) {
-			console.error(`[RoomService] Error updating game settings:`, error);
+			logger.error(`[RoomService] Error updating game settings:`, error);
 			return err(new RoomInvalidStateError("Internal error while updating game settings"));
 		}
 	}
@@ -267,11 +251,11 @@ export class RoomService {
 				ball_speed: 10,
 			});
 			if (settingsCreated) {
-				console.log(
+				logger.debug(
 					`[RoomService] Created default game settings for random room ${newRoom.room_id}`
 				);
 			} else {
-				console.log(
+				logger.debug(
 					`[RoomService] Game settings already exist for random room ${newRoom.room_id}`
 				);
 			}
@@ -311,11 +295,11 @@ export class RoomService {
 				ball_speed: 10,
 			});
 			if (settingsCreated) {
-				console.log(
+				logger.debug(
 					`[RoomService] Created default game settings for room ${newRoom.room_id}`
 				);
 			} else {
-				console.log(
+				logger.debug(
 					`[RoomService] Game settings already exist for room ${newRoom.room_id}`
 				);
 			}
@@ -374,20 +358,11 @@ export class RoomService {
 			if (updatedRoom) {
 				// Broadcast room.status to all clients
 				this.broadcastRoomStatusOnChange(updatedRoom);
-
-				// トーナメントルームが満員になってもオーナーの手動開始を待つ
-				if (updatedRoom.game_type === "tournament" && updatedRoom.isFull()) {
-					console.log(
-						`[RoomService] Tournament room ${updatedRoom.room_id} is full, waiting for owner to start tournament`
-					);
-				}
-
 				return ok(updatedRoom);
 			}
-
 			return ok(room);
 		} catch (error) {
-			console.error(`Critical error on updating room:`, error);
+			logger.error(`Critical error on updating room:`, error);
 			return err(new Error("Critical error on updating room"));
 		}
 	}
@@ -424,17 +399,14 @@ export class RoomService {
 				if (this.tournamentGameManager) {
 					try {
 						await this.tournamentGameManager.initializeTournamentFromRoom(updatedRoom);
-						console.log(
-							`[RoomService] Successfully initialized tournament for room ${updatedRoom.room_id}`
-						);
 					} catch (error) {
-						console.error(
+						logger.error(
 							`[RoomService] Error initializing tournament for room ${updatedRoom.room_id}:`,
 							error
 						);
 					}
 				} else {
-					console.warn(
+					logger.warn(
 						`[RoomService] TournamentGameManager not set, cannot initialize tournament for room ${updatedRoom.room_id}`
 					);
 				}
@@ -495,12 +467,9 @@ export class RoomService {
 					number,
 					number | null,
 				]);
-				console.log(
-					`[RoomService] Created new match ${match.match_id} for duel room ${roomId} with first player ${userId}`
-				);
 			}
 		} catch (error) {
-			console.error(`[RoomService] Error creating/getting match for room ${roomId}:`, error);
+			logger.error(`[RoomService] Error creating/getting match for room ${roomId}:`, error);
 			return err(new Error("Failed to create or get match for duel room"));
 		}
 
@@ -551,10 +520,6 @@ export class RoomService {
 		if (allReady && updatedRoom.participants.length === updatedRoom.max_participants) {
 			// All players are ready, trigger game start
 			try {
-				console.log(
-					`[RoomService] All players ready, starting game for match ${match.match_id}`
-				);
-
 				// 最新のマッチ情報をDBから取得（参加者情報を更新するため）
 				const updatedMatch = await this.matchRepository.findById(match.match_id);
 				if (!updatedMatch) {
@@ -566,14 +531,11 @@ export class RoomService {
 					updatedRoom.room_id
 				);
 				const ballSpeed = gameSettingsData?.ball_speed || 10; // デフォルト値として10を使用
-				console.log(
-					`[RoomService] Room ${updatedRoom.room_id}: DB ball_speed = ${gameSettingsData?.ball_speed}, final ballSpeed = ${ballSpeed}`
-				);
 				const gameSetting = new GameSetting(updatedRoom.room_id, ballSpeed);
 
 				await this.gameManager.startNewGame(updatedMatch, gameSetting);
 			} catch (error) {
-				console.error(`[RoomService] ❌ Failed to start game:`, error);
+				logger.error(`[RoomService] ❌ Failed to start game:`, error);
 			}
 		}
 
@@ -598,18 +560,12 @@ export class RoomService {
 
 			// トーナメントルームの場合、プレイヤー離脱によりトーナメントを強制終了
 			if (room.game_type === "tournament" && this.tournamentGameManager) {
-				console.log(
-					`[RoomService] Player ${userId} leaving tournament room ${roomId}, checking for tournament termination`
-				);
 				const terminationResult =
 					await this.tournamentGameManager.terminateTournamentDueToDisconnection(
 						roomId,
 						userId
 					);
 				if (terminationResult) {
-					console.log(
-						`[RoomService] Tournament terminated successfully due to player ${userId} disconnection`
-					);
 					return; // トーナメント終了時は、これ以上の処理は不要
 				}
 			}
@@ -633,9 +589,6 @@ export class RoomService {
 
 			// 残りのプレイヤーに更新を通知（即座に + 遅延ありの両方で確実に送信）
 			if (room.participants.length > 0) {
-				console.log(
-					`[RoomService] Broadcasting room status after player ${userId} removal from room ${roomId}`
-				);
 				await this.broadcastRoomStatus(room); // 即座に送信
 				await this.broadcastRoomStatusOnChange(room); // 追加で遅延送信（WebSocket接続が安定するまで）
 			}

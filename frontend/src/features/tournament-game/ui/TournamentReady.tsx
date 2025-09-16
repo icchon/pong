@@ -24,14 +24,12 @@ export const TournamentReady = ({
 			return;
 		}
 
-		console.log("=== TOURNAMENT READY BUTTON CLICKED ===");
 		const message: ClientMessage = {
 			type: "game.ready",
 			data: {},
 		};
 
 		const success = send(message);
-		console.log("[TournamentReady] Ready message sent:", success);
 
 		// Button press animation
 		setPulseAnimation(true);

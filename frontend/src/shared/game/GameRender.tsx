@@ -26,28 +26,18 @@ export const GameRender = ({
 	gameType = "duel",
 }: GameRenderProps) => {
 	// デバッグ: GameRenderの再レンダー情報
-	console.log("=== GAMERENDER COMPONENT RE-RENDER ===");
-	console.log("gameData:", gameData ? "present" : "null", gameData);
-	console.log("currentUserId:", currentUserId, "type:", typeof currentUserId);
-	console.log("gameType:", gameType);
-	console.log("isConnected:", isConnected);
-	console.log("send function:", typeof send === "function" ? "present" : "missing");
 
 	const [surrendering, setSurrendering] = useState(false);
 
 	const handleSurrender = useCallback(() => {
-		console.log(`=== ${gameType.toUpperCase()} SURRENDER BUTTON CLICKED ===`);
-
 		// 既にsurrender処理中の場合は無視
 		if (surrendering) {
-			console.log(`${gameType.toUpperCase()} SURRENDER BLOCKED: Already surrendering`);
 			return;
 		}
 
 		// トーナメントでは現在のユーザーが試合に参加しているかチェック
 		if (gameType === "tournament") {
 			if (!gameData || !currentUserId) {
-				console.log(`${gameType.toUpperCase()} SURRENDER BLOCKED: No game data or user ID`);
 				return;
 			}
 
@@ -57,9 +47,6 @@ export const GameRender = ({
 					player.id.toString() === currentUserId.toString()
 			);
 			if (!isCurrentUserPlaying) {
-				console.log(
-					`${gameType.toUpperCase()} SURRENDER BLOCKED: Current user is not playing in active match`
-				);
 				return;
 			}
 		}
@@ -71,16 +58,13 @@ export const GameRender = ({
 				type: "game.surrender",
 				data: {},
 			};
-			console.log(`Sending ${gameType} surrender message:`, message);
 			const success = send(message);
-			console.log(`${gameType.toUpperCase()} SURRENDER SEND RESULT:`, success);
 			if (!success) {
 				console.error(
 					`${gameType.toUpperCase()} SURRENDER MESSAGE FAILED TO SEND - WebSocket not ready`
 				);
 				setSurrendering(false); // 失敗時はフラグをリセット
 			} else {
-				console.log(`${gameType.toUpperCase()} SURRENDER MESSAGE SENT SUCCESSFULLY`);
 				// 成功時は5秒後にフラグをリセット（ゲーム終了の通知が来るまでの時間稼ぎ）
 				setTimeout(() => setSurrendering(false), 5000);
 			}
@@ -91,14 +75,9 @@ export const GameRender = ({
 	}, [send, gameType, gameData, currentUserId, surrendering]);
 
 	const handleLeftClick = useCallback(() => {
-		console.log(`=== ${gameType.toUpperCase()} LEFT BUTTON CLICKED ===`);
-
 		// トーナメントでは現在のユーザーが試合に参加しているかチェック
 		if (gameType === "tournament") {
 			if (!gameData || !currentUserId) {
-				console.log(
-					`${gameType.toUpperCase()} LEFT BUTTON BLOCKED: No game data or user ID`
-				);
 				return;
 			}
 
@@ -108,9 +87,6 @@ export const GameRender = ({
 					player.id.toString() === currentUserId.toString()
 			);
 			if (!isCurrentUserPlaying) {
-				console.log(
-					`${gameType.toUpperCase()} LEFT BUTTON BLOCKED: Current user is not playing in active match`
-				);
 				return;
 			}
 		}
@@ -137,14 +113,9 @@ export const GameRender = ({
 	}, [send, gameType, gameData, currentUserId]);
 
 	const handleRightClick = useCallback(() => {
-		console.log(`=== ${gameType.toUpperCase()} RIGHT BUTTON CLICKED ===`);
-
 		// トーナメントでは現在のユーザーが試合に参加しているかチェック
 		if (gameType === "tournament") {
 			if (!gameData || !currentUserId) {
-				console.log(
-					`${gameType.toUpperCase()} RIGHT BUTTON BLOCKED: No game data or user ID`
-				);
 				return;
 			}
 
@@ -154,9 +125,6 @@ export const GameRender = ({
 					player.id.toString() === currentUserId.toString()
 			);
 			if (!isCurrentUserPlaying) {
-				console.log(
-					`${gameType.toUpperCase()} RIGHT BUTTON BLOCKED: Current user is not playing in active match`
-				);
 				return;
 			}
 		}
@@ -185,40 +153,24 @@ export const GameRender = ({
 	useEffect(() => {
 		if (!send) return;
 
-		console.log(`REGISTERING ${gameType.toUpperCase()} KEY EVENT LISTENERS`);
-
 		const keyDownListener = (event: KeyboardEvent) => {
-			console.log(`GLOBAL ${gameType.toUpperCase()} KEY DOWN EVENT:`, event.key);
 			event.preventDefault();
 
 			// 基本的なチェック - currentUserIdは必須
 			if (!currentUserId) {
-				console.log(`${gameType.toUpperCase()} KEY BLOCKED: No current user ID`);
 				return;
 			}
 
 			// トーナメント専用の追加チェック（gameDataがある場合のみ）
 			if (gameType === "tournament" && gameData) {
-				console.log("=== GAMERENDER TOURNAMENT KEY DEBUG ===");
-				console.log("gameData:", gameData ? "present" : "null", gameData);
-				console.log("currentUserId:", currentUserId, "type:", typeof currentUserId);
-
 				const isCurrentUserPlaying = gameData.players.some(
 					(player) =>
 						player.id === currentUserId.toString() ||
 						player.id.toString() === currentUserId.toString()
 				);
 				if (!isCurrentUserPlaying) {
-					console.log(
-						`${gameType.toUpperCase()} KEY BLOCKED: Current user is not playing in active match`
-					);
 					return;
 				}
-				console.log(`${gameType.toUpperCase()} KEY ALLOWED: Current user is playing`);
-			} else if (gameType === "tournament") {
-				console.log(
-					`${gameType.toUpperCase()} KEY ALLOWED: No gameData yet, allowing key events`
-				);
 			}
 
 			let keycode: number | undefined;
@@ -233,7 +185,6 @@ export const GameRender = ({
 			}
 
 			if (keycode !== undefined) {
-				console.log(`SENDING ${gameType.toUpperCase()} KEY MESSAGE:`, keycode);
 				const message: ClientMessage = {
 					type: "game.event",
 					data: {
@@ -242,35 +193,25 @@ export const GameRender = ({
 					},
 				};
 				const success = send(message);
-				console.log(`${gameType.toUpperCase()} SEND SUCCESS:`, success);
 			}
 		};
 
 		const keyUpListener = (event: KeyboardEvent) => {
-			console.log(`GLOBAL ${gameType.toUpperCase()} KEY UP EVENT:`, event.key);
 			event.preventDefault();
 
 			// 基本的なチェック - currentUserIdは必須
 			if (!currentUserId) {
-				console.log(`${gameType.toUpperCase()} KEY UP BLOCKED: No current user ID`);
 				return;
 			}
 
 			// トーナメント専用の追加チェック（gameDataがある場合のみ）
 			if (gameType === "tournament" && gameData) {
-				console.log("=== GAMERENDER TOURNAMENT KEYUP DEBUG ===");
-				console.log("gameData:", gameData ? "present" : "null", gameData);
-				console.log("currentUserId:", currentUserId, "type:", typeof currentUserId);
-
 				const isCurrentUserPlaying = gameData.players.some(
 					(player) =>
 						player.id === currentUserId.toString() ||
 						player.id.toString() === currentUserId.toString()
 				);
 				if (!isCurrentUserPlaying) {
-					console.log(
-						`${gameType.toUpperCase()} KEY UP BLOCKED: Current user is not playing in active match`
-					);
 					return;
 				}
 			}
@@ -287,7 +228,6 @@ export const GameRender = ({
 			}
 
 			if (keycode !== undefined) {
-				console.log(`SENDING ${gameType.toUpperCase()} KEY UP MESSAGE:`, keycode);
 				const message: ClientMessage = {
 					type: "game.event",
 					data: {
@@ -296,7 +236,6 @@ export const GameRender = ({
 					},
 				};
 				const success = send(message);
-				console.log(`${gameType.toUpperCase()} KEY UP SEND SUCCESS:`, success);
 			}
 		};
 
@@ -304,7 +243,6 @@ export const GameRender = ({
 		window.addEventListener("keyup", keyUpListener);
 
 		return () => {
-			console.log(`REMOVING ${gameType.toUpperCase()} KEY EVENT LISTENERS`);
 			window.removeEventListener("keydown", keyDownListener);
 			window.removeEventListener("keyup", keyUpListener);
 		};
@@ -365,17 +303,11 @@ export const GameRender = ({
 		} else {
 			topPlayer = bottomPlayer; // フォールバック
 		}
-		console.log(
-			`${gameType.toUpperCase()} PLAYER ASSIGNMENT: Current player at bottom, opponent at top`
-		);
 	} else {
 		// フォールバック: Y座標で決定（自分が特定できない場合）
 		const sortedByY = [...allPlayers].sort((a, b) => a.y - b.y);
 		topPlayer = sortedByY[0];
 		bottomPlayer = sortedByY[1] || sortedByY[0];
-		console.log(
-			`${gameType.toUpperCase()} PLAYER ASSIGNMENT: Current player not found, using Y coordinate fallback`
-		);
 	}
 
 	// ボール位置を現在のユーザーの視点に変換
@@ -578,9 +510,6 @@ export const GameRender = ({
 									text={surrendering ? "Surrendering..." : "Surrender"}
 									disabled={surrendering}
 									onClick={() => {
-										console.log(
-											`${gameType.toUpperCase()} SURRENDER BUTTON WRAPPER CLICKED`
-										);
 										handleSurrender();
 									}}
 								/>
@@ -589,18 +518,12 @@ export const GameRender = ({
 								<Button
 									text="← Left"
 									onClick={() => {
-										console.log(
-											`${gameType.toUpperCase()} LEFT BUTTON WRAPPER CLICKED`
-										);
 										handleLeftClick();
 									}}
 								/>
 								<Button
 									text="Right →"
 									onClick={() => {
-										console.log(
-											`${gameType.toUpperCase()} RIGHT BUTTON WRAPPER CLICKED`
-										);
 										handleRightClick();
 									}}
 								/>

@@ -14,7 +14,6 @@ export class FindOrCreateUser {
 	async execute(dto: FindOrCreateUserDTO): Promise<User> {
 		const existUser: User | null = await this.userRepository.findByIdentifier(dto.identifier);
 		if (existUser) {
-			console.log("User already exists:", existUser);
 			return existUser;
 		}
 
