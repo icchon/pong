@@ -38,7 +38,6 @@ services:
       - ./backend/.env
     environment:
       - VAULT_ADDR=http://vault:8200
-      # VAULT_TOKENは使わない
       - APPROLE_ROLE_ID_PATH=/vault/secrets/role_id
       - APPROLE_SECRET_ID_PATH=/vault/secrets/secret_id
     depends_on:
@@ -287,9 +286,9 @@ services:
 volumes:
   frontend_build:
   api_logs:
-  vault_data:         # 追記
-  vault_logs:         # 追記
-  vault_init:         # 追記
+  vault_data:
+  vault_logs:
+  vault_init:
   elasticsearch_data:
     driver: local
   filebeat_data:
