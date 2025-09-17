@@ -9,9 +9,8 @@ export interface WebSocketMessage<T = any> {
 }
 
 // クライアントからサーバーへ送信されるメッセージ
-export type ClientMessage = 
+export type ClientMessage =
     | WebSocketMessage<{ roomId: string }> & { type: "room.join" }
-    | WebSocketMessage<{ roomId: string }> & { type: "room.status_request" }
     | WebSocketMessage<{}> & { type: "duel.ready" }
     | WebSocketMessage<{}> & { type: "tournament.start" }
     | WebSocketMessage<{}> & { type: "game.ready" }

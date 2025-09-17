@@ -163,6 +163,10 @@ export const GamePage: React.FC<GamePageProps> = ({
 			let resultMessage = "";
 			let title = gameType === "tournament" ? "Tournament Result" : "Game Result";
 
+			// 現在のユーザーが試合に参加していたかチェック
+			const isCurrentUserInMatch = user &&
+				data.players.some(p => p.id === user.user_id.toString());
+
 			if (data.reason === "surrender") {
 				title = "Game Ended by Surrender";
 				if (winner && loser) {
@@ -194,24 +198,23 @@ export const GamePage: React.FC<GamePageProps> = ({
 				}
 			}
 
-			setGameResult({
-				message: resultMessage,
-				show: true,
-				title: title,
-				isTournamentMatch: gameType === "tournament",
-			});
+			// トーナメントで観戦者の場合はポップアップを表示しない
+			const shouldShowPopup = gameType !== "tournament" || isCurrentUserInMatch;
 
-			// トーナメントの場合は tournament.status での判定を待つため、一旦ゲームデータだけクリア
-			if (gameType === "tournament") {
-				setGameData(null);
-				setRenderState("lobby"); // ロビーに戻してtournament.statusを待つ
-			} else {
-				// デュエルの場合は即座にロビーに戻る
-				setRenderState("lobby");
-				setGameData(null);
+			if (shouldShowPopup) {
+				setGameResult({
+					message: resultMessage,
+					show: true,
+					title: title,
+					isTournamentMatch: gameType === "tournament",
+				});
 			}
+
+			// 試合終了時は必ずゲームデータをクリアしてロビーに戻る
+			setGameData(null);
+			setRenderState("lobby");
 		},
-		[gameType]
+		[gameType, user]
 	);
 
 	// REMOVED: handleTournamentMatchEnd
