@@ -46,7 +46,9 @@ const Local = () => {
 			case "lobby":
 				return (
 					<div className="flex flex-col justify-center items-center border-1 rounded-md p-8 orbitron-500">
-						<h1 className="text-4xl font-bold mb-8 text-[var(--primary)]">GAME SETUP</h1>
+						<h1 className="text-4xl font-bold mb-8 text-[var(--primary)]">
+							GAME SETUP
+						</h1>
 						<div className="text-center mb-8">
 							<p className="text-lg mb-4">Controls:</p>
 							<p className="text-sm mb-2">Player 1: A/D keys (Left/Right)</p>

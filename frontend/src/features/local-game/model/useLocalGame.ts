@@ -84,20 +84,23 @@ export function useLocalGame() {
 		event.preventDefault();
 	}, []);
 
-	const gameLoop = useCallback((currentTime: number) => {
-		if (lastTimeRef.current === 0) {
+	const gameLoop = useCallback(
+		(currentTime: number) => {
+			if (lastTimeRef.current === 0) {
+				lastTimeRef.current = currentTime;
+			}
+
+			const deltaTime = Math.min((currentTime - lastTimeRef.current) / 16.67, 2);
 			lastTimeRef.current = currentTime;
-		}
 
-		const deltaTime = Math.min((currentTime - lastTimeRef.current) / 16.67, 2);
-		lastTimeRef.current = currentTime;
+			dispatch({ type: "UPDATE_GAME", deltaTime });
 
-		dispatch({ type: "UPDATE_GAME", deltaTime });
-
-		if (gameState.gameStatus === "playing") {
-			animationFrameRef.current = requestAnimationFrame(gameLoop);
-		}
-	}, [gameState.gameStatus]);
+			if (gameState.gameStatus === "playing") {
+				animationFrameRef.current = requestAnimationFrame(gameLoop);
+			}
+		},
+		[gameState.gameStatus]
+	);
 
 	const startGame = useCallback(() => {
 		dispatch({ type: "START_GAME" });

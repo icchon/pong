@@ -106,7 +106,6 @@ export const LocalGameRender = ({
 				}}
 			/>
 
-
 			{/* Center Line */}
 			<div
 				style={{
@@ -191,7 +190,6 @@ export const LocalGameRender = ({
 		</div>
 	);
 
-
 	return (
 		<div className="flex gap-6 items-start justify-center">
 			{/* Left Sidebar with Controls */}
@@ -200,12 +198,8 @@ export const LocalGameRender = ({
 				<div className="border-1 rounded-md p-4 orbitron-500">
 					<h3 className="text-sm font-bold mb-3 text-[var(--secondary)]">CONTROLS</h3>
 					<div className="flex flex-col gap-2">
-						{gameStatus === "playing" && (
-							<Button text="PAUSE" onClick={onPause} />
-						)}
-						{gameStatus === "paused" && (
-							<Button text="RESUME" onClick={onResume} />
-						)}
+						{gameStatus === "playing" && <Button text="PAUSE" onClick={onPause} />}
+						{gameStatus === "paused" && <Button text="RESUME" onClick={onResume} />}
 						<Button text="RESET" onClick={onReset} />
 						<Button text="BACK TO MENU" onClick={onBackToMenu} />
 					</div>
@@ -233,12 +227,20 @@ export const LocalGameRender = ({
 						<div className="text-[var(--secondary)]">{gameStatus.toUpperCase()}</div>
 						<div className="mt-3">
 							<div className="font-semibold text-[var(--secondary)] mb-1">SCORE</div>
-							<div>P1: <span className="text-[var(--secondary)]">{players[0].score}</span></div>
-							<div>P2: <span className="text-[var(--secondary)]">{players[1].score}</span></div>
+							<div>
+								P1:{" "}
+								<span className="text-[var(--secondary)]">{players[0].score}</span>
+							</div>
+							<div>
+								P2:{" "}
+								<span className="text-[var(--secondary)]">{players[1].score}</span>
+							</div>
 						</div>
 						{winner && (
 							<div className="mt-3 p-2 border border-[var(--secondary)] rounded">
-								<div className="text-[var(--secondary)] font-bold text-xs">WINNER:</div>
+								<div className="text-[var(--secondary)] font-bold text-xs">
+									WINNER:
+								</div>
 								<div className="text-sm">P{winner}</div>
 							</div>
 						)}
@@ -247,9 +249,7 @@ export const LocalGameRender = ({
 			</div>
 
 			{/* Game Field */}
-			<div>
-				{renderGameField()}
-			</div>
+			<div>{renderGameField()}</div>
 		</div>
 	);
 };

@@ -1,4 +1,10 @@
-import type { LocalGameState, LocalGameBall, LocalGamePlayer, GameSettings, KeyState } from "./types";
+import type {
+	LocalGameState,
+	LocalGameBall,
+	LocalGamePlayer,
+	GameSettings,
+	KeyState,
+} from "./types";
 
 export const DEFAULT_SETTINGS: GameSettings = {
 	ballSpeed: 10,
@@ -48,7 +54,11 @@ function createInitialBall(): LocalGameBall {
 	};
 }
 
-export function updateGame(state: LocalGameState, keyState: KeyState, deltaTime: number): LocalGameState {
+export function updateGame(
+	state: LocalGameState,
+	keyState: KeyState,
+	deltaTime: number
+): LocalGameState {
 	if (state.gameStatus !== "playing") {
 		return state;
 	}
@@ -72,11 +82,12 @@ export function updateGame(state: LocalGameState, keyState: KeyState, deltaTime:
 	return newState;
 }
 
-function updatePlayers(players: [LocalGamePlayer, LocalGamePlayer], keyState: KeyState, deltaTime: number): [LocalGamePlayer, LocalGamePlayer] {
-	const newPlayers: [LocalGamePlayer, LocalGamePlayer] = [
-		{ ...players[0] },
-		{ ...players[1] }
-	];
+function updatePlayers(
+	players: [LocalGamePlayer, LocalGamePlayer],
+	keyState: KeyState,
+	deltaTime: number
+): [LocalGamePlayer, LocalGamePlayer] {
+	const newPlayers: [LocalGamePlayer, LocalGamePlayer] = [{ ...players[0] }, { ...players[1] }];
 
 	const paddleSpeed = DEFAULT_SETTINGS.paddleSpeed * deltaTime;
 
@@ -84,22 +95,38 @@ function updatePlayers(players: [LocalGamePlayer, LocalGamePlayer], keyState: Ke
 	if (keyState.player1Left && newPlayers[0].x > 0) {
 		newPlayers[0].x = Math.max(0, newPlayers[0].x - paddleSpeed);
 	}
-	if (keyState.player1Right && newPlayers[0].x < DEFAULT_SETTINGS.gameWidth - DEFAULT_SETTINGS.paddleWidth) {
-		newPlayers[0].x = Math.min(DEFAULT_SETTINGS.gameWidth - DEFAULT_SETTINGS.paddleWidth, newPlayers[0].x + paddleSpeed);
+	if (
+		keyState.player1Right &&
+		newPlayers[0].x < DEFAULT_SETTINGS.gameWidth - DEFAULT_SETTINGS.paddleWidth
+	) {
+		newPlayers[0].x = Math.min(
+			DEFAULT_SETTINGS.gameWidth - DEFAULT_SETTINGS.paddleWidth,
+			newPlayers[0].x + paddleSpeed
+		);
 	}
 
 	// Player 2 controls
 	if (keyState.player2Left && newPlayers[1].x > 0) {
 		newPlayers[1].x = Math.max(0, newPlayers[1].x - paddleSpeed);
 	}
-	if (keyState.player2Right && newPlayers[1].x < DEFAULT_SETTINGS.gameWidth - DEFAULT_SETTINGS.paddleWidth) {
-		newPlayers[1].x = Math.min(DEFAULT_SETTINGS.gameWidth - DEFAULT_SETTINGS.paddleWidth, newPlayers[1].x + paddleSpeed);
+	if (
+		keyState.player2Right &&
+		newPlayers[1].x < DEFAULT_SETTINGS.gameWidth - DEFAULT_SETTINGS.paddleWidth
+	) {
+		newPlayers[1].x = Math.min(
+			DEFAULT_SETTINGS.gameWidth - DEFAULT_SETTINGS.paddleWidth,
+			newPlayers[1].x + paddleSpeed
+		);
 	}
 
 	return newPlayers;
 }
 
-function updateBall(ball: LocalGameBall, players: [LocalGamePlayer, LocalGamePlayer], deltaTime: number): LocalGameBall {
+function updateBall(
+	ball: LocalGameBall,
+	players: [LocalGamePlayer, LocalGamePlayer],
+	deltaTime: number
+): LocalGameBall {
 	let newBall = { ...ball };
 
 	newBall.x += newBall.dx * newBall.speed * deltaTime;
@@ -107,7 +134,10 @@ function updateBall(ball: LocalGameBall, players: [LocalGamePlayer, LocalGamePla
 
 	if (newBall.x <= 0 || newBall.x >= DEFAULT_SETTINGS.gameWidth - DEFAULT_SETTINGS.ballSize) {
 		newBall.dx = -newBall.dx;
-		newBall.x = Math.max(0, Math.min(DEFAULT_SETTINGS.gameWidth - DEFAULT_SETTINGS.ballSize, newBall.x));
+		newBall.x = Math.max(
+			0,
+			Math.min(DEFAULT_SETTINGS.gameWidth - DEFAULT_SETTINGS.ballSize, newBall.x)
+		);
 	}
 
 	newBall = checkPaddleCollision(newBall, players);
@@ -115,7 +145,10 @@ function updateBall(ball: LocalGameBall, players: [LocalGamePlayer, LocalGamePla
 	return newBall;
 }
 
-function checkPaddleCollision(ball: LocalGameBall, players: [LocalGamePlayer, LocalGamePlayer]): LocalGameBall {
+function checkPaddleCollision(
+	ball: LocalGameBall,
+	players: [LocalGamePlayer, LocalGamePlayer]
+): LocalGameBall {
 	let newBall = { ...ball };
 
 	for (const player of players) {
