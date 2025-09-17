@@ -77,7 +77,7 @@ async function main() {
 	const wsController = new WsController();
 
 	// VaultClientをインスタンス化
-	const vaultClient = new VaultClient(); 
+	const vaultClient = new VaultClient();
 	const googleAuthProvider = new GoogleAuthProvider(vaultClient); // GoogleAuthProviderに注入
 
 	// ユースケースとサービスのインスタンス化
