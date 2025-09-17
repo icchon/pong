@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { useWebSocketMessage } from "../../../shared/ws/model/useWebSocket";
+import { useMemo } from "react";
 import { useUser } from "../../../app/model/UserContext";
 import type { RoomStatusData, GameSettingsData } from "../../../../../shared/types/room";
 
@@ -17,34 +16,31 @@ type UseDuelLobbyReturn = {
 	gameSettings: GameSettingsData | undefined;
 };
 
-export const useDuelLobby = (): UseDuelLobbyReturn => {
+export const useDuelLobby = (roomStatus?: RoomStatusData | null): UseDuelLobbyReturn => {
 	const { user } = useUser();
-	const [players, setPlayers] = useState<Player[]>([]);
-	const [ownerId, setOwnerId] = useState<string | undefined>();
-	const [isRandom, setIsRandom] = useState<boolean>(false);
-	const [gameSettings, setGameSettings] = useState<GameSettingsData | undefined>();
 
-	// room.statusメッセージを直接受信
-	useWebSocketMessage<RoomStatusData>("room.status", (data: RoomStatusData | null) => {
-		// データが存在し、playersが配列の場合は更新
-		if (data && data.players && Array.isArray(data.players)) {
-			const playersArray: Player[] = data.players.map((p) => ({
+	// roomStatusプロパティからデータを計算
+	const { players, ownerId, isRandom, gameSettings } = useMemo(() => {
+		if (roomStatus && roomStatus.players && Array.isArray(roomStatus.players)) {
+			const playersArray: Player[] = roomStatus.players.map((p) => ({
 				id: p.id,
 				name: p.name,
 				ready: p.ready,
 			}));
-			setPlayers(playersArray);
-			setOwnerId(data.ownerId);
-			setIsRandom(data.isRandom || false);
-			setGameSettings(data.gameSettings);
-		} else {
-			// 無効なデータの場合は空配列にリセット
-			setPlayers([]);
-			setOwnerId(undefined);
-			setIsRandom(false);
-			setGameSettings(undefined);
+			return {
+				players: playersArray,
+				ownerId: roomStatus.ownerId,
+				isRandom: roomStatus.isRandom || false,
+				gameSettings: roomStatus.gameSettings,
+			};
 		}
-	});
+		return {
+			players: [],
+			ownerId: undefined,
+			isRandom: false,
+			gameSettings: undefined,
+		};
+	}, [roomStatus]);
 
 	// 対戦相手を取得（自分以外のプレイヤー）
 	const opponent = players.find((player: Player) => player.id !== user?.user_id?.toString());

@@ -7,7 +7,6 @@ export function createMatchRoutes(
 	matchController: MatchController,
 	tournamentController: TournamentController
 ) {
-	console.log("Creating match routes...");
 	const auth = { preHandler: [fastify.authenticate] };
 	// ランダムデュエルルームに参加するためのルート
 	fastify.post(

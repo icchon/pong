@@ -8,7 +8,6 @@ export function createUserRoutes(
 	userController: UserController,
 	authController: AuthController
 ) {
-	console.log("Creating user routes...");
 	fastify.post("/api/auth/google", userController.handleFindOrCreateUser.bind(userController));
 	fastify.post("/api/auth/refresh", authController.handleRefresh.bind(authController));
 	fastify.post("/api/auth/logout", authController.handleLogout.bind(authController));

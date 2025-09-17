@@ -5,15 +5,13 @@ export interface WebSocketState {
 	connectionStatus: "disconnected" | "connecting" | "connected" | "error";
 	error?: string;
 	lastCloseCode?: number; // 最後の切断理由コード
-	reconnectAttempts?: number; // 再接続試行回数
+	manuallyDisconnected?: boolean; // 手動で切断されたかどうか
 }
 
 export type MessageHandler = (payload: unknown) => void;
 
 export interface WebSocketHookOptions {
-	autoConnect?: boolean;
-	reconnect?: boolean;
-	reconnectInterval?: number;
+	protocols?: string | string[];
 }
 
 export const emptyWebSocketState: WebSocketState = {
@@ -23,5 +21,5 @@ export const emptyWebSocketState: WebSocketState = {
 	connectionStatus: "disconnected",
 	error: undefined,
 	lastCloseCode: undefined,
-	reconnectAttempts: 0,
+	manuallyDisconnected: false,
 };

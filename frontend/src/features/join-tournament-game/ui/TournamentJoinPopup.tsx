@@ -1,13 +1,17 @@
 import { CustomMatchPopup } from "../../../shared/ui/CustomMatchPopup";
 import { Popup } from "../../../shared/ui/Popup";
+import { TournamentSizeSelectionPopup, type TournamentSize } from "./TournamentSizeSelectionPopup";
 
 type TournamentJoinPopupProps = {
 	onJoinMatch: (matchId: string) => Promise<void>;
-	onCreateMatch: () => Promise<void>;
+	onCreateMatch: (size?: TournamentSize) => Promise<void>;
 	onClose: () => void;
 	isLoading: boolean;
 	error: string | null;
 	resetError: () => void;
+	showSizeSelection: boolean;
+	onSelectSize: (size: TournamentSize) => void;
+	onBackToMain: () => void;
 };
 
 export const TournamentJoinPopup = ({
@@ -17,6 +21,9 @@ export const TournamentJoinPopup = ({
 	isLoading,
 	error,
 	resetError,
+	showSizeSelection,
+	onSelectSize,
+	onBackToMain,
 }: TournamentJoinPopupProps) => {
 	// エラーがある場合は、エラーポップアップを優先的に表示する
 	if (error) {
@@ -30,11 +37,16 @@ export const TournamentJoinPopup = ({
 		);
 	}
 
+	// 人数選択画面を表示する場合
+	if (showSizeSelection) {
+		return <TournamentSizeSelectionPopup onSelectSize={onSelectSize} onClose={onBackToMain} />;
+	}
+
 	return (
 		<CustomMatchPopup
 			onClose={onClose}
 			onJoin={onJoinMatch}
-			onCreate={onCreateMatch}
+			onCreate={() => onCreateMatch()}
 			isLoading={isLoading}
 		/>
 	);
