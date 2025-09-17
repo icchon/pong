@@ -8,11 +8,7 @@ import { TournamentBracketWidget } from "../../features/tournament-game/ui/Tourn
 import type { GameRenderData, GameStartData, GameEndData } from "@pong/shared/types/game";
 import type { ClientMessage, TournamentTerminationData } from "@pong/shared/types/events";
 import type { RoomStatusData } from "@pong/shared/types/room";
-import type {
-	TournamentStatusData,
-	TournamentBracketData,
-	TournamentMatchStartData,
-} from "@pong/shared/types/tournament";
+import type { TournamentStatusData, TournamentBracketData } from "@pong/shared/types/tournament";
 
 interface GamePageProps {
 	gameType: "duel" | "tournament";
@@ -149,7 +145,7 @@ export const GamePage: React.FC<GamePageProps> = ({
 				setRenderState("playing");
 			}
 		},
-		[renderingState, user?.user_id]
+		[renderingState]
 	);
 
 	const handleGameEnd = useCallback(
@@ -162,6 +158,10 @@ export const GamePage: React.FC<GamePageProps> = ({
 
 			let resultMessage = "";
 			let title = gameType === "tournament" ? "Tournament Result" : "Game Result";
+
+			// 現在のユーザーが試合に参加していたかチェック
+			const isCurrentUserInMatch =
+				user && data.players.some((p) => p.id === user.user_id.toString());
 
 			if (data.reason === "surrender") {
 				title = "Game Ended by Surrender";
@@ -194,24 +194,23 @@ export const GamePage: React.FC<GamePageProps> = ({
 				}
 			}
 
-			setGameResult({
-				message: resultMessage,
-				show: true,
-				title: title,
-				isTournamentMatch: gameType === "tournament",
-			});
+			// トーナメントで観戦者の場合はポップアップを表示しない
+			const shouldShowPopup = gameType !== "tournament" || isCurrentUserInMatch;
 
-			// トーナメントの場合は tournament.status での判定を待つため、一旦ゲームデータだけクリア
-			if (gameType === "tournament") {
-				setGameData(null);
-				setRenderState("lobby"); // ロビーに戻してtournament.statusを待つ
-			} else {
-				// デュエルの場合は即座にロビーに戻る
-				setRenderState("lobby");
-				setGameData(null);
+			if (shouldShowPopup) {
+				setGameResult({
+					message: resultMessage,
+					show: true,
+					title: title,
+					isTournamentMatch: gameType === "tournament",
+				});
 			}
+
+			// 試合終了時は必ずゲームデータをクリアしてロビーに戻る
+			setGameData(null);
+			setRenderState("lobby");
 		},
-		[gameType]
+		[gameType, user]
 	);
 
 	// REMOVED: handleTournamentMatchEnd
@@ -253,38 +252,6 @@ export const GamePage: React.FC<GamePageProps> = ({
 	const handleTournamentBracket = useCallback((data: TournamentBracketData) => {
 		setTournamentBracket(data);
 	}, []);
-
-	const handleTournamentMatchStart = useCallback(
-		(data: TournamentMatchStartData) => {
-			setGameResult({ message: "", show: false });
-
-			// 現在のユーザーが試合に参加しているかチェック
-			const currentUser = auth?.user;
-			if (
-				currentUser &&
-				(data.player1_id === currentUser.user_id.toString() ||
-					data.player2_id === currentUser.user_id.toString())
-			) {
-				// トーナメントでは常にロビーにとどまり、TournamentLobbyのREADYボタンを使用
-				setRenderState("lobby");
-			} else {
-				setRenderState("lobby");
-			}
-
-			// gameDataが既に存在し、両プレイヤーの情報が揃っている場合は直接ゲーム開始
-			if (gameData && gameData.players && gameData.players.length === 2) {
-				// プレイヤーの準備状況に関係なく、ゲームデータが送信されていればゲーム進行中
-				if (
-					currentUser &&
-					(data.player1_id === currentUser.user_id.toString() ||
-						data.player2_id === currentUser.user_id.toString())
-				) {
-					setRenderState("playing");
-				}
-			}
-		},
-		[gameData, auth?.user]
-	);
 
 	// Tournament termination handler
 	const handleTournamentTermination = useCallback(
@@ -343,7 +310,6 @@ export const GamePage: React.FC<GamePageProps> = ({
 	const statusHandler = gameType === "tournament" ? handleTournamentStatus : noopHandler;
 	const resultsHandler = gameType === "tournament" ? handleTournamentResults : noopHandler;
 	const bracketHandler = gameType === "tournament" ? handleTournamentBracket : noopHandler;
-	const matchStartHandler = gameType === "tournament" ? handleTournamentMatchStart : noopHandler;
 	const terminationHandler =
 		gameType === "tournament" ? handleTournamentTermination : noopHandler;
 	const endHandler = gameType === "tournament" ? handleTournamentEnd : noopHandler;
@@ -353,8 +319,6 @@ export const GamePage: React.FC<GamePageProps> = ({
 	useWebSocketMessage<TournamentStatusData>("tournament.results", resultsHandler);
 
 	useWebSocketMessage<TournamentBracketData>("tournament.bracket", bracketHandler);
-
-	useWebSocketMessage<TournamentMatchStartData>("tournament.match.start", matchStartHandler);
 
 	useWebSocketMessage<TournamentTerminationData>("tournament.terminated", terminationHandler);
 

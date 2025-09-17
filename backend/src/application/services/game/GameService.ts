@@ -349,8 +349,11 @@ export class GameService {
 	private broadcast(message: ServerMessage): void {
 		const messageString = JSON.stringify(message);
 
-		if (this.tournamentBroadcaster && message.type === "game.render") {
-			// トーナメント試合の場合：全参加者に配信
+		if (
+			this.tournamentBroadcaster &&
+			(message.type === "game.render" || message.type === "game.end")
+		) {
+			// トーナメント試合の場合：game.renderとgame.endは全参加者に配信（観戦者含む）
 			this.tournamentBroadcaster(messageString);
 		} else {
 			// 通常のDuel試合の場合：プレイヤーのみに配信
@@ -364,7 +367,7 @@ export class GameService {
 			}
 		}
 
-		// game.start, game.endは常にプレイヤーに送信
+		// game.start, game.endは常にプレイヤーに送信（プレイヤーが確実に受信できるよう重複送信）
 		if (message.type !== "game.render") {
 			for (const player of this.players) {
 				const sent = this.wsService.sendMessageToUser(player.user_id, messageString);

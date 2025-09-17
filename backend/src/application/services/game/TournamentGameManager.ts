@@ -15,7 +15,6 @@ import { GameSetting } from "../../../domain/game/GameSetting";
 import {
 	TournamentStatusData,
 	TournamentBracketData,
-	TournamentMatchStartData,
 	TournamentMatchInfo,
 	TournamentPlayer,
 } from "@pong/shared/types/tournament";
@@ -344,26 +343,6 @@ export class TournamentGameManager {
 
 		// ブラケット状態も更新
 		await this.broadcastTournamentBracket(tournamentId);
-
-		// 対戦者にマッチ開始を通知
-		const tournament = this.activeTournaments.get(tournamentId);
-		if (tournament) {
-			const matchStartMessage = JSON.stringify({
-				type: "tournament.match.start",
-				data: {
-					tournament_id: tournamentId.toString(),
-					match_id: match.match_id.toString(),
-					player1_id: match.participant_ids[0].toString(),
-					player2_id: match.participant_ids[1].toString(),
-					round_number: Math.ceil(Math.log2(tournament.participant_ids.length)),
-				},
-			});
-
-			// 対戦者のみに送信
-			for (const participantId of match.participant_ids) {
-				this.wsService.sendMessageToUser(participantId, matchStartMessage);
-			}
-		}
 	}
 
 	private async actuallyStartMatch(tournamentId: number, match: Match): Promise<void> {
@@ -964,24 +943,6 @@ export class TournamentGameManager {
 		if (!tournamentMatchData) return;
 
 		const matchInfo = await this.buildMatchInfo(tournamentMatchData, match);
-
-		const matchStartData: TournamentMatchStartData = {
-			tournament_id: tournamentId.toString(),
-			match_id: match.match_id.toString(),
-			player1_id: match.participant_ids[0].toString(),
-			player2_id: match.participant_ids[1].toString(),
-			round_number: Math.ceil(Math.log2(tournament.participant_ids.length)),
-		};
-
-		const tournamentMessage = JSON.stringify({
-			type: "tournament.match.start",
-			data: matchStartData,
-		});
-
-		// 全参加者にトーナメント情報をブロードキャスト
-		for (const participantId of tournament.participant_ids) {
-			this.wsService.sendMessageToUser(participantId, tournamentMessage);
-		}
 
 		// TournamentRender component用のgame.renderデータも送信
 		const players = await Promise.all(
