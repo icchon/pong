@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import "./App.css";
 import "./style.css";
 import Home from "../pages/top/index";
@@ -21,6 +21,7 @@ function App() {
 						<Route path="/duel" element={<Duel />} />
 						<Route path="/tournament" element={<Tournament />} />
 						<Route path="/settings/security" element={<MfaSetup />} />
+                        <Route path="*" element={<Navigate to="/" replace />} />
 					</Route>
 				</Routes>
 			</main>
