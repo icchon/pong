@@ -21,7 +21,7 @@ function App() {
 						<Route path="/duel" element={<Duel />} />
 						<Route path="/tournament" element={<Tournament />} />
 						<Route path="/settings/security" element={<MfaSetup />} />
-                        <Route path="*" element={<Navigate to="/" replace />} />
+						<Route path="*" element={<Navigate to="/" replace />} />
 					</Route>
 				</Routes>
 			</main>
