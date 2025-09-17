@@ -57,7 +57,6 @@ export const GamePage: React.FC<GamePageProps> = ({
 
 	// Wrapper function to track all setRenderState calls
 	const setRenderState = useCallback((newState: "lobby" | "playing" | "ready") => {
-		const caller = new Error().stack?.split("\n")[2]?.trim() || "unknown";
 		setRenderStateInternal(newState);
 	}, []);
 	const [gameData, setGameData] = useState<GameRenderData | null>(null);

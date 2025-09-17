@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../../app/model/AuthContext";
-import { useUser } from "../../../app/model/UserContext";
 
 // APIから返されるゲームセッションの型（仮）
 type GameSession = {
@@ -31,7 +30,6 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 	const [error, setError] = useState<string | null>(null);
 	const navigate = useNavigate();
 	const { authFetch, isAuthenticated } = useContext(AuthContext);
-	const { user } = useUser();
 
 	const resetError = useCallback(() => {
 		setError(null);

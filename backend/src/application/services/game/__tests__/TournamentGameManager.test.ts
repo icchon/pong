@@ -140,8 +140,12 @@ describe("TournamentGameManager", () => {
 			expect(mockTournamentRepository.findById).toHaveBeenCalledWith(0, tournamentId);
 			expect(mockTournamentService.createInitialMatches).toHaveBeenCalledWith(mockTournament);
 			// Verify broadcast methods were called (mocked)
-			expect(tournamentGameManager['broadcastTournamentStatus']).toHaveBeenCalledWith(tournamentId);
-			expect(tournamentGameManager['broadcastTournamentBracket']).toHaveBeenCalledWith(tournamentId);
+			expect(tournamentGameManager["broadcastTournamentStatus"]).toHaveBeenCalledWith(
+				tournamentId
+			);
+			expect(tournamentGameManager["broadcastTournamentBracket"]).toHaveBeenCalledWith(
+				tournamentId
+			);
 		});
 
 		it("should return error when tournament not found", async () => {
