@@ -33,17 +33,6 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 	const { authFetch, isAuthenticated } = useContext(AuthContext);
 	const { user } = useUser();
 
-	console.log(
-		"useDuelJoinPopup rendered. isLoading:",
-		isLoading,
-		"duelPopupType:",
-		duelPopupType,
-		"isAuthenticated:",
-		isAuthenticated,
-		"user:",
-		user
-	);
-
 	const resetError = useCallback(() => {
 		setError(null);
 		setDuelPopupType("initial");
@@ -53,21 +42,12 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 	const apiCall = useCallback(
 		async (apiFunction: () => Promise<GameSession>) => {
 			if (isLoading) {
-				console.log("apiCall guarded: isLoading is true. Returning.");
 				return;
 			}
-			console.log("apiCall proceeding. Setting isLoading to true.");
 			setIsLoading(true);
 			setError(null);
 			try {
 				const gameSession = await apiFunction();
-				console.log("[useDuelJoinPopup] API call successful, gameSession:", gameSession);
-				console.log(
-					"[useDuelJoinPopup] Navigating with gameSession.roomId:",
-					gameSession.roomId,
-					"gameSession.isRandom:",
-					gameSession.isRandom
-				);
 				// URLパラメータも設定してページリロード時にも対応
 				const params = new URLSearchParams({
 					roomId: gameSession.roomId.toString(),
@@ -81,7 +61,6 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 				console.error("API call failed:", errorMessage);
 				setError(errorMessage);
 			} finally {
-				console.log("apiCall finally block. Setting isLoading to false.");
 				setIsLoading(false);
 			}
 		},
@@ -106,7 +85,6 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 						resJson.message || `Failed to join match. Status: ${res.status}`
 					);
 				}
-				console.log("[useDuelJoinPopup] Join match API response:", resJson);
 				return { roomId: resJson.roomMatchingId, isRandom: false };
 			});
 		},
@@ -131,7 +109,6 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 						resJson.message || `Failed to create match. Status: ${res.status}`
 					);
 				}
-				console.log("[useDuelJoinPopup] Create match API response:", resJson);
 				return { roomId: resJson.roomMatchingId, isRandom: false };
 			});
 		},
@@ -141,19 +118,16 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 	// 3. ランダムマッチに参加（検索）する
 	const findRandomMatch = useCallback(async () => {
 		if (isLoading) {
-			console.log("findRandomMatch guarded: isLoading is true. Returning.");
 			return;
 		}
 		if (!isAuthenticated) {
 			throw new Error("User not authenticated. Please log in.");
 		}
 
-		console.log("findRandomMatch proceeding. Setting isLoading to true.");
 		setIsLoading(true);
 		setError(null);
 
 		try {
-			console.log(`random api send user_id ${user!.user_id}`);
 			const res = await authFetch("/api/duel/random/join", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
@@ -167,10 +141,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 				);
 			}
 
-			console.log("[useDuelJoinPopup] Random match API response:", resJson);
 			const gameSession = { roomId: resJson.roomMatchingId, isRandom: true };
-
-			console.log("[useDuelJoinPopup] API call successful, gameSession:", gameSession);
 
 			// URLパラメータも設定してページリロード時にも対応
 			const params = new URLSearchParams({
@@ -184,10 +155,9 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 			console.error("API call failed:", errorMessage);
 			setError(errorMessage);
 		} finally {
-			console.log("findRandomMatch finally block. Setting isLoading to false.");
 			setIsLoading(false);
 		}
-	}, [isAuthenticated, authFetch, navigate, onClose, isLoading, user]);
+	}, [isAuthenticated, authFetch, navigate, onClose, isLoading]);
 
 	useEffect(() => {
 		if (duelPopupType === "random") {

@@ -15,6 +15,8 @@ interface GameRenderProps {
 	currentUserId?: number;
 	disconnect?: () => void;
 	gameType?: "duel" | "tournament";
+	countdown?: number | "Go" | null;
+	showCountdown?: boolean;
 }
 
 export const GameRender = ({
@@ -24,9 +26,9 @@ export const GameRender = ({
 	currentUserId,
 	disconnect,
 	gameType = "duel",
+	countdown,
+	showCountdown,
 }: GameRenderProps) => {
-	// デバッグ: GameRenderの再レンダー情報
-
 	const [surrendering, setSurrendering] = useState(false);
 
 	const handleSurrender = useCallback(() => {
@@ -358,7 +360,12 @@ export const GameRender = ({
 					</h1>
 					{gameType === "tournament" && (
 						<div className="text-lg text-[var(--secondary)] orbitron-400 mt-2">
-							{isCurrentUserPlaying ? "Match in Progress" : "Spectating Match"}
+							{isCurrentUserPlaying ? "Match in Progress" : "SPECTATING MATCH"}
+						</div>
+					)}
+					{!isCurrentUserPlaying && gameType === "tournament" && (
+						<div className="text-base text-[var(--accent)] orbitron-400 mt-1 font-bold animate-pulse">
+							You are watching this match
 						</div>
 					)}
 				</div>
@@ -375,6 +382,36 @@ export const GameRender = ({
 						borderRadius: "8px",
 					}}
 				>
+					{/* Countdown Overlay */}
+					{showCountdown && countdown !== null && (
+						<div
+							className="countdown-overlay"
+							style={{
+								position: "absolute",
+								top: 0,
+								left: 0,
+								right: 0,
+								bottom: 0,
+								backgroundColor: "rgba(0, 0, 0, 0.7)",
+								display: "flex",
+								alignItems: "center",
+								justifyContent: "center",
+								zIndex: 50,
+								borderRadius: "4px",
+							}}
+						>
+							<div
+								className="countdown-text orbitron-400 font-bold animate-pulse"
+								style={{
+									fontSize: countdown === "Go" ? "72px" : "120px",
+									color: countdown === "Go" ? "var(--accent)" : "var(--primary)",
+									textShadow: "0 0 20px currentColor",
+								}}
+							>
+								{countdown}
+							</div>
+						</div>
+					)}
 					{/* Opponent Player Paddle */}
 					<div
 						className="paddle opponent-paddle"
