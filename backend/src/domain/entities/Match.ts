@@ -27,10 +27,13 @@ export class Match {
 		public finished_at: Date | null = null,
 		public participant_ids: number[] = [],
 		// 追加　将来的に、match_participantsに移行する可能性がある
-		public player1_score: number = 0,
-		public player2_score: number = 0,
+		public player1_score: number | null = 0,
+		public player2_score: number | null = 0,
 		public is_finished: boolean = false
 	) {}
+
+	public player1_rating_after?: number | null;
+	public player2_rating_after?: number | null;
 
 	static toInstance<T, U>(match: T, participant_ids: U[]): Match | null {
 		if (!match) return null;

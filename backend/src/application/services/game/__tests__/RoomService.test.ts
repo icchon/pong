@@ -28,7 +28,6 @@ describe("RoomService", () => {
 		mockRoomRepository = {
 			findByMatchingId: jest.fn(),
 			update: jest.fn(),
-			updateParticipantReadyStatus: jest.fn(),
 			findByRoomId: jest.fn(),
 			create: jest.fn(),
 			findDuelRandomRoom: jest.fn(),
@@ -58,6 +57,10 @@ describe("RoomService", () => {
 			update: jest.fn().mockResolvedValue(true),
 			findById: jest.fn(),
 			paginate: jest.fn(),
+			findByRoomId: jest.fn().mockResolvedValue([]),
+			setMatchParticipantReady: jest.fn().mockResolvedValue(true),
+			getMatchParticipantReadyStates: jest.fn().mockResolvedValue(new Map()),
+			addParticipant: jest.fn().mockResolvedValue(true),
 		} as any;
 		mockWsService = {
 			isUserConnected: jest.fn().mockReturnValue(false),
@@ -87,7 +90,6 @@ describe("RoomService", () => {
 			const roomId = 1;
 			const userId = 1;
 			const user = new User(1, "TestUser", "", "", "");
-			user.is_ready = false;
 			const room = new Room(
 				roomId,
 				"duel",
@@ -102,10 +104,26 @@ describe("RoomService", () => {
 			);
 
 			mockRoomRepository.findByRoomId.mockResolvedValue(room);
-			mockRoomRepository.updateParticipantReadyStatus.mockResolvedValue(true);
+
+			// Mock match creation/retrieval
+			const mockMatch = new Match(
+				1,
+				roomId,
+				"waiting",
+				null,
+				new Date(),
+				new Date(),
+				null,
+				[1, 2]
+			);
+			mockMatchRepository.create.mockResolvedValue(mockMatch);
+			mockMatchRepository.findByRoomId.mockResolvedValue([]);
+			mockMatchRepository.setMatchParticipantReady.mockResolvedValue(true);
+			mockMatchRepository.getMatchParticipantReadyStates.mockResolvedValue(
+				new Map([[userId, true]])
+			);
 
 			const updatedUser = new User(1, "TestUser", "", "", "");
-			updatedUser.is_ready = true;
 			const updatedRoom = new Room(
 				roomId,
 				"duel",
@@ -125,8 +143,8 @@ describe("RoomService", () => {
 			const result = await roomService.setPlayerReady(roomId, userId);
 
 			expect(result.isOk()).toBe(true);
-			expect(mockRoomRepository.updateParticipantReadyStatus).toHaveBeenCalledWith(
-				roomId,
+			expect(mockMatchRepository.setMatchParticipantReady).toHaveBeenCalledWith(
+				mockMatch.match_id,
 				userId,
 				true
 			);

@@ -5,6 +5,7 @@ import { DisconnectionHandler } from "./handlers/DisconnectionHandler";
 import { WsController } from "./WsController";
 import { WsService } from "./WsService";
 import { GameManager } from "../services/game/GameManager";
+import { TournamentGameManager } from "../services/game/TournamentGameManager";
 import { RoomService } from "../services/game/RoomService";
 import { IUserRepository } from "../../domain/repositories/IUserRepository";
 import logger from "../../infrastructure/logging/logging";
@@ -13,6 +14,7 @@ import logger from "../../infrastructure/logging/logging";
 export interface AuthenticatedWebSocket extends WebSocket {
 	userId: number;
 	roomId?: number;
+	gameContext?: "duel" | "tournament"; // コンテキスト情報を追加
 }
 
 export function createWebSocketRoutes(
@@ -21,11 +23,16 @@ export function createWebSocketRoutes(
 	wsService: WsService,
 	gameManager: GameManager,
 	roomService: RoomService,
-	userRepository: IUserRepository
+	userRepository: IUserRepository,
+	tournamentGameManager?: TournamentGameManager
 ) {
 	return fp(async (fastify: FastifyInstance) => {
 		// DisconnectionHandlerを作成してwsControllerに設定
-		const disconnectionHandler = new DisconnectionHandler(gameManager, roomService);
+		const disconnectionHandler = new DisconnectionHandler(
+			gameManager,
+			roomService,
+			tournamentGameManager
+		);
 		wsController.setDisconnectionHandler(disconnectionHandler);
 
 		// Tournament room WebSocket route (for future implementation)
@@ -44,40 +51,58 @@ export function createWebSocketRoutes(
 						const roomMatchingId = parseInt(roomIdStr, 10);
 						if (!isNaN(roomMatchingId)) {
 							socket.roomId = roomMatchingId; // Note: This is actually roomMatchingId
+							socket.gameContext = "tournament"; // Tournament WebSocketエンドポイント
 						} else {
-							console.log("WebSocket connection with invalid roomId");
+							logger.warn("WebSocket connection with invalid roomId");
 							return;
 						}
 					} else {
-						console.log("WebSocket connection with invalid roomId");
+						logger.warn("WebSocket connection with invalid roomId");
 						return;
 					}
 
-					const token = (req.query as { token?: string }).token;
+					// サブプロトコルからトークンを抽出
+					const protocols = (connection as any).protocol || (connection as any).protocols;
+					let token: string | null = null;
+
+					if (Array.isArray(protocols)) {
+						// 複数のプロトコルがある場合
+						const bearerProtocol = protocols.find((p: string) =>
+							p.startsWith("Bearer.")
+						);
+						if (bearerProtocol) {
+							token = bearerProtocol.substring("Bearer.".length);
+						}
+					} else if (typeof protocols === "string" && protocols.startsWith("Bearer.")) {
+						// 単一のプロトコル
+						token = protocols.substring("Bearer.".length);
+					} else {
+						logger.warn("DEBUG: No Bearer protocol found. Protocols:", protocols);
+					}
+
 					if (token) {
 						try {
 							const decoded = fastify.jwt.verify(token) as { userId: number };
 							(req as any).user = decoded;
 							socket.userId = decoded.userId;
-							console.log(
-								"WebSocket authenticated user from query:",
-								socket.userId,
-								"roomId:",
-								socket.roomId
-							);
-						} catch (queryError) {
-							console.log(
-								"WebSocket connection with invalid token in query:",
-								queryError
+						} catch (protocolError) {
+							logger.warn(
+								"WebSocket connection with invalid token in subprotocol:",
+								protocolError
 							);
 							return;
 						}
 					} else {
-						console.log("WebSocket connection without valid authentication:");
+						logger.warn(
+							"WebSocket connection without valid authentication in subprotocol"
+						);
 						return;
 					}
 
-					// まず接続処理を行ってからクライアントを追加
+					// まずクライアントを追加してから接続処理を行う
+					wsService.addClient(socket, socket.userId);
+
+					// クライアント追加後に接続処理を実行
 					await wsController.onConnection(
 						socket,
 						wsService.sendMessage,
@@ -87,20 +112,14 @@ export function createWebSocketRoutes(
 						userRepository
 					);
 
-					// 接続処理完了後にクライアントを追加
-					wsService.addClient(socket, socket.userId);
+					// トーナメント接続時の特別処理は削除
+					// (trounamentGameManager依存を排除)
 
 					socket.on("message", (message: RawData) => {
-						console.log(
-							`[wsPlugin] Tournament - Received message from userId: ${socket.userId}`
-						);
 						wsController.onMessage(socket, message, wsService.sendMessage);
 					});
 
 					socket.on("close", (code: number, reason: any) => {
-						console.log(
-							`[wsPlugin] Tournament - WebSocket connection closed for userId: ${socket.userId}, code: ${code}`
-						);
 						wsService.removeClient(socket);
 						// 特定のコード（4001: 新接続, 4000: 再参加失敗, 4003: 無効状態）は disconnect handler を呼ばない
 						if (code !== 4001 && code !== 4000 && code !== 4003) {
@@ -109,7 +128,7 @@ export function createWebSocketRoutes(
 					});
 
 					socket.on("error", (error: Error) => {
-						console.error(
+						logger.error(
 							`[wsPlugin] Tournament - WebSocket error for userId: ${socket.userId}:`,
 							error
 						);
@@ -133,44 +152,57 @@ export function createWebSocketRoutes(
 					const socket: AuthenticatedWebSocket = connection;
 
 					// roomMatchingIdをクエリパラメータ(roomId)から取得
-					console.log("DEBUG: req.query =", req.query);
 					const roomIdStr = (req.query as { roomId?: string }).roomId;
-					console.log("DEBUG: roomIdStr =", roomIdStr);
 					if (roomIdStr) {
 						const roomMatchingId = parseInt(roomIdStr, 10);
 						if (!isNaN(roomMatchingId)) {
 							socket.roomId = roomMatchingId; // Note: This is actually roomMatchingId
+							socket.gameContext = "duel"; // Duel WebSocketエンドポイント
 						} else {
-							console.log("WebSocket connection with invalid roomId");
+							logger.warn("WebSocket connection with invalid roomId");
 							return;
 						}
 					} else {
-						console.log("WebSocket connection with invalid roomId");
+						logger.warn("WebSocket connection with invalid roomId");
 						return;
 					}
 
 					// JWT認証
-					const token = (req.query as { token?: string }).token;
+					// サブプロトコルからトークンを抽出
+					const protocols = (connection as any).protocol || (connection as any).protocols;
+					let token: string | null = null;
+
+					if (Array.isArray(protocols)) {
+						// 複数のプロトコルがある場合
+						const bearerProtocol = protocols.find((p: string) =>
+							p.startsWith("Bearer.")
+						);
+						if (bearerProtocol) {
+							token = bearerProtocol.substring("Bearer.".length);
+						}
+					} else if (typeof protocols === "string" && protocols.startsWith("Bearer.")) {
+						// 単一のプロトコル
+						token = protocols.substring("Bearer.".length);
+					} else {
+						logger.warn("No Bearer protocol found. Protocols:", protocols);
+					}
+
 					if (token) {
 						try {
 							const decoded = fastify.jwt.verify(token) as { userId: number };
 							(req as any).user = decoded;
 							socket.userId = decoded.userId;
-							console.log(
-								"WebSocket authenticated user from query:",
-								socket.userId,
-								"roomId:",
-								socket.roomId
-							);
-						} catch (queryError) {
-							console.log(
-								"WebSocket connection with invalid token in query:",
-								queryError
+						} catch (protocolError) {
+							logger.warn(
+								"WebSocket connection with invalid token in subprotocol:",
+								protocolError
 							);
 							return;
 						}
 					} else {
-						console.log("WebSocket connection without valid authentication:");
+						logger.warn(
+							"WebSocket connection without valid authentication in subprotocol"
+						);
 						return;
 					}
 
@@ -188,14 +220,10 @@ export function createWebSocketRoutes(
 					wsService.addClient(socket, socket.userId);
 
 					socket.on("message", (message: RawData) => {
-						console.log(`[wsPlugin] Received message from userId: ${socket.userId}`);
 						wsController.onMessage(socket, message, wsService.sendMessage);
 					});
 
 					socket.on("close", (code: number, reason: any) => {
-						console.log(
-							`[wsPlugin] WebSocket connection closed for userId: ${socket.userId}, code: ${code}`
-						);
 						wsService.removeClient(socket);
 						// 特定のコード（4001: 新接続, 4000: 再参加失敗, 4003: 無効状態）は disconnect handler を呼ばない
 						if (code !== 4001 && code !== 4000 && code !== 4003) {
@@ -204,7 +232,7 @@ export function createWebSocketRoutes(
 					});
 
 					socket.on("error", (error: Error) => {
-						console.error(
+						logger.error(
 							`[wsPlugin] WebSocket error for userId: ${socket.userId}:`,
 							error
 						);
@@ -212,7 +240,7 @@ export function createWebSocketRoutes(
 						wsService.removeClient(socket);
 					});
 				} catch (error) {
-					console.error("[wsPlugin] WebSocket handler error:", error);
+					logger.error("[wsPlugin] WebSocket handler error:", error);
 				}
 			}
 		);

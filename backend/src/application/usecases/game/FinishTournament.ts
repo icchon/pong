@@ -2,6 +2,7 @@ import { Result, ok, err } from "neverthrow";
 import { TournamentService } from "../../../domain/services/TournamentService";
 import { Tournament } from "../../../domain/entities/Tournament";
 import { IUnitOfWork } from "../../IUnitOfWork";
+import logger from "../../../infrastructure/logging/logging";
 
 export class FinishTournament {
 	constructor(
@@ -32,7 +33,7 @@ export class FinishTournament {
 			const tournament = result.value;
 			return ok(tournament);
 		} catch (error) {
-			console.error("Error finishing tournament:", error);
+			logger.error("Error finishing tournament:", error);
 			this.uow.rollback();
 			return err(new Error("Failed to finish tournament"));
 		}

@@ -1,10 +1,16 @@
 import { useContext, useState, useEffect, useCallback } from "react";
 import { AuthContext } from "../../app";
 import { useUser } from "../../app/model/UserContext";
+import type {
+	IMatch as MatchHistory,
+	IMatchHistoryResponse as MatchHistoryResponse,
+} from "@pong/shared/types/userMatchHistory";
+
+export type { MatchHistory, MatchHistoryResponse };
 
 export interface RatingDataPoint {
 	rating: number;
-	recordedAt: string;
+	date: string;
 }
 
 export interface UserStatsResponse {
@@ -16,32 +22,7 @@ export interface UserStatsResponse {
 	ratingHistory: RatingDataPoint[];
 }
 
-export interface MatchHistory {
-	matchId: string;
-	me: {
-		userId: string;
-		displayName: string;
-	};
-	opponent: {
-		userId: string;
-		displayName: string;
-	};
-	result: "win" | "lose";
-	score: string;
-	playedAt: string;
-}
-
-export interface MatchHistoryResponse {
-	matches: MatchHistory[];
-	pagination: {
-		currentPage: number;
-		totalPages: number;
-		totalMatches: number;
-		hasNextPage: boolean;
-	};
-}
-
-export const useUserStats = (userId?: number) => {
+export const useUserStats = (userId?: number, gameType = "duel") => {
 	const { authFetch } = useContext(AuthContext);
 	const { user } = useUser();
 	const [stats, setStats] = useState<UserStatsResponse | null>(null);
@@ -57,7 +38,7 @@ export const useUserStats = (userId?: number) => {
 		setError(null);
 
 		try {
-			const url = `/api/users/${targetUserId}/stats?game_type=duel`;
+			const url = `/api/users/${targetUserId}/stats?game_type=${gameType}`;
 			console.log(`[useUserStats] Fetching: ${url}`);
 
 			const response = await authFetch(url);
@@ -72,7 +53,7 @@ export const useUserStats = (userId?: number) => {
 		} finally {
 			setLoading(false);
 		}
-	}, [targetUserId, authFetch]);
+	}, [targetUserId, authFetch, gameType]);
 
 	useEffect(() => {
 		fetchStats();

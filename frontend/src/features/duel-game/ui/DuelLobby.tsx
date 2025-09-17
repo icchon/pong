@@ -36,21 +36,17 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({
 	// ハンドラー登録完了後に接続
 	React.useEffect(() => {
 		if (roomId && !isConnected) {
-			console.log("[DuelLobby] Connecting to room");
 			// 次のレンダリングサイクルで接続（ハンドラー登録後）
 			setTimeout(() => connect(), 0);
 		}
-	}, []);
+	}, [isConnected, roomId, connect]);
 
 	const handleReadyClick = () => {
-		console.log("Ready button clicked");
-		console.log("DEBUG: userId =", user?.user_id, ", roomId =", roomId);
 		if (user?.user_id && roomId) {
-			const sent = send({
+			send({
 				type: "game.ready",
 				data: {},
 			});
-			console.log("DEBUG: Message sent status:", sent);
 		} else {
 			console.warn("Cannot send ready message: userId or roomId is missing.");
 			console.warn("DEBUG: Missing values - userId:", user?.user_id, "roomId:", roomId);
@@ -58,7 +54,6 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({
 	};
 
 	const handleLeaveRoom = () => {
-		console.log("[DuelLobby] Leave room button clicked");
 		// Send explicit leave message if connected
 		if (isConnected) {
 			send({
@@ -73,7 +68,6 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({
 	};
 
 	const handleSettingsChange = (message: ClientMessage) => {
-		console.log("[DuelLobby] Game settings change requested:", message);
 		send(message);
 	};
 

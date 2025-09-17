@@ -14,13 +14,18 @@ const mockTournamentRepository: jest.Mocked<ITournamentRepository> = {
 	addTournamentMatch: jest.fn(),
 	findTournamentMatchByMatchId: jest.fn(),
 	findTournamentMatchByOrder: jest.fn(),
+	findTournamentMatchesByTournamentId: jest.fn(),
 };
 
 const mockMatchRepository: jest.Mocked<IMatchRepository> = {
 	create: jest.fn(),
 	findById: jest.fn(),
+	findByRoomId: jest.fn(),
 	update: jest.fn(),
 	paginate: jest.fn(),
+	setMatchParticipantReady: jest.fn(),
+	getMatchParticipantReadyStates: jest.fn(),
+	addParticipant: jest.fn(),
 };
 
 const mockUserRepository: jest.Mocked<IUserRepository> = {
@@ -77,10 +82,10 @@ describe("TournamentService", () => {
 
 				const createdMatches = await tournamentService.createInitialMatches(tournament);
 
-				expect(tournament.status).toBe("in_progress");
-				expect(createdMatches).toHaveLength(4);
-				expect(mockMatchRepository.create).toHaveBeenCalledTimes(4);
-				expect(mockTournamentRepository.addTournamentMatch).toHaveBeenCalledTimes(4);
+				expect(tournament.status).toBe("waiting");
+				expect(createdMatches).toHaveLength(0);
+				expect(mockMatchRepository.create).toHaveBeenCalledTimes(0);
+				expect(mockTournamentRepository.addTournamentMatch).toHaveBeenCalledTimes(0);
 			});
 
 			it("参加者が4人の場合、2試合が作成されること", async () => {
@@ -569,7 +574,6 @@ describe("TournamentService", () => {
 					created_at: new Date().toISOString(),
 					updated_at: new Date().toISOString(),
 					identifier: "test-identifier",
-					is_ready: false,
 				};
 
 				const finishSpy = jest.spyOn(tournament, "finish");

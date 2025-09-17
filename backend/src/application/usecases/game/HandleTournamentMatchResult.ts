@@ -6,7 +6,7 @@ import type { NextMatchResult } from "../../../domain/services/TournamentService
 import { IMatchRepository } from "../../../domain/repositories/IMatchRepository";
 import { IUnitOfWork } from "../../IUnitOfWork";
 import { HandleTournamentMatchResultOutput } from "./dto/HandleTournamentMatchResultOutput.dto";
-
+import logger from "../../../infrastructure/logging/logging";
 /**
  * トーナメントの試合結果を処理する
  * match情報からdbを更新し、次の対戦カードを確認する。
@@ -70,7 +70,7 @@ export class HandleTournamentMatchResult {
 				}
 				default: {
 					// ここには来ない
-					console.error("Unexpected next match result:", nextStep);
+					logger.error("Unexpected next match result:", nextStep);
 					this.uow.rollback();
 					return err(new Error("Unexpected next match result"));
 				}
@@ -80,7 +80,7 @@ export class HandleTournamentMatchResult {
 
 			return ok(output);
 		} catch (error) {
-			console.error("Error handling match result:", error);
+			logger.error("Error handling match result:", error);
 			this.uow.rollback();
 			return err(new Error("Failed to handle match result"));
 		}

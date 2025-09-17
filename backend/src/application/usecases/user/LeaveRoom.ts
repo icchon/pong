@@ -1,6 +1,7 @@
 import { Room } from "../../../domain/entities/Room";
 import { User } from "../../../domain/entities/User";
 import { IRoomRepository } from "../../../domain/repositories/IRoomRepository";
+import logger from "../../../infrastructure/logging/logging";
 
 export class LeaveRoom {
 	constructor(private roomRepository: IRoomRepository) {}
@@ -14,7 +15,7 @@ export class LeaveRoom {
 	async execute(leaveRoomId: number, user: User): Promise<boolean> {
 		const room: Room | null = await this.roomRepository.findByRoomId(leaveRoomId);
 		if (!room) {
-			console.log(`Room with ID ${leaveRoomId} not found.`);
+			logger.warn(`Room with ID ${leaveRoomId} not found.`);
 			return false;
 		}
 
@@ -22,9 +23,8 @@ export class LeaveRoom {
 		try {
 			room.removeParticipant(user);
 			await this.roomRepository.update(room);
-			console.log(`User with ID ${user.user_id} left room with ID ${leaveRoomId}.`);
 		} catch (error) {
-			console.error(
+			logger.error(
 				`Error removing user with ID ${user.user_id} from room with ID ${leaveRoomId}:`,
 				error
 			);

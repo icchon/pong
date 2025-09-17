@@ -161,7 +161,5 @@ describe("WebSocket Service Integration Tests", () => {
 
 		expect(mockWebSocket1.send).toHaveBeenCalledWith(readyMessage);
 		expect(mockWebSocket2.send).toHaveBeenCalledWith(readyMessage);
-
-		console.log("OK Simulated complete game flow with WebSocket messages");
 	});
 });

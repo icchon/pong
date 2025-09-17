@@ -7,6 +7,7 @@ import { ITournamentRepository } from "../repositories/ITournamentRepository";
 import { IMatchRepository } from "../repositories/IMatchRepository";
 import { IUserRepository } from "../repositories/IUserRepository";
 import { MatchNotFoundError, TournamentNotFoundError, UserNotFoundError } from "../errors";
+import logger from "../../infrastructure/logging/logging";
 
 export type NextMatchResult =
 	| { type: "WAITING_OPPONENT" }
@@ -28,6 +29,7 @@ export class TournamentService {
 	public async createInitialMatches(tournament: Tournament): Promise<Match[]> {
 		// tournament.status が 'in_progress' に変わる
 		const bracket = tournament.start();
+
 		if (bracket.length === 0) {
 			return [];
 		}
@@ -175,18 +177,19 @@ export class TournamentService {
 			tournamentId
 		);
 		if (!tournament) {
+			logger.error(
+				`[TournamentService] Tournament not found - roomId: ${roomId}, tournamentId: ${tournamentId}`
+			);
 			return err(new TournamentNotFoundError(tournamentId));
 		}
 
 		const winner: User | null = await this.userRepository.findById(winnerId);
 		if (!winner) {
+			logger.error(`[TournamentService] Winner user not found - winnerId: ${winnerId}`);
 			return err(new UserNotFoundError("Winner user not found"));
 		}
-
-		tournament.finish(winner);
-
+		const finishResult = tournament.finish(winner);
 		await this.tournamentRepository.update(tournament);
-
 		return ok(tournament);
 	}
 
@@ -210,5 +213,32 @@ export class TournamentService {
 
 	private nextMatchOrder(currentOrder: number): number {
 		return currentOrder % 2 === 1 ? currentOrder + 1 : currentOrder - 1;
+	}
+
+	/**
+	 * トーナメントの未開始マッチ（status='waiting'）を取得する
+	 * @param tournamentId トーナメントID
+	 * @returns 未開始マッチの配列
+	 */
+	public async findPendingMatches(tournamentId: number): Promise<Result<Match[], Error>> {
+		try {
+			// トーナメントのマッチを取得
+			const tournamentMatches =
+				await this.tournamentRepository.findTournamentMatchesByTournamentId(tournamentId);
+
+			const pendingMatches: Match[] = [];
+			for (const tm of tournamentMatches) {
+				// 各マッチの詳細を取得
+				const match = await this.matchRepository.findById(tm.match_id);
+				if (match && match.status === "waiting") {
+					pendingMatches.push(match);
+				}
+			}
+
+			return ok(pendingMatches);
+		} catch (error) {
+			logger.error(`[TournamentService] Error finding pending matches:`, error);
+			return err(error as Error);
+		}
 	}
 }
