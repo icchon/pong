@@ -1,11 +1,11 @@
 import type { LocalGameState, LocalGameBall, LocalGamePlayer, GameSettings, KeyState } from "./types";
 
 export const DEFAULT_SETTINGS: GameSettings = {
-	ballSpeed: 5,
-	paddleSpeed: 8,
-	winningScore: 5,
+	ballSpeed: 10,
+	paddleSpeed: 10,
+	winningScore: 10,
 	gameWidth: 700,
-	gameHeight: 500,
+	gameHeight: 600,
 	paddleWidth: 100,
 	paddleHeight: 15,
 	ballSize: 15,
