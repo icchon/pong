@@ -349,7 +349,10 @@ export class GameService {
 	private broadcast(message: ServerMessage): void {
 		const messageString = JSON.stringify(message);
 
-		if (this.tournamentBroadcaster && (message.type === "game.render" || message.type === "game.end")) {
+		if (
+			this.tournamentBroadcaster &&
+			(message.type === "game.render" || message.type === "game.end")
+		) {
 			// トーナメント試合の場合：game.renderとgame.endは全参加者に配信（観戦者含む）
 			this.tournamentBroadcaster(messageString);
 		} else {

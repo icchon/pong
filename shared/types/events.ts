@@ -1,6 +1,6 @@
 import type { RoomStatusData, RoomEndData, RoomSettingsUpdateData } from './room';
 import type { GameStartData, GameRenderData, GameEndData, GameEventData } from './game';
-import type { TournamentStatusData, TournamentMatchStartData, TournamentBracketData } from './tournament';
+import type { TournamentStatusData, TournamentBracketData } from './tournament';
 
 // WebSocketメッセージの基本構造
 export interface WebSocketMessage<T = any> {
@@ -43,7 +43,6 @@ export type ServerMessage =
     | WebSocketMessage<RoomEndData> & { type: "room.end" }
     | WebSocketMessage<TournamentStatusData> & { type: "tournament.status" }
     | WebSocketMessage<TournamentBracketData> & { type: "tournament.bracket" }
-    | WebSocketMessage<TournamentMatchStartData> & { type: "tournament.match.start" }
     | WebSocketMessage<GameRenderData> & { type: "tournament.match.render" }
     | WebSocketMessage<GameEndData> & { type: "tournament.match.end" }
     | WebSocketMessage<TournamentStatusData> & { type: "tournament.results" }
