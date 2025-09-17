@@ -45,18 +45,8 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 		}
 	}, [roomId, isConnected, connect, hasLeftRoom]);
 
-	// 接続完了後にルーム状態を要求（サーバーが自動的にトーナメント状態も送信）
-	React.useEffect(() => {
-		if (isConnected && roomId && user?.user_id) {
-			// ルーム状態を要求（サーバーが自動的にトーナメント情報も提供）
-			setTimeout(() => {
-				send({
-					type: "room.status_request",
-					data: { roomId },
-				});
-			}, 100); // 少し遅延して送信
-		}
-	}, [isConnected, roomId, user?.user_id, send]);
+	// 接続完了後にサーバーが自動的にルーム状態とトーナメント状態を送信するので、
+	// クライアント側からのリクエストは不要
 
 	// 対戦していないプレイヤーの場合は観戦画面
 	// 現在の対戦を観戦できるように setRenderState("playing") を呼び出す

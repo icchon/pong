@@ -40,11 +40,3 @@ export interface TournamentBracketData {
     }[];
 }
 
-// "tournament.match.start" - トーナメント内のマッチ開始
-export interface TournamentMatchStartData {
-    tournament_id: string;
-    match_id: string;
-    player1_id: string;
-    player2_id: string;
-    round_number: number;
-}
