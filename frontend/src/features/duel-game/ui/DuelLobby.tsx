@@ -39,7 +39,6 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({
 			// 次のレンダリングサイクルで接続（ハンドラー登録後）
 			setTimeout(() => connect(), 0);
 		}
-	// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [roomId, isConnected, connect]);
 
 	const handleReadyClick = () => {
