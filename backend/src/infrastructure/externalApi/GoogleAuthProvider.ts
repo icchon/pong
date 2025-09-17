@@ -25,6 +25,8 @@ export class GoogleAuthProvider implements IAuthProvider {
             throw new Error("GoogleAuthProvider not initialized");
         }
 
+        logger.debug("Using Google Client ID:", this.clientId);
+
         const ticket = await this.client.verifyIdToken({
             idToken: token,
             audience: this.clientId,

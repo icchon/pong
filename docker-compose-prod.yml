@@ -68,7 +68,7 @@ services:
       - "8201:8201"
     volumes:
       - vault_init:/vault/init    # 初期化情報を共有
-      - vault_data:/vault/file    # Raftストレージ(データ)用
+      - vault_data:/vault/file    # Raftストレージ用
       - vault_logs:/vault/logs    # 監査ログ用
       - ./vault/vault-prod.hcl:/vault/config/vault-prod.hcl:ro
     command: "vault server -config=/vault/config/vault-prod.hcl"
@@ -89,10 +89,9 @@ services:
     depends_on:
       - vault
     volumes:
-      - vault_init:/vault/init    # 初期化情報を共有
+      - vault_init:/vault/init  # 初期化情報を共有
     environment:
       - VAULT_ADDR=http://vault:8200
-      # VAULT_TOKENはスクリプト内で動的に取得するため不要
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
     networks:
       - transcendence_prod_network

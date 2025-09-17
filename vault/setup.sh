@@ -26,6 +26,17 @@ if [ ! -f "$INIT_FILE" ]; then
   ROOT_TOKEN=$(jq -r ".root_token" "$INIT_FILE")
   vault login -address=${VAULT_ADDR} "$ROOT_TOKEN"
   
+  echo "Enabling audit device..."
+
+  # ログ用ディレクトリを作成し、権限をvaultユーザーに変更
+  mkdir -p /vault/logs
+  chown vault:vault /vault/logs
+
+  # ファイル監査デバイスを有効にする
+  vault audit enable -address=${VAULT_ADDR} file file_path=/vault/logs/vault_audit.log
+  
+  echo "Audit device enabled successfully."
+
   # 4. KV-V2シークレットエンジンを有効化
   vault secrets enable -address=${VAULT_ADDR} -path=secret kv-v2
   
