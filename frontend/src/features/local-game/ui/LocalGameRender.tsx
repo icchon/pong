@@ -17,7 +17,7 @@ export const LocalGameRender = ({
 	onReset,
 	onBackToMenu,
 }: LocalGameRenderProps) => {
-	const { ball, players, gameStatus, winner } = gameState;
+	const { ball, players, gameStatus, winner, countdown, showCountdown } = gameState;
 
 	const renderGameField = () => (
 		<div
@@ -160,6 +160,37 @@ export const LocalGameRender = ({
 				</div>
 			)}
 
+			{/* Countdown Overlay */}
+			{showCountdown && countdown !== null && (
+				<div
+					className="countdown-overlay"
+					style={{
+						position: "absolute",
+						top: 0,
+						left: 0,
+						right: 0,
+						bottom: 0,
+						backgroundColor: "rgba(0, 0, 0, 0.7)",
+						display: "flex",
+						alignItems: "center",
+						justifyContent: "center",
+						zIndex: 50,
+						borderRadius: "4px",
+					}}
+				>
+					<div
+						className="countdown-text orbitron-400 font-bold animate-pulse"
+						style={{
+							fontSize: countdown === "Go" ? "72px" : "120px",
+							color: countdown === "Go" ? "var(--accent)" : "var(--primary)",
+							textShadow: "0 0 20px currentColor",
+						}}
+					>
+						{countdown}
+					</div>
+				</div>
+			)}
+
 			{/* Paused Overlay */}
 			{gameStatus === "paused" && (
 				<div
@@ -200,8 +231,10 @@ export const LocalGameRender = ({
 					<div className="flex flex-col gap-2">
 						{gameStatus === "playing" && <Button text="PAUSE" onClick={onPause} />}
 						{gameStatus === "paused" && <Button text="RESUME" onClick={onResume} />}
-						<Button text="RESET" onClick={onReset} />
-						<Button text="BACK TO MENU" onClick={onBackToMenu} />
+						{gameStatus !== "countdown" && <Button text="RESET" onClick={onReset} />}
+						{gameStatus !== "countdown" && (
+							<Button text="BACK TO MENU" onClick={onBackToMenu} />
+						)}
 					</div>
 				</div>
 

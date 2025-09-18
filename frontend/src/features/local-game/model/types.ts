@@ -17,8 +17,10 @@ export interface LocalGamePlayer {
 export interface LocalGameState {
 	ball: LocalGameBall;
 	players: [LocalGamePlayer, LocalGamePlayer];
-	gameStatus: "waiting" | "playing" | "paused" | "finished";
+	gameStatus: "waiting" | "countdown" | "playing" | "paused" | "finished";
 	winner: 1 | 2 | null;
+	countdown: number | "Go" | null;
+	showCountdown: boolean;
 }
 
 export interface GameSettings {
@@ -46,6 +48,9 @@ export type GameAction =
 	| { type: "RESET_GAME" }
 	| { type: "RESTART_GAME" }
 	| { type: "UPDATE_GAME"; deltaTime: number }
+	| { type: "START_COUNTDOWN" }
+	| { type: "UPDATE_COUNTDOWN"; countdown: number | "Go" | null }
+	| { type: "END_COUNTDOWN" }
 	| { type: "KEY_DOWN"; key: string }
 	| { type: "KEY_UP"; key: string }
 	| { type: "GOAL_SCORED"; player: 1 | 2 };

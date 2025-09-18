@@ -8,7 +8,28 @@ function createGameReducer(keyStateRef: React.MutableRefObject<KeyState>) {
 			case "START_GAME":
 				return {
 					...createInitialGameState(),
+					gameStatus: "countdown",
+					countdown: 3,
+					showCountdown: true,
+				};
+			case "START_COUNTDOWN":
+				return {
+					...state,
+					gameStatus: "countdown",
+					countdown: 3,
+					showCountdown: true,
+				};
+			case "UPDATE_COUNTDOWN":
+				return {
+					...state,
+					countdown: action.countdown,
+				};
+			case "END_COUNTDOWN":
+				return {
+					...state,
 					gameStatus: "playing",
+					countdown: null,
+					showCountdown: false,
 				};
 			case "PAUSE_GAME":
 				return {
@@ -25,7 +46,9 @@ function createGameReducer(keyStateRef: React.MutableRefObject<KeyState>) {
 			case "RESTART_GAME":
 				return {
 					...createInitialGameState(),
-					gameStatus: "playing",
+					gameStatus: "countdown",
+					countdown: 3,
+					showCountdown: true,
 				};
 			case "UPDATE_GAME":
 				return updateGame(state, keyStateRef.current, action.deltaTime);
@@ -144,6 +167,27 @@ export function useLocalGame() {
 			}
 		};
 	}, [gameState.gameStatus, gameLoop]);
+
+	// Countdown timer effect
+	useEffect(() => {
+		if (gameState.gameStatus === "countdown" && typeof gameState.countdown === "number") {
+			let currentCount = gameState.countdown;
+			const timer = setInterval(() => {
+				currentCount -= 1;
+				if (currentCount > 0) {
+					dispatch({ type: "UPDATE_COUNTDOWN", countdown: currentCount });
+				} else {
+					dispatch({ type: "UPDATE_COUNTDOWN", countdown: "Go" });
+					setTimeout(() => {
+						dispatch({ type: "END_COUNTDOWN" });
+					}, 1000);
+					clearInterval(timer);
+				}
+			}, 1000);
+
+			return () => clearInterval(timer);
+		}
+	}, [gameState.gameStatus, gameState.countdown]);
 
 	useEffect(() => {
 		window.addEventListener("keydown", handleKeyDown);

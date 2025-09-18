@@ -7,7 +7,7 @@ import type {
 } from "./types";
 
 export const DEFAULT_SETTINGS: GameSettings = {
-	ballSpeed: 10,
+	ballSpeed: 8,
 	paddleSpeed: 10,
 	winningScore: 10,
 	gameWidth: 700,
@@ -38,6 +38,8 @@ export function createInitialGameState(): LocalGameState {
 		],
 		gameStatus: "waiting",
 		winner: null,
+		countdown: null,
+		showCountdown: false,
 	};
 }
 
