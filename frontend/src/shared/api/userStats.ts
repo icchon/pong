@@ -1,10 +1,16 @@
 import { useContext, useState, useEffect, useCallback } from "react";
 import { AuthContext } from "../../app";
 import { useUser } from "../../app/model/UserContext";
+import type {
+	IMatch as MatchHistory,
+	IMatchHistoryResponse as MatchHistoryResponse,
+} from "@pong/shared/types/userMatchHistory";
+
+export type { MatchHistory, MatchHistoryResponse };
 
 export interface RatingDataPoint {
 	rating: number;
-	recordedAt: string;
+	date: string;
 }
 
 export interface UserStatsResponse {
@@ -14,31 +20,6 @@ export interface UserStatsResponse {
 	totalLosses: number;
 	lastPlayedAt: string;
 	ratingHistory: RatingDataPoint[];
-}
-
-export interface MatchHistory {
-	matchId: string;
-	me: {
-		userId: string;
-		displayName: string;
-	};
-	opponent: {
-		userId: string;
-		displayName: string;
-	};
-	result: "win" | "lose";
-	score: string;
-	playedAt: string;
-}
-
-export interface MatchHistoryResponse {
-	matches: MatchHistory[];
-	pagination: {
-		currentPage: number;
-		totalPages: number;
-		totalMatches: number;
-		hasNextPage: boolean;
-	};
 }
 
 export const useUserStats = (userId?: number, gameType = "duel") => {

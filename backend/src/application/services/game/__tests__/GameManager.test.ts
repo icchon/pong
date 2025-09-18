@@ -23,7 +23,6 @@ describe("GameManager", () => {
 		mockRoomRepository = {
 			findByRoomId: jest.fn(),
 			update: jest.fn(),
-			updateParticipantReadyStatus: jest.fn(),
 		} as any;
 		mockGameSettingsRepository = {
 			findByRoomId: jest.fn().mockResolvedValue({ ball_speed: 10 }),
@@ -40,9 +39,7 @@ describe("GameManager", () => {
 		const roomId = 1;
 		// Create User instances
 		const user1 = new User(1, "player1", "created_at_str", "updated_at_str", "identifier1");
-		user1.is_ready = true; // Set is_ready for the test
 		const user2 = new User(2, "player2", "created_at_str", "updated_at_str", "identifier2");
-		user2.is_ready = true; // Set is_ready for the test
 
 		const participants = [user1, user2]; // Use User instances
 
@@ -62,7 +59,6 @@ describe("GameManager", () => {
 
 		mockRoomRepository.findByRoomId.mockResolvedValue(room);
 		mockRoomRepository.update.mockResolvedValue(true);
-		mockRoomRepository.updateParticipantReadyStatus.mockResolvedValue(true);
 
 		// Access private method for testing
 		await (gameManager as any).onGameFinished(roomId);
@@ -71,16 +67,6 @@ describe("GameManager", () => {
 		expect(room.status).toBe("waiting");
 		expect(room.finished_at).toBeNull();
 		expect(mockRoomRepository.update).toHaveBeenCalledWith(room);
-		expect(mockRoomRepository.updateParticipantReadyStatus).toHaveBeenCalledWith(
-			roomId,
-			1,
-			false
-		);
-		expect(mockRoomRepository.updateParticipantReadyStatus).toHaveBeenCalledWith(
-			roomId,
-			2,
-			false
-		);
 		expect(mockWsService.sendMessageToUser).toHaveBeenCalledTimes(2);
 	});
 });

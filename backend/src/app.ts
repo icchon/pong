@@ -1,4 +1,5 @@
 // infrastructure
+import { VaultClient } from "./infrastructure/vault/VaultClient";
 import { createServer } from "./infrastructure/web/server";
 import { SqliteUserRepository } from "./infrastructure/database/repositories/SqliteUserRepository";
 import { SqliteMatchRepository } from "./infrastructure/database/repositories/SqliteMatchRepository";
@@ -8,6 +9,7 @@ import { SqliteMfaRepository } from "./infrastructure/database/repositories/Sqli
 import { SqliteGameSettingsRepository } from "./infrastructure/database/repositories/SqliteGameSettingsRepository";
 import { SqliteRatingHistoryRepository } from "./infrastructure/database/repositories/SqliteRatingHistoryRepository";
 import { SqliteUserGameStatsRepository } from "./infrastructure/database/repositories/SqliteUserGameStatsRepository";
+import { SqliteTournamentRepository } from "./infrastructure/database/repositories/SqliteTournamentRepository";
 import { GoogleAuthProvider } from "./infrastructure/externalApi/GoogleAuthProvider";
 import { OtplibTotpService } from "./infrastructure/security/OtplibTotpService";
 import { SqliteUnitOfWork } from "./infrastructure/database/SqliteUnitOfWork";
@@ -26,14 +28,17 @@ import { StartMfaSetup } from "./application/usecases/auth/StartMfaSetup";
 import { VerifyMfaSetup } from "./application/usecases/auth/VerifyMfaSetup";
 import { VerifyMfaAndIssueToken } from "./application/usecases/auth/VerifyMfaAndIssueToken";
 import { StatsService } from "./domain/services/StatsService";
+import { TournamentService } from "./domain/services/TournamentService";
 import { GameManager } from "./application/services/game/GameManager";
+import { TournamentGameManager } from "./application/services/game/TournamentGameManager";
 
 // ws
 import { WsService } from "./application/ws/WsService";
 import { WsController } from "./application/ws/WsController";
 import { createWebSocketRoutes } from "./application/ws/WsPlugin";
 import { RoomHandler } from "./application/ws/handlers/RoomHandler";
-import { GameHandler } from "./application/ws/handlers/GameHandler";
+import { DuelHandler } from "./application/ws/handlers/DuelHandler";
+import { TournamentHandler } from "./application/ws/handlers/TournamentHandler";
 
 // presentation
 import { UserController } from "./presentation/controllers/UserController";
@@ -64,6 +69,7 @@ async function main() {
 	const gameSettingsRepository = new SqliteGameSettingsRepository(db);
 	const ratingHistoryRepository = new SqliteRatingHistoryRepository(db);
 	const userGameStatsRepository = new SqliteUserGameStatsRepository(db);
+	const tournamentRepository = new SqliteTournamentRepository(db);
 	const uow = new SqliteUnitOfWork(db);
 
 	const totp = new OtplibTotpService([1, 1]);
@@ -72,11 +78,20 @@ async function main() {
 	const wsService = new WsService();
 	const wsController = new WsController();
 
+	// VaultClientをインスタンス化
+	const vaultClient = new VaultClient();
+	const googleAuthProvider = new GoogleAuthProvider(vaultClient); // GoogleAuthProviderに注入
+
 	// ユースケースとサービスのインスタンス化
 	const authService = new AuthService(userRepository, sessionRepository, {
-		google: new GoogleAuthProvider(),
+		google: googleAuthProvider,
 	});
 	const statsService = new StatsService(userGameStatsRepository, ratingHistoryRepository);
+	const tournamentService = new TournamentService(
+		tournamentRepository,
+		matchRepository,
+		userRepository
+	);
 	const gameManager = new GameManager(
 		userRepository,
 		wsService,
@@ -84,6 +99,16 @@ async function main() {
 		gameSettingsRepository,
 		statsService,
 		matchRepository
+	);
+	const tournamentGameManager = new TournamentGameManager(
+		tournamentService,
+		tournamentRepository,
+		matchRepository,
+		userRepository,
+		roomRepository,
+		gameSettingsRepository,
+		wsService,
+		statsService
 	);
 	const roomService = new RoomService(
 		uow,
@@ -128,16 +153,24 @@ async function main() {
 	const tournamentController = new TournamentController(
 		roomService,
 		gameStartService,
+		tournamentGameManager,
 		userRepository
 	);
 	const verifyMfaAndIssueToken = new VerifyMfaAndIssueToken(mfaRepository, totp, 300);
 	const mfaController = new MfaController(startMfaSetup, verifyMfaSetup, verifyMfaAndIssueToken);
 
-	// WebSocketハンドラー登録
-	const gameHandler = new GameHandler(gameManager, roomService);
+	// RoomServiceにTournamentGameManagerを設定（循環依存回避のため）
+	roomService.setTournamentGameManager(tournamentGameManager);
+
+	// WebSocketハンドラー登録 - 美しい構造: Abstract GameHandler pattern
+	const duelHandler = new DuelHandler(gameManager, roomService);
 	const roomHandler = new RoomHandler(roomService);
-	wsController.registerHandler("game", gameHandler);
+	const tournamentHandler = new TournamentHandler(tournamentGameManager);
+
+	wsController.registerHandler("duel", duelHandler);
 	wsController.registerHandler("room", roomHandler);
+	wsController.registerHandler("tournament", tournamentHandler);
+	wsController.setTournamentGameManager(tournamentGameManager);
 
 	// Fastifyサーバー立ち上げ
 	const server = createServer((fastify) => {});
@@ -154,7 +187,8 @@ async function main() {
 		wsService,
 		gameManager,
 		roomService,
-		userRepository
+		userRepository,
+		tournamentGameManager
 	);
 	server.register(wsPlugin);
 

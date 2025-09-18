@@ -46,13 +46,20 @@ export class SqliteMatchRepository implements IMatchRepository {
                 INSERT INTO match_participants(
                     user_id,
                     match_id,
+                    is_ready,
                     is_winner,
                     final_score
                 )
-                VALUES (?, ?, ?, ?)`);
+                VALUES (?, ?, ?, ?, ?)`);
 				participantIds.forEach((participant) => {
 					if (participant !== null) {
-						participantsInsertStmt.run(participant, info.lastInsertRowid, null, null);
+						participantsInsertStmt.run(
+							participant,
+							info.lastInsertRowid,
+							0,
+							null,
+							null
+						);
 					}
 				});
 
@@ -63,7 +70,10 @@ export class SqliteMatchRepository implements IMatchRepository {
 		try {
 			return createMatchTransaction(roomId, participantIds);
 		} catch (error) {
-			throw new Error("Failed to create match");
+			logger.error(`[SqliteMatchRepository] Error creating match for room ${roomId}:`, error);
+			throw new Error(
+				`Failed to create match: ${error instanceof Error ? error.message : String(error)}`
+			);
 		}
 	}
 
@@ -160,6 +170,46 @@ export class SqliteMatchRepository implements IMatchRepository {
 		return Match.toInstance(matchRow, participantsIds);
 	}
 
+	public async findByRoomId(roomId: number): Promise<Match[]> {
+		// ルームIDでマッチを検索
+		const matchStmt = this.db.prepare(`
+            SELECT
+                *
+            FROM
+                matches
+            WHERE
+                room_id = ?
+            ORDER BY created_at DESC`);
+		const matchRows = matchStmt.all(roomId) as MatchRow[];
+
+		if (matchRows.length === 0) {
+			return [];
+		}
+
+		// 各マッチの参加者IDを取得し、Matchエンティティを構築する
+		const getParticipantsStmt = this.db
+			.prepare(
+				`
+            SELECT
+                user_id
+            FROM
+                match_participants
+            WHERE
+                match_id = ?
+        `
+			)
+			.pluck();
+
+		const matches = matchRows
+			.map((row) => {
+				const participantIds = getParticipantsStmt.all(row.match_id) as number[];
+				return Match.toInstance(row, participantIds);
+			})
+			.filter((match): match is Match => match !== null);
+
+		return matches;
+	}
+
 	public async paginate(
 		userId: number,
 		gameType: string,
@@ -211,30 +261,129 @@ export class SqliteMatchRepository implements IMatchRepository {
             `);
 			const matchRows = matchesStmt.all(userId, gameType, limit, offset);
 
-			// 3. 各マッチの参加者IDを取得し、Matchエンティティを構築する
-			const getParticipantsStmt = this.db
-				.prepare(
-					`
-                SELECT
-                    user_id
-                FROM
-                    match_participants
-                WHERE
-                    match_id = ?
-            `
-				)
-				.pluck();
+			// 3. 各マッチの参加者情報（スコア、レーティング含む）を取得し、Matchエンティティを構築する
+			const getParticipantsInfoStmt = this.db.prepare(`
+				SELECT
+					mp.user_id,
+					mp.final_score,
+					rh.rating
+				FROM
+					match_participants AS mp
+				LEFT JOIN
+					rating_history AS rh ON mp.user_id = rh.user_id AND mp.match_id = rh.match_id
+				WHERE
+					mp.match_id = ?
+			`);
 
 			const matches = matchRows
 				.map((row: any) => {
-					const participantIds = getParticipantsStmt.all(row.match_id) as number[];
-					return Match.toInstance(row, participantIds);
+					const participantsInfo = getParticipantsInfoStmt.all(row.match_id) as {
+						user_id: number;
+						final_score: number | null;
+						rating: number | null;
+					}[];
+
+					if (participantsInfo.length === 0) {
+						return null;
+					}
+
+					const participantIds = participantsInfo.map((p) => p.user_id);
+					const match = Match.toInstance(row, participantIds);
+
+					if (match) {
+						const player1Info = participantsInfo.find(
+							(p) => p.user_id === match.participant_ids[0]
+						);
+						const player2Info = participantsInfo.find(
+							(p) => p.user_id === match.participant_ids[1]
+						);
+
+						match.player1_score = player1Info?.final_score ?? null;
+						match.player2_score = player2Info?.final_score ?? null;
+						match.player1_rating_after = player1Info?.rating ?? null;
+						match.player2_rating_after = player2Info?.rating ?? null;
+					}
+					return match;
 				})
 				.filter((match): match is Match => match !== null); // nullを除外
 
 			return { matches, totalMatches };
 		} catch (error) {
 			throw new Error("Failed to paginate matches");
+		}
+	}
+
+	public async setMatchParticipantReady(
+		matchId: number,
+		userId: number,
+		isReady: boolean
+	): Promise<boolean> {
+		try {
+			const updateStmt = this.db.prepare(`
+				UPDATE match_participants
+				SET is_ready = ?
+				WHERE match_id = ? AND user_id = ?
+			`);
+
+			const result = updateStmt.run(isReady ? 1 : 0, matchId, userId);
+			return result.changes > 0;
+		} catch (error) {
+			throw new Error(`Failed to set match participant ready state: ${error}`);
+		}
+	}
+
+	public async getMatchParticipantReadyStates(matchId: number): Promise<Map<number, boolean>> {
+		try {
+			const selectStmt = this.db.prepare(`
+				SELECT user_id, is_ready
+				FROM match_participants
+				WHERE match_id = ?
+			`);
+
+			const rows = selectStmt.all(matchId) as Array<{ user_id: number; is_ready: number }>;
+			const readyStates = new Map<number, boolean>();
+
+			for (const row of rows) {
+				readyStates.set(row.user_id, row.is_ready === 1);
+			}
+
+			return readyStates;
+		} catch (error) {
+			throw new Error(`Failed to get match participant ready states: ${error}`);
+		}
+	}
+
+	public async addParticipant(matchId: number, userId: number): Promise<boolean> {
+		try {
+			// 既に参加者として存在するかチェック
+			const checkStmt = this.db.prepare(`
+				SELECT COUNT(*) as count
+				FROM match_participants
+				WHERE match_id = ? AND user_id = ?
+			`);
+			const result = checkStmt.get(matchId, userId) as { count: number };
+
+			if (result.count > 0) {
+				// 既に参加している場合はtrueを返す（重複追加は成功とみなす）
+				return true;
+			}
+
+			// 新規参加者として追加
+			const insertStmt = this.db.prepare(`
+				INSERT INTO match_participants (
+					user_id,
+					match_id,
+					is_winner,
+					final_score,
+					is_ready
+				)
+				VALUES (?, ?, ?, ?, ?)
+			`);
+
+			const insertResult = insertStmt.run(userId, matchId, 0, 0, 0);
+			return insertResult.changes > 0;
+		} catch (error) {
+			throw new Error(`Failed to add participant to match: ${error}`);
 		}
 	}
 }

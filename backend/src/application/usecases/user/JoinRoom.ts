@@ -1,6 +1,7 @@
 import { Room } from "../../../domain/entities/Room";
 import { User } from "../../../domain/entities/User";
 import { IRoomRepository } from "../../../domain/repositories/IRoomRepository";
+import logger from "../../../infrastructure/logging/logging";
 
 export class JoinRoom {
 	constructor(private roomRepository: IRoomRepository) {}
@@ -15,7 +16,7 @@ export class JoinRoom {
 	async execute(joinRoomId: number, user: User): Promise<boolean> {
 		const room: Room | null = await this.roomRepository.findByRoomId(joinRoomId);
 		if (!room) {
-			console.log(`Room with ID ${joinRoomId} not found.`);
+			logger.warn(`Room with ID ${joinRoomId} not found.`);
 			return false;
 		}
 
@@ -23,9 +24,8 @@ export class JoinRoom {
 		try {
 			room.addParticipant(user);
 			await this.roomRepository.update(room);
-			console.log(`User with ID ${user.user_id} joined room with ID ${joinRoomId}.`);
 		} catch (error) {
-			console.error(
+			logger.error(
 				`Error adding user with ID ${user.user_id} to room with ID ${joinRoomId}:`,
 				error
 			);

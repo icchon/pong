@@ -1,18 +1,14 @@
 import { useState, useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../app/index";
-import { useUser } from "../../app/model/UserContext";
-import { NicknamePopup } from "../../features/online-menu/ui/NicknamePopup";
 import { TournamentJoinPopup } from "../../features/join-tournament-game";
 import { DuelJoinPopup } from "../../features/join-duel-game";
 import { MenuContainer } from "../../widgets/menu-container";
 
 const OnlineMain = () => {
 	const auth = useContext(AuthContext);
-	const { user } = useUser();
 	const navigate = useNavigate();
 
-	const [nicknamePopup, setNicknamePopup] = useState(false);
 	const [duelPopup, setDuelPopup] = useState(false);
 	const [tournamentPopup, setTournamentPopup] = useState(false);
 
@@ -23,7 +19,8 @@ const OnlineMain = () => {
 		}
 	}, [auth?.isAuthenticated, navigate]);
 
-	// ニックネームが設定されていない場合はポップアップを表示
+
+	// ニックネームが設定されていない場合はポップアップを表示（現在は非表示）
 	// useEffect(() => {
 	// 	if (auth?.isAuthenticated && (!user || user.name === "")) {
 	// 		setNicknamePopup(true);
@@ -56,6 +53,17 @@ const OnlineMain = () => {
 		setTournamentPopup(false);
 	};
 
+	const handleLogout = async () => {
+		try {
+			await auth?.logout();
+			navigate("/");
+		} catch (error) {
+			console.error("Logout error:", error);
+			// エラーが発生してもホームにリダイレクト
+			navigate("/");
+		}
+	};
+
 	return (
 		<div className="flex flex-col justify-center items-center h-screen">
 			<MenuContainer
@@ -66,23 +74,27 @@ const OnlineMain = () => {
 				]}
 			/>
 
-			{nicknamePopup && (
-				<NicknamePopup
-					onClose={() => setNicknamePopup(false)}
-					onSave={handleSaveNickname}
-				/>
-			)}
+			{/* ニックネームポップアップは現在無効化 */}
 
 			{duelPopup && <DuelJoinPopup onClose={handleCloseDuelPopup} />}
 
 			{tournamentPopup && <TournamentJoinPopup onClose={handleCloseTournamentPopup} />}
 
-			<button
-				className="border-1 hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)] py-2 px-4 rounded-md mt-8 orbitron-400"
-				onClick={() => navigate("/settings/security")}
-			>
-				Setup 2FA
-			</button>
+			<div className="flex flex-col gap-4 mt-8">
+				<button
+					className="border-1 hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)] py-2 px-4 rounded-md orbitron-400"
+					onClick={() => navigate("/settings/security")}
+				>
+					Setup 2FA
+				</button>
+
+				<button
+					className="border-1 hover:text-red-400 hover:bg-red-900/20 py-2 px-4 rounded-md orbitron-400 text-red-300 border-red-400"
+					onClick={handleLogout}
+				>
+					Logout
+				</button>
+			</div>
 		</div>
 	);
 };

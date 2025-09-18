@@ -3,6 +3,7 @@ import { TournamentMatch } from "../../../domain/entities/TournamentMatch";
 import { Status } from "../../../domain/entities/Room";
 import { ITournamentRepository } from "../../../domain/repositories/ITournamentRepository";
 import { Database } from "better-sqlite3";
+import logger from "../../logging/logging";
 
 type TournamentRow = {
 	tournament_id: number;
@@ -37,7 +38,7 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 			roomId,
 			null, // winner_idは初期状態ではnull
 			"Tournament", // (仮)トーナメント名はゲームタイプを使用
-			participants.length, // 参加者数
+			4, // 最大参加者数を4人固定
 			"waiting" // 初期状態は"waiting"
 		);
 
@@ -54,10 +55,16 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 			tournamentInsertInfo.lastInsertRowid
 		) as TournamentRow;
 
-		return Tournament.toInstance(newTournament, participants) as Tournament;
+		const participantObjects = participants.map((id) => ({ user_id: id }));
+		return Tournament.toInstance(newTournament, participantObjects) as Tournament;
 	}
 
 	public async update(tournament: Tournament): Promise<void> {
+		logger.debug(`Updating tournament ${tournament.tournament_id}`);
+		logger.debug(
+			`Tournament values - winner_id: ${tournament.winner_id}, status: ${tournament.status}, finished_at: ${tournament.finished_at}`
+		);
+
 		const tournamentUpdateStmt = this.db.prepare(`
             UPDATE
                 tournaments
@@ -73,9 +80,13 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 		const result = tournamentUpdateStmt.run(
 			tournament.winner_id,
 			tournament.status,
-			tournament.updated_at, // 引数じゃない方が良いかも
-			tournament.finished_at,
+			tournament.updated_at ? tournament.updated_at.toISOString() : null,
+			tournament.finished_at ? tournament.finished_at.toISOString() : null,
 			tournament.tournament_id
+		);
+
+		logger.debug(
+			`Tournament update result - changes: ${result.changes}, lastInsertRowid: ${result.lastInsertRowid}`
 		);
 
 		if (result.changes > 0) {
@@ -137,7 +148,7 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 			tournamentMatch.match_id,
 			tournamentMatch.round_number,
 			tournamentMatch.match_order_in_round,
-			tournamentMatch.is_bye
+			tournamentMatch.is_bye ? 1 : 0
 		);
 
 		if (result.changes > 0) {
@@ -187,5 +198,26 @@ export class SqliteTournamentRepository implements ITournamentRepository {
 		) as TournamentRow;
 
 		return TournamentMatch.toInstance(tournamentMatchRow);
+	}
+
+	public async findTournamentMatchesByTournamentId(
+		tournamentId: number
+	): Promise<TournamentMatch[]> {
+		const tournamentMatchesFindStmt = this.db.prepare(`
+			SELECT
+				*
+			FROM
+				tournament_matches
+			WHERE
+				tournament_id = ?
+			ORDER BY
+				round_number ASC,
+				match_order_in_round ASC
+		`);
+
+		const tournamentMatchRows = tournamentMatchesFindStmt.all(tournamentId) as any[];
+		return tournamentMatchRows
+			.map((row) => TournamentMatch.toInstance(row))
+			.filter((match): match is TournamentMatch => match !== null);
 	}
 }

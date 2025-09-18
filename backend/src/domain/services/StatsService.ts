@@ -12,53 +12,29 @@ export class StatsService {
 	) {}
 
 	public async updateUsersStats(match: Match, room: Room): Promise<void> {
-		console.log(
-			`[StatsService] updateUsersStats called for match ${match.match_id}, game_type: ${room.game_type}`
-		);
-
 		const winnerId: number = match.winner_id as number;
 		const loserId: number = match.participant_ids.find((id) => id !== winnerId) as number;
-
-		console.log(`[StatsService] Winner ID: ${winnerId}, Loser ID: ${loserId}`);
-		console.log(`[StatsService] Match participant_ids: ${match.participant_ids}`);
 
 		const { winnerStats, loserStats } = await this.findUserGameStats(
 			{ winnerId, loserId },
 			room.game_type
 		);
 
-		console.log(
-			`[StatsService] Current stats - Winner: ${winnerStats.currentRating}, Loser: ${loserStats.currentRating}`
-		);
-
 		const { newWinnerRating, newLoserRating } = this.calculateEloRating({
 			winnerStats,
 			loserStats,
 		});
-
-		console.log(
-			`[StatsService] New ratings - Winner: ${newWinnerRating}, Loser: ${newLoserRating}`
-		);
-
 		// entitieを更新
 		winnerStats.updateWins(newWinnerRating);
 		loserStats.updateLosses(newLoserRating);
-
-		console.log(
-			`[StatsService] Updated entities - Winner wins: ${winnerStats.totalWins}, Loser losses: ${loserStats.totalLosses}`
-		);
 
 		// user_game_statsを更新
 		await this.userGameStatsRepository.update(winnerStats);
 		await this.userGameStatsRepository.update(loserStats);
 
-		console.log(`[StatsService] Repository updates completed`);
-
 		// rating_historyを記録
 		await this.ratingHistoryRepository.create(winnerStats, match.match_id);
 		await this.ratingHistoryRepository.create(loserStats, match.match_id);
-
-		console.log(`[StatsService] ✅ Rating history recorded for match ${match.match_id}`);
 	}
 
 	private async findUserGameStats(
@@ -87,8 +63,10 @@ export class StatsService {
 		const expectedScoreLoser =
 			1 / (1 + Math.pow(10, (winnerStats.currentRating - loserStats.currentRating) / 400));
 
-		const newWinnerRating = winnerStats.currentRating + K * (1 - expectedScoreWinner);
-		const newLoserRating = loserStats.currentRating + K * (0 - expectedScoreLoser);
+		const newWinnerRating = Math.round(
+			winnerStats.currentRating + K * (1 - expectedScoreWinner)
+		);
+		const newLoserRating = Math.round(loserStats.currentRating + K * (0 - expectedScoreLoser));
 
 		return { newWinnerRating, newLoserRating };
 	}

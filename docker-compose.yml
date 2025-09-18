@@ -33,9 +33,16 @@ services:
       - /usr/src/app/backend/dist
       - ${DB_PATH}:/db
       - api_logs:/usr/src/app/backend/logs
+      - vault_init:/vault/secrets:ro # AppRoleのIDを読み込む
     env_file:
       - ./backend/.env
-    depends_on: []
+    environment:
+      - VAULT_ADDR=http://vault:8200
+      - VAULT_TOKEN=my-root-token
+      - APPROLE_ROLE_ID_PATH=/vault/secrets/role_id
+      - APPROLE_SECRET_ID_PATH=/vault/secrets/secret_id
+    depends_on:
+      - vault-setup
     platform: linux/amd64
     networks:
       - transcendence_dev_network
@@ -68,6 +75,42 @@ services:
     environment:
       - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
     platform: linux/amd64
+    networks:
+      - transcendence_dev_network
+
+  vault:
+    image: hashicorp/vault:latest
+    container_name: vault
+    ports:
+      - "8200:8200"
+      - "8201:8201"
+    volumes:
+      - vault_init:/vault/init    # 初期化情報を共有
+      - vault_data:/vault/file    # Raftストレージ用
+      - vault_logs:/vault/logs    # 監査ログ用
+      - ./vault/vault-prod.hcl:/vault/config/vault-prod.hcl:ro
+    command: "vault server -config=/vault/config/vault-prod.hcl"
+    environment:
+      - VAULT_ADDR=http://127.0.0.1:8200
+      - VAULT_API_ADDR=http://vault:8200
+      - VAULT_CLUSTER_ADDR=https://vault:8201
+    cap_add:
+      - IPC_LOCK
+    networks:
+      - transcendence_dev_network
+
+  vault-setup:
+    build:
+      context: ./vault
+      dockerfile: Dockerfile
+    container_name: vault-setup
+    depends_on:
+      - vault
+    volumes:
+      - vault_init:/vault/init  # 初期化情報を共有
+    environment:
+      - VAULT_ADDR=http://vault:8200
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
     networks:
       - transcendence_dev_network
 
@@ -294,6 +337,10 @@ volumes:
     driver: local
   filebeat_data:
   api_logs:
+  vault_data:
+  vault_logs:
+  vault_init:
+  vault_audit_logs:
 
   devops_certs:
     name: devops_certs

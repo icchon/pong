@@ -13,6 +13,7 @@ import {
 import { GameManager } from "./GameManager";
 import { GameSetting } from "../../../domain/game/GameSetting";
 import { IGameSettingsRepository } from "../../../domain/repositories/IGameSettingsRepository";
+import logger from "../../../infrastructure/logging/logging";
 
 export class GameStartService {
 	constructor(
@@ -28,22 +29,20 @@ export class GameStartService {
 	): Promise<
 		Result<Match, RoomNotFoundError | RoomInvalidStateError | RoomNotReadyError | Error>
 	> {
-		console.log(`Attempting to create a match from room: ${roomId}`);
-
 		const room: Room | null = await this.roomRepository.findByRoomId(roomId);
 
 		if (!room) {
-			console.error(`Room with ID ${roomId} not found.`);
+			logger.error(`Room with ID ${roomId} not found.`);
 			return err(new RoomNotFoundError());
 		}
 
 		if (room.status !== "waiting") {
-			console.error(`Room with ID ${roomId} is already started or finished.`);
+			logger.error(`Room with ID ${roomId} is already started or finished.`);
 			return err(new RoomInvalidStateError());
 		}
 
 		if (room.participants.length !== room.max_participants) {
-			console.error(
+			logger.error(
 				`Room with ID ${roomId} does not have the required number of participants.`
 			);
 			return err(new RoomNotReadyError());
@@ -57,7 +56,7 @@ export class GameStartService {
 				participantIds[0],
 				participantIds[1],
 			]);
-			console.error(`Match created successfully from room ${roomId}:`, match);
+			logger.error(`Match created successfully from room ${roomId}:`, match);
 
 			room.gameStart();
 			await this.roomRepository.update(room);
@@ -68,16 +67,13 @@ export class GameStartService {
 			// ゲーム設定をDBから取得
 			const gameSettingsData = await this.gameSettingsRepository.findByRoomId(roomId);
 			const ballSpeed = gameSettingsData?.ball_speed || 10; // デフォルト値として10を使用
-			console.log(
-				`[GameStartService] Room ${roomId}: DB ball_speed = ${gameSettingsData?.ball_speed}, final ballSpeed = ${ballSpeed}`
-			);
 			const gameSetting = new GameSetting(roomId, ballSpeed);
 			this.gameManager.startNewGame(match, gameSetting);
 
 			return ok(match);
 		} catch (error: any) {
 			this.uow.rollback();
-			console.error(`Error creating match from room ${roomId}: ${error.message}`);
+			logger.error(`Error creating match from room ${roomId}: ${error.message}`);
 			return err(new Error(`Error creating match from room ${roomId}: ${error.message}`));
 		}
 	}
