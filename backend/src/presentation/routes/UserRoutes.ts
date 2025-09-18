@@ -4,7 +4,7 @@ import { AuthController } from "../controllers/AuthController";
 import { requireMfa } from "../middlewares/requireMfa";
 type ChangeNicknameRoute = {
 	Body: { nickname: string };
-}
+};
 
 export function createUserRoutes(
 	fastify: FastifyInstance,
@@ -18,7 +18,7 @@ export function createUserRoutes(
 	fastify.post("/api/auth/logout", authController.handleLogout.bind(authController));
 	fastify.patch<ChangeNicknameRoute>(
 		"/api/users/me/nickname",
-		{ preHandler: [fastify.authenticate, requireMfa("nickname_change" )] },
+		{ preHandler: [fastify.authenticate, requireMfa("nickname_change")] },
 		userController.handleChangeNickname.bind(userController)
 	);
 

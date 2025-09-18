@@ -1,7 +1,11 @@
 import { IMfaRepository } from "../../../domain/repositories/IMfaRepository";
 import { authenticator } from "otplib";
 import QRCode from "qrcode";
-import { MfaAlreadyEnabledError, StartMfaSetupInputDTO, StartMfaSetupOutputDTO } from "./dto/MfaSetup.dto";
+import {
+	MfaAlreadyEnabledError,
+	StartMfaSetupInputDTO,
+	StartMfaSetupOutputDTO,
+} from "./dto/MfaSetup.dto";
 
 export class StartMfaSetup {
 	constructor(

@@ -26,6 +26,6 @@ export type VerifyMfaSetupResultDTO =
 export class MfaAlreadyEnabledError extends Error {
 	constructor() {
 		super("MFA already enabled");
-		this.name = "MfaAlreadyEnabledError"
+		this.name = "MfaAlreadyEnabledError";
 	}
 }

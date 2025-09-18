@@ -2,11 +2,13 @@ import { createContext, useState, useContext, useCallback, useEffect } from "rea
 import type { ReactNode } from "react";
 import type { UserData } from "@pong/shared/types/userData";
 import { useAuth } from "./AuthContext";
+import { React } from "react";
 
 interface UserContextType {
 	user: UserData | null;
 	isLoading: boolean;
 	error: string | null;
+	setUser: React.Dispatch<ReactNode.SetStateAction<UserData | null>>;
 	refetchUser: () => Promise<void>;
 }
 

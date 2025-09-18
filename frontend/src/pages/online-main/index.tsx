@@ -24,11 +24,11 @@ const OnlineMain = () => {
 	}, [auth?.isAuthenticated, navigate]);
 
 	// ニックネームが設定されていない場合はポップアップを表示
-	useEffect(() => {
-		if (auth?.isAuthenticated && (!user || user.name === "")) {
-			setNicknamePopup(true);
-		}
-	}, [auth?.isAuthenticated, user]);
+	// useEffect(() => {
+	// 	if (auth?.isAuthenticated && (!user || user.name === "")) {
+	// 		setNicknamePopup(true);
+	// 	}
+	// }, [auth?.isAuthenticated, user]);
 
 	const handleSaveNickname = (nickname: string) => {
 		// TODO: ニックネームをバックエンドに保存する処理

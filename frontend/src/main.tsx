@@ -18,3 +18,11 @@ createRoot(document.getElementById("root")!).render(
 	</BrowserRouter>
 	// </StrictMode>
 );
+
+// <APIAuthProvider>
+// 	<BrowserRouter>
+// 		<WebSocketProvider>
+// 			<App />
+// 		</WebSocketProvider>
+// 	</BrowserRouter>
+// </APIAuthProvider>

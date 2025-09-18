@@ -12,8 +12,8 @@ import { Result, ok, err } from "neverthrow";
 import { IUserRepository } from "../../domain/repositories/IUserRepository";
 import { UserData } from "@pong/shared/types/userData";
 import { UpdateUserUseCase } from "../../application/usecases/user/UpdateUser";
-import { GetUserUseCase } from "../../application/usecases/user/GetUser"
-type JwtPayload = { userId: number}; //これどこかでまとめるかも
+import { GetUserUseCase } from "../../application/usecases/user/GetUser";
+type JwtPayload = { userId: number }; //これどこかでまとめるかも
 
 export class UserController {
 	private readonly errorHandler: ControllerErrorHandler;

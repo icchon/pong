@@ -1,12 +1,17 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom"
+import { useState, useContext } from "react";
+import { useNavigate } from "react-router-dom";
 import { NameDisplay } from "../../entities/user/ui/NameDisplay";
 import { UserStatsPopup } from "../../shared/ui/UserStatsPopup";
 import { Button } from "../../shared/ui/Button";
+import { AuthContext } from "../../app";
 
 export const UserProfile = ({ name, userId }: { name: string; userId?: number }) => {
 	const [showStats, setShowStats] = useState(false);
 	const navigate = useNavigate();
+	const { user } = useContext(AuthContext);
+	const displayname = user?.nickname ?? user?.name ?? name;
+	console.log("ctx user:", user);
+	console.log("display:", displayname);
 
 	return (
 		<div className="space-y-4">
@@ -31,7 +36,7 @@ export const UserProfile = ({ name, userId }: { name: string; userId?: number })
 					onClick={() => navigate("/settings/security")}
 					className="cursor-pointer underline hover:opacity-80"
 				>
-					<NameDisplay name={name} />
+					<NameDisplay name={displayname} />
 				</button>
 
 				<Button

@@ -24,9 +24,9 @@ export function requireMfa(
 			const payload = req.server.jwt.verify(raw, {
 				maxAge: opts?.maxAge ?? "5m",
 				clockTolerance: opts?.clockTolerance ?? 5,
-			}) as MfaJwt; 
+			}) as MfaJwt;
 			const user = req.user as JwtPayload | undefined;
-			if ( !user?.userId ) {
+			if (!user?.userId) {
 				return rep.code(401).send({ error: "Unauthorized" });
 			}
 

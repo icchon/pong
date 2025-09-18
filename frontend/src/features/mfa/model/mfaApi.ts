@@ -13,8 +13,8 @@ async function readError(res: Response) {
 export async function startMfaSetup(
 	authFetch: AuthContextType["authFetch"]
 ): Promise<SetupStartResponse> {
-	const res = await authFetch("/api/mfa/setup/start", { 
-		method: "POST"
+	const res = await authFetch("/api/mfa/setup/start", {
+		method: "POST",
 	});
 	if (!res.ok) {
 		throw new MfaError(await readError(res), res.status);

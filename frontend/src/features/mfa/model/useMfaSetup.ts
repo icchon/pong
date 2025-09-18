@@ -6,7 +6,6 @@ import { MfaError, type SetupStartResponse } from "./types";
 const toMsg = (error: unknown) => (error instanceof Error ? error.message : String(error));
 type Mode = "setup" | "verify";
 
-
 export function useMfaSetup() {
 	const { authFetch } = useContext(AuthContext);
 	const [qr, setQr] = useState<string>("");
@@ -17,8 +16,7 @@ export function useMfaSetup() {
 	const [msg, setMsg] = useState<string>("");
 	const [mode, setMode] = useState<Mode>("setup");
 	const [mfaToken, setMfaToken] = useState<string | null>(null); // 結果保持
-	
-	
+
 	const start = useCallback(async () => {
 		setMsg("");
 		setLoading(true);
@@ -28,11 +26,12 @@ export function useMfaSetup() {
 			setOtpauth(data.otpauth);
 			setMsg("AuthenticatorにQRを登録してください");
 		} catch (error) {
-			if (error instanceof MfaError && error.status === 409) { //ここだけtoMsgにできない？？
+			if (error instanceof MfaError && error.status === 409) {
+				//ここだけtoMsgにできない？？
 				setQr("");
 				setOtpauth("");
 				setMode("verify");
-				setMsg("2FAはすでに有効です。6桁コードを入力してください。")
+				setMsg("2FAはすでに有効です。6桁コードを入力してください。");
 			} else {
 				setMsg(`開始に失敗しました: ${toMsg(error)}`);
 			}
@@ -56,19 +55,26 @@ export function useMfaSetup() {
 		}
 	}, [authFetch, code]);
 
-	const verifyForPurpose = useCallback(async (purpose: string) => {
-		setMsg("");
-		setLoading(true);
-		try {
-			const { mfaToken, expiresIn } = await verifyMfaCode(authFetch, code, purpose);
-			setMfaToken(mfaToken);
-			setMsg(`認証OK。mfaToken を取得しました（有効 ${Math.floor(expiresIn / 60)} 分弱）`);
-		} catch (error) {
-			setMsg(`認証に失敗しました: ${error instanceof Error ? error.message : String(error)}`);
-		} finally {
-			setLoading(false);
-		}
-	}, [authFetch, code]);
+	const verifyForPurpose = useCallback(
+		async (purpose: string) => {
+			setMsg("");
+			setLoading(true);
+			try {
+				const { mfaToken, expiresIn } = await verifyMfaCode(authFetch, code, purpose);
+				setMfaToken(mfaToken);
+				setMsg(
+					`認証OK。mfaToken を取得しました（有効 ${Math.floor(expiresIn / 60)} 分弱）`
+				);
+			} catch (error) {
+				setMsg(
+					`認証に失敗しました: ${error instanceof Error ? error.message : String(error)}`
+				);
+			} finally {
+				setLoading(false);
+			}
+		},
+		[authFetch, code]
+	);
 
 	return {
 		mode,
@@ -85,8 +91,6 @@ export function useMfaSetup() {
 		verifyForPurpose,
 	};
 }
-
-
 
 // import { useCallback, useContext, useState } from "react";
 // import { AuthContext } from "../../../app";
@@ -175,4 +179,3 @@ export function useMfaSetup() {
 //     start, verify, verifyForPurpose, mfaToken
 //   };
 // }
-
