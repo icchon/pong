@@ -1,4 +1,5 @@
 // infrastructure
+import { VaultClient } from "./infrastructure/vault/VaultClient";
 import { createServer } from "./infrastructure/web/server";
 import { SqliteUserRepository } from "./infrastructure/database/repositories/SqliteUserRepository";
 import { SqliteMatchRepository } from "./infrastructure/database/repositories/SqliteMatchRepository";
@@ -75,9 +76,13 @@ async function main() {
 	const wsService = new WsService();
 	const wsController = new WsController();
 
+	// VaultClientをインスタンス化
+	const vaultClient = new VaultClient();
+	const googleAuthProvider = new GoogleAuthProvider(vaultClient); // GoogleAuthProviderに注入
+
 	// ユースケースとサービスのインスタンス化
 	const authService = new AuthService(userRepository, sessionRepository, {
-		google: new GoogleAuthProvider(),
+		google: googleAuthProvider,
 	});
 	const statsService = new StatsService(userGameStatsRepository, ratingHistoryRepository);
 	const tournamentService = new TournamentService(
