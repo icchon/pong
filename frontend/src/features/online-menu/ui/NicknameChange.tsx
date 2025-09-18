@@ -1,8 +1,7 @@
-import { useEffect, useContext } from "react";
+import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { NicknamePopup } from "./NicknamePopup";
 import { useNicknameChange } from "../model/useNicknameChange";
-import { AuthContext } from "../../../app";
 
 type NicknameState = { mfaToken?: string; msg?: string };
 
@@ -11,8 +10,7 @@ export function NicknameChange() {
 	const mfaToken = state?.mfaToken;
 	const infoMsg = state?.msg;
 	const navigate = useNavigate();
-	const { saveNickname, loading, error } = useNicknameChange();
-	const auth = useContext(AuthContext) as any;
+	const { saveNickname, error } = useNicknameChange();
 
 	// mfaTokenが無ければ戻す（リロード直後など）
 	useEffect(() => {

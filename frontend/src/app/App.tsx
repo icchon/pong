@@ -24,7 +24,6 @@ function App() {
 						<Route path="/settings/security" element={<MfaSetup />} />
 						<Route path="/settings/nickname" element={<NicknameChange />} />
 						<Route path="*" element={<Navigate to="/" replace />} />
-
 					</Route>
 				</Routes>
 			</main>

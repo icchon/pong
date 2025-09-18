@@ -1,6 +1,6 @@
 import { useMfaSetup } from "../model/useMfaSetup";
 import { useContext, useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../../app";
 import { Title } from "../../../shared/ui/Title";
 import { Button } from "../../../shared/ui/Button";
@@ -19,7 +19,6 @@ export function MfaSetup() {
 	}, [auth?.isAuthenticated, navigate]);
 
 	const {
-		mode,
 		qr,
 		otpauth,
 		code,

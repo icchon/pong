@@ -9,7 +9,7 @@ export const UserProfile = ({ name, userId }: { name: string; userId?: number })
 	const [showStats, setShowStats] = useState(false);
 	const navigate = useNavigate();
 	const { user } = useContext(AuthContext);
-	const displayname = user?.nickname ?? user?.name ?? name;
+	const displayname = user?.name ?? name;
 	console.log("ctx user:", user);
 	console.log("display:", displayname);
 

@@ -19,7 +19,6 @@ const OnlineMain = () => {
 		}
 	}, [auth?.isAuthenticated, navigate]);
 
-
 	// ニックネームが設定されていない場合はポップアップを表示（現在は非表示）
 	// useEffect(() => {
 	// 	if (auth?.isAuthenticated && (!user || user.name === "")) {
@@ -27,15 +26,15 @@ const OnlineMain = () => {
 	// 	}
 	// }, [auth?.isAuthenticated, user]);
 
-	const handleSaveNickname = (nickname: string) => {
-		// TODO: ニックネームをバックエンドに保存する処理
-		console.log("Saving nickname:", nickname);
-		// TODO: UserContextでユーザー名更新処理を実装
-		// if (user) {
-		//     user.name = nickname; // UserContextで更新する必要がある
-		// }
-		setNicknamePopup(false);
-	};
+	// const handleSaveNickname = (nickname: string) => {
+	// 	// TODO: ニックネームをバックエンドに保存する処理
+	// 	console.log("Saving nickname:", nickname);
+	// 	// TODO: UserContextでユーザー名更新処理を実装
+	// 	// if (user) {
+	// 	//     user.name = nickname; // UserContextで更新する必要がある
+	// 	// }
+	// 	setNicknamePopup(false);
+	// };
 
 	const handleDuelClick = () => {
 		setDuelPopup(true);
