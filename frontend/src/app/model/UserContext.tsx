@@ -1,4 +1,13 @@
-import { createContext, useState, useContext, useCallback, useEffect, type ReactNode, type Dispatch, type SetStateAction } from "react";
+import {
+	createContext,
+	useState,
+	useContext,
+	useCallback,
+	useEffect,
+	type ReactNode,
+	type Dispatch,
+	type SetStateAction,
+} from "react";
 import type { UserData } from "@pong/shared/types/userData";
 import { useAuth } from "./AuthContext";
 

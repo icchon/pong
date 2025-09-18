@@ -2,6 +2,7 @@ import { useCallback, useContext, useState } from "react";
 import { AuthContext } from "../../../app";
 import { updateNickname } from "./nicknameApi";
 import { useUser } from "../../../app/model/UserContext";
+import type { UserData } from "@pong/shared/types/userData";
 
 export function useNicknameChange() {
 	const auth = useContext(AuthContext);
@@ -17,7 +18,7 @@ export function useNicknameChange() {
 			try {
 				const newNickname = await updateNickname(authFetch, mfaToken, nickname);
 				if (typeof setUser === "function") {
-					setUser((prev: { name?: string; nickname?: string } | null) =>
+					setUser((prev: UserData | null) =>
 						prev ? { ...prev, nickname: newNickname, name: newNickname } : prev
 					);
 				}
