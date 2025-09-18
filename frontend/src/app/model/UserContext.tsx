@@ -16,6 +16,9 @@ const UserContext = createContext<UserContextType>({
 	user: null,
 	isLoading: false,
 	error: null,
+	setUser: () => {
+		throw new Error("UserProvider is missing");
+	},
 	refetchUser: async () => {},
 });
 
@@ -66,6 +69,7 @@ export function UserProvider({ children }: Props) {
 		user,
 		isLoading,
 		error,
+		setUser,
 		refetchUser: fetchUser,
 	};
 
