@@ -12,6 +12,7 @@ import { Result, ok, err } from "neverthrow";
 import { IUserRepository } from "../../domain/repositories/IUserRepository";
 import { UserData } from "@pong/shared/types/userData";
 import { UpdateUserUseCase } from "../../application/usecases/user/UpdateUser";
+import { GetUserUseCase } from "../../application/usecases/user/GetUser"
 type JwtPayload = { userId: number}; //これどこかでまとめるかも
 
 export class UserController {
@@ -23,7 +24,8 @@ export class UserController {
 		private getUserStats: UserStats,
 		private getUserMatchHistory: UserMatchHistory,
 		private userRepository: IUserRepository,
-		private updateUserUseCase: UpdateUserUseCase
+		private updateUserUseCase: UpdateUserUseCase,
+		private getUserUseCase: GetUserUseCase
 	) {
 		this.errorHandler = new ControllerErrorHandler();
 	}
@@ -172,12 +174,12 @@ export class UserController {
 			}
 
 			const nickname = (req.body?.nickname ?? "").trim();
-			// ここでバリデーションを入れる予定・SQLインジェクションをここでやりましょう
+			// ここでバリデーションを入れる予定
 			if (!nickname) {
 				return rep.code(400).send({ error: "Nickname is required" });
 			}
 			if (nickname.length < 1 || nickname.length > 10) {
-				return rep.code(400).send({ error: "Nickname must be 1-20 characters" });
+				return rep.code(400).send({ error: "Nickname must be 1-10 characters" });
 			}
 			if (!/^[a-zA-Z0-9_-]+$/.test(nickname)) {
 				return rep.code(400).send({ error: "Nickname allows [a-zA-Z0-9_-] only" });
@@ -187,7 +189,11 @@ export class UserController {
 			if (!updated) {
 				return rep.code(404).send({ error: "User not found" });
 			}
-			return rep.code(200).send({ userId: user.userId, nickname });
+			const savedname = await this.getUserUseCase.execute(user.userId);
+			if (!savedname) {
+				return rep.code(404).send({ error: "User not found" });
+			}
+			return rep.code(200).send({ ok: true, userId: user.userId, nickname: savedname.name });
 		} catch (error) {
 			console.error("Failed to change nickname", error);
 			return rep.code(500).send({ error: "Internal Server Error" });

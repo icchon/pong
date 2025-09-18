@@ -46,6 +46,8 @@ import { createMfaRoutes } from "./presentation/routes/MfaRoutes";
 import { AuthController } from "./presentation/controllers/AuthController";
 
 import Database from "better-sqlite3";
+import { UpdateUserUseCase } from "./application/usecases/user/UpdateUser";
+import { GetUserUseCase } from "./application/usecases/user/GetUser";
 
 const dbpath = process.env.BE_DB_PATH;
 
@@ -108,6 +110,8 @@ async function main() {
 		userRepository
 	);
 	const getUserMatchHistory = new UserMatchHistory(matchRepository, userRepository);
+	const updateUserUseCase = new UpdateUserUseCase(userRepository);
+	const getUserUseCase = new GetUserUseCase(userRepository);
 
 	// コントローラーとルート登録
 	const userController = new UserController(
@@ -115,7 +119,9 @@ async function main() {
 		findOrCreateUser,
 		getUserStats,
 		getUserMatchHistory,
-		userRepository
+		userRepository,
+		updateUserUseCase,
+		getUserUseCase
 	);
 	const authController = new AuthController(sessionRepository);
 	const matchController = new MatchController(roomService, gameStartService, userRepository);

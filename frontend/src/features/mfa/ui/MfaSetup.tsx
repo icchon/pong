@@ -1,34 +1,65 @@
 import { useMfaSetup } from "../model/useMfaSetup";
-import { useContext, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useContext, useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../../../app";
 import { Title } from "../../../shared/ui/Title";
 import { Button } from "../../../shared/ui/Button";
 import { TextInput } from "../../../shared/ui/TextInput";
 
+
 export function MfaSetup() {
 	// 認証されていない場合はホームにリダイレクト
 	const auth = useContext(AuthContext);
 	const navigate = useNavigate();
+  const [hideGuides, setHideGuides] = useState(false);
+  const [showEnable, setShowEnable] = useState(true);
 	useEffect(() => {
 		if (!auth?.isAuthenticated) {
 			navigate("/");
 		}
 	}, [auth?.isAuthenticated, navigate]);
 
-	const { qr, otpauth, code, enabled, loading, msg, setCode, start, verify } = useMfaSetup();
+	const { mode, qr, otpauth, code, enabled, loading, msg, 
+			setCode, start, verify, verifyForPurpose, mfaToken } = useMfaSetup();
+
+  useEffect(() => {
+    if (mfaToken) {
+      navigate("/settings/nickname", {
+        state: {
+          mfaToken,
+          msg: "認証OK。mfaTokenを取得しました(有効5分弱)",
+        },
+      });
+    }
+  }, [mfaToken, navigate]);
+  
+	const handleStart = () => {
+    setHideGuides(true);
+    setShowEnable(false);
+    start();
+  }
 
 	return (
 		<div className="flex flex-col justify-center items-center h-screen p-8">
 			<div className="max-w-md space-y-6 bg-[var(--background)] border border-[var(--primary)] p-8 rounded-lg">
-				<Title text="2FA SETUP" variant="secondary" />
+				<Title text="ニックネーム 設定" variant="secondary" />
+				{/* <Title text={title} variant="secondary" /> */}
+				
+        {!hideGuides && (
+          <div className="text-xs text-[var(--secondary)] orbitron-400">
+            セットアップがまだの方はこちらクリック
+          </div>
+        )}
 
 				{/* ステップ1: セットアップ開始 */}
-				<Button
-					text={loading ? "CONNECTING..." : "ENABLE 2FA"}
-					onClick={start}
-					disabled={loading}
-				/>
+				{showEnable && (
+          <Button
+            text={loading ? "CONNECTING..." : "ENABLE 2FA"}
+            onClick={handleStart}
+            disabled={loading}
+          />
+        )}
+
 
 				{/* QR と手動入力情報 */}
 				{qr && (
@@ -54,25 +85,34 @@ export function MfaSetup() {
 					</div>
 				)}
 
+        {!hideGuides && (
+          <div className="text-xs text-[var(--secondary)] orbitron-400">
+            すでにセットアップしている方は６桁コードを入力
+          </div>
+        )}
+
 				{/* ステップ2: 6桁コードの検証 */}
-				{qr && (
-					<div className="space-y-4">
-						<label className="block text-sm text-[var(--secondary)] font-bold orbitron-500">
-							6-DIGIT CODE
-						</label>
-						<TextInput
-							value={code}
-							onChange={(e) => setCode(e.target.value)}
-							placeholder="123456"
-							disabled={loading}
-						/>
-						<Button
-							text="VERIFY & ACTIVATE"
-							onClick={verify}
-							disabled={loading || code.length !== 6}
-						/>
-					</div>
-				)}
+				<div className="space-y-4">
+					<label className="block text-sm text-[var(--secondary)] font-bold orbitron-500">
+						6-DIGIT CODE
+					</label>
+					<TextInput
+						value={code}
+						onChange={(e) => setCode(e.target.value)}
+						placeholder="123456"
+						disabled={loading}
+					/>
+	        <Button
+            text={qr ? "VERIFY & ACTIVATE" : "VERIFY CODE"}
+            onClick={
+              qr
+                ? verify
+                : () => verifyForPurpose("nickname_change")
+            }
+            disabled={loading || code.length !== 6}
+          />
+				</div>
+				
 
 				{/* 結果・メッセージ */}
 				{!!msg && (
@@ -104,3 +144,4 @@ export function MfaSetup() {
 		</div>
 	);
 }
+

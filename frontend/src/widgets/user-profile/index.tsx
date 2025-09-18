@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom"
 import { NameDisplay } from "../../entities/user/ui/NameDisplay";
 import { UserStatsPopup } from "../../shared/ui/UserStatsPopup";
 import { Button } from "../../shared/ui/Button";
 
 export const UserProfile = ({ name, userId }: { name: string; userId?: number }) => {
 	const [showStats, setShowStats] = useState(false);
+	const navigate = useNavigate();
 
 	return (
 		<div className="space-y-4">
@@ -24,7 +26,13 @@ export const UserProfile = ({ name, userId }: { name: string; userId?: number })
 					/>
 				</svg>
 
-				<NameDisplay name={name} />
+				<button
+					type="button"
+					onClick={() => navigate("/settings/security")}
+					className="cursor-pointer underline hover:opacity-80"
+				>
+					<NameDisplay name={name} />
+				</button>
 
 				<Button
 					text={showStats ? "Hide Stats" : "View Stats"}
