@@ -11,9 +11,10 @@ export interface Ball {
     };
 }
 
-// "game.start" 
+// "game.start"
 export interface GameStartData {
     ball: Ball;
+    delay: number;
 }
 
 // "game.event" 

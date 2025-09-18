@@ -63,13 +63,9 @@ export class GameManager {
 			this.wsService,
 			onGameEndCallback,
 			this.statsService,
-			this.matchRepository
+			this.matchRepository,
+			tournamentBroadcaster // コンストラクターで直接渡す
 		);
-
-		// トーナメント用broadcaster設定
-		if (tournamentBroadcaster) {
-			gameService.setTournamentBroadcaster(tournamentBroadcaster);
-		}
 
 		this.activeGames.set(match.room_id, gameService);
 	}

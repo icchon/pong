@@ -7,9 +7,9 @@ const DuelLobbyWrapper = (
 ) => <GameLobby {...props} gameType="duel" useLobbyHook={useDuelLobby} />;
 
 // DuelRenderコンポーネントをGameRenderでラップ
-const DuelRenderWrapper = (props: React.ComponentProps<typeof GameRender>) => (
-	<GameRender {...props} gameType="duel" />
-);
+const DuelRenderWrapper = (props: React.ComponentProps<typeof GameRender>) => {
+	return <GameRender {...props} gameType="duel" />;
+};
 
 const Duel = () => {
 	return (

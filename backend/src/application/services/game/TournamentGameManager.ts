@@ -373,8 +373,21 @@ export class TournamentGameManager {
 			const tournamentBroadcaster = (message: string) => {
 				const tournament = this.activeTournaments.get(tournamentId);
 				if (tournament) {
+					const messageObj = JSON.parse(message);
+
+					let successCount = 0;
+					let failCount = 0;
+
 					for (const participantId of tournament.participant_ids) {
 						const sent = this.wsService.sendMessageToUser(participantId, message);
+						if (sent) {
+							successCount++;
+						} else {
+							logger.warn(
+								`[TournamentGameManager] Failed to send ${messageObj.type} to participant ${participantId}`
+							);
+							failCount++;
+						}
 					}
 				} else {
 					logger.warn(
@@ -797,6 +810,65 @@ export class TournamentGameManager {
 		return await this.buildTournamentStatusData(tournamentId, tournament);
 	}
 
+	// Public method to get tournament bracket data (for state restoration)
+	public async getTournamentBracket(roomId: number): Promise<TournamentBracketData | null> {
+		const tournamentId = this.roomToTournament.get(roomId);
+		if (!tournamentId) {
+			logger.warn(`[TournamentGameManager] No tournament found for room ${roomId}`);
+			return null;
+		}
+
+		const tournament = this.activeTournaments.get(tournamentId);
+		if (!tournament) {
+			logger.warn(
+				`[TournamentGameManager] Tournament ${tournamentId} not found in active tournaments`
+			);
+			return null;
+		}
+
+		return await this.buildTournamentBracketData(tournamentId);
+	}
+
+	private async buildTournamentBracketData(tournamentId: number): Promise<TournamentBracketData> {
+		const tournamentMatches =
+			await this.tournamentRepository.findTournamentMatchesByTournamentId(tournamentId);
+
+		const rounds: { round_number: number; matches: TournamentMatchInfo[] }[] = [];
+
+		// ラウンドごとにグループ化
+		const roundMap = new Map<number, TournamentMatchInfo[]>();
+
+		for (const tmatch of tournamentMatches) {
+			const match = await this.matchRepository.findById(tmatch.match_id);
+			if (!match) {
+				logger.warn(
+					`[TournamentGameManager] Match ${tmatch.match_id} not found in database`
+				);
+				continue;
+			}
+
+			const matchInfo = await this.buildMatchInfo(tmatch, match);
+
+			if (!roundMap.has(tmatch.round_number)) {
+				roundMap.set(tmatch.round_number, []);
+			}
+			roundMap.get(tmatch.round_number)!.push(matchInfo);
+		}
+
+		// Map を配列に変換
+		for (const [roundNumber, matches] of roundMap.entries()) {
+			rounds.push({ round_number: roundNumber, matches });
+		}
+
+		// ラウンド番号でソート
+		rounds.sort((a, b) => a.round_number - b.round_number);
+
+		return {
+			tournament_id: tournamentId.toString(),
+			rounds,
+		};
+	}
+
 	private async buildTournamentStatusData(
 		tournamentId: number,
 		tournament: Tournament
@@ -856,6 +928,15 @@ export class TournamentGameManager {
 			return;
 		}
 
+		// Get current room participants (includes spectators who joined mid-tournament)
+		const room = await this.roomRepository.findByRoomId(tournament.room_id);
+		if (!room) {
+			logger.warn(
+				`[TournamentGameManager] Room ${tournament.room_id} not found for status broadcast`
+			);
+			return;
+		}
+
 		// Use the shared status building logic
 		const statusData = await this.buildTournamentStatusData(tournamentId, tournament);
 
@@ -864,12 +945,12 @@ export class TournamentGameManager {
 			data: statusData,
 		});
 
-		// 全参加者にブロードキャスト
-		for (const participantId of tournament.participant_ids) {
-			const sent = this.wsService.sendMessageToUser(participantId, message);
+		// Send to all current room participants (includes spectators)
+		for (const participant of room.participants) {
+			const sent = this.wsService.sendMessageToUser(participant.user_id, message);
 			if (!sent) {
 				logger.error(
-					`[TournamentGameManager] Failed to send tournament.status to user ${participantId}`
+					`[TournamentGameManager] Failed to send tournament.status to user ${participant.user_id}`
 				);
 			}
 		}
@@ -884,52 +965,31 @@ export class TournamentGameManager {
 			return;
 		}
 
-		const tournamentMatches =
-			await this.tournamentRepository.findTournamentMatchesByTournamentId(tournamentId);
-
-		const rounds: { round_number: number; matches: TournamentMatchInfo[] }[] = [];
-
-		// ラウンドごとにグループ化
-		const roundMap = new Map<number, TournamentMatchInfo[]>();
-
-		for (const tmatch of tournamentMatches) {
-			const match = await this.matchRepository.findById(tmatch.match_id);
-			if (!match) {
-				logger.warn(
-					`[TournamentGameManager] Match ${tmatch.match_id} not found in database`
-				);
-				continue;
-			}
-
-			const matchInfo = await this.buildMatchInfo(tmatch, match);
-
-			if (!roundMap.has(tmatch.round_number)) {
-				roundMap.set(tmatch.round_number, []);
-			}
-			roundMap.get(tmatch.round_number)!.push(matchInfo);
+		// Get current room participants (includes spectators who joined mid-tournament)
+		const room = await this.roomRepository.findByRoomId(tournament.room_id);
+		if (!room) {
+			logger.warn(
+				`[TournamentGameManager] Room ${tournament.room_id} not found for bracket broadcast`
+			);
+			return;
 		}
 
-		// Map を配列に変換
-		for (const [roundNumber, matches] of roundMap.entries()) {
-			rounds.push({ round_number: roundNumber, matches });
-		}
-
-		// ラウンド番号でソート
-		rounds.sort((a, b) => a.round_number - b.round_number);
-
-		const bracketData: TournamentBracketData = {
-			tournament_id: tournamentId.toString(),
-			rounds,
-		};
+		// Use the shared bracket building logic
+		const bracketData = await this.buildTournamentBracketData(tournamentId);
 
 		const message = JSON.stringify({
 			type: "tournament.bracket",
 			data: bracketData,
 		});
 
-		// 全参加者にブロードキャスト
-		for (const participantId of tournament.participant_ids) {
-			const sent = this.wsService.sendMessageToUser(participantId, message);
+		// Send to all current room participants (includes spectators)
+		for (const participant of room.participants) {
+			const sent = this.wsService.sendMessageToUser(participant.user_id, message);
+			if (!sent) {
+				logger.warn(
+					`[TournamentGameManager] Failed to send tournament.bracket to user ${participant.user_id}`
+				);
+			}
 		}
 	}
 
