@@ -22,3 +22,10 @@ export type VerifyMfaSetupResultDTO =
 			reason: "InvalidFormat" | "NotInitialized" | "InvalidCode" | "TooManyAttempts";
 			fails?: number;
 	  };
+
+export class MfaAlreadyEnabledError extends Error {
+	constructor() {
+		super("MFA already enabled");
+		this.name = "MfaAlreadyEnabledError";
+	}
+}

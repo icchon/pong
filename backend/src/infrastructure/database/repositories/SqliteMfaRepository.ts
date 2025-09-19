@@ -45,14 +45,14 @@ export class SqliteMfaRepository implements IMfaRepository {
 				`
                 INSERT INTO user_mfa(user_id, mfa_type, secret, enabled, fail_count)
                 VALUES (?, 'totp', ?, 0, 0)
-                ON CONFLICT(user_id) DO UPDATE SET secret=excluded.secret, enabled=0, fail_count = 0
+                ON CONFLICT(user_id) DO UPDATE SET secret=excluded.secret, fail_count = 0
                 `
 			)
 			.run(userId, secret);
 	}
 
 	public async enable(userId: number): Promise<void> {
-		this.db
+		const info = this.db
 			.prepare(
 				`
                 UPDATE user_mfa 
@@ -61,6 +61,7 @@ export class SqliteMfaRepository implements IMfaRepository {
                 `
 			)
 			.run(userId);
+		console.log("[MFA enable] userId=%s changes=%d", userId, info.changes);
 	}
 
 	public async resetFailCount(userId: number): Promise<void> {

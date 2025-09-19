@@ -30,7 +30,9 @@ export function createServer(registerRoutes: RegisterRoutesCallback): FastifyIns
 	// CORS
 	server.register(require("@fastify/cors"), {
 		origin: "*", // CORS設定
-		method: ["GET", "POST"],
+		method: ["GET", "POST", "PATCH"],
+		// allowedHeaders: ["Content-Type", "Authorization", "X-MFA-Token"],
+		// credentials: true,
 	});
 	//Websocket登録
 	server.register(websocket);

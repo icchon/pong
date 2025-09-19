@@ -12,7 +12,6 @@ services:
     environment:
       - BACKEND=http://api:3100
       # ModSecurity settings
-      - PARANOIA=4
       - ANOMALY_INBOUND=5
       - ANOMALY_OUTBOUND=5
       - REPORTING_LEVEL=2

@@ -1,12 +1,21 @@
-import { createContext, useState, useContext, useCallback, useEffect } from "react";
-import type { ReactNode } from "react";
+import {
+	createContext,
+	useState,
+	useContext,
+	useCallback,
+	useEffect,
+	type ReactNode,
+	type Dispatch,
+	type SetStateAction,
+} from "react";
 import type { UserData } from "@pong/shared/types/userData";
 import { useAuth } from "./AuthContext";
 
-interface UserContextType {
+export interface UserContextType {
 	user: UserData | null;
 	isLoading: boolean;
 	error: string | null;
+	setUser: Dispatch<SetStateAction<UserData | null>>;
 	refetchUser: () => Promise<void>;
 }
 
@@ -14,6 +23,9 @@ const UserContext = createContext<UserContextType>({
 	user: null,
 	isLoading: false,
 	error: null,
+	setUser: () => {
+		throw new Error("UserProvider is missing");
+	},
 	refetchUser: async () => {},
 });
 
@@ -64,6 +76,7 @@ export function UserProvider({ children }: Props) {
 		user,
 		isLoading,
 		error,
+		setUser,
 		refetchUser: fetchUser,
 	};
 
