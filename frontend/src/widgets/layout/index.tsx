@@ -1,6 +1,5 @@
 import { Outlet } from "react-router-dom";
 import { useUser } from "../../app/model/UserContext";
-import { FriendList } from "../friend-list/index"; // Import FriendList
 import { UserProfile } from "../user-profile/index"; // Import UserProfile
 
 const LeftSidebar = () => {
@@ -25,7 +24,6 @@ const RightSidebar = () => {
 			return (
 				<>
 					<UserProfile name={user.name} userId={user.user_id} />
-					<FriendList friends={[]} />
 				</>
 			);
 		}
