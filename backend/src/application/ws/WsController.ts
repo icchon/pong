@@ -183,6 +183,25 @@ export class WsController {
 										}
 									);
 
+									// Also send tournament bracket data for spectators
+									const tournamentBracket =
+										await this.tournamentGameManager.getTournamentBracket(
+											room.room_id
+										);
+									if (tournamentBracket) {
+										const tournamentBracketMessage = {
+											type: "tournament.bracket",
+											data: tournamentBracket,
+										};
+										sendMessage(
+											socket,
+											JSON.stringify(tournamentBracketMessage)
+										);
+										logger.debug(
+											`Sent tournament bracket for in-progress tournament`
+										);
+									}
+
 									// もし現在のマッチのゲームが進行中の場合、game stateも送信
 									const gameState = gameManager.getGameState(room.room_id);
 									if (gameState) {

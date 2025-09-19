@@ -26,6 +26,7 @@ interface GamePageProps {
 		tournamentBracket?: TournamentBracketData | null;
 		connectionStatus?: "disconnected" | "connecting" | "connected" | "error";
 		isNavigating?: boolean;
+		gameStartReceived?: boolean;
 	}>;
 	RenderComponent: React.ComponentType<{
 		gameData: GameRenderData | null;
@@ -33,6 +34,8 @@ interface GamePageProps {
 		isConnected: boolean;
 		currentUserId?: number;
 		disconnect?: () => void;
+		countdown?: number | "Go" | null;
+		showCountdown?: boolean;
 	}>;
 }
 
@@ -48,7 +51,14 @@ export const GamePage: React.FC<GamePageProps> = ({
 	const location = useLocation();
 	const auth = useContext(AuthContext);
 	const { user } = useUser();
-	const [renderingState, setRenderState] = useState<"lobby" | "playing" | "ready">("lobby");
+	const [renderingState, setRenderStateInternal] = useState<"lobby" | "playing" | "ready">(
+		"lobby"
+	);
+
+	// Wrapper function to track all setRenderState calls
+	const setRenderState = useCallback((newState: "lobby" | "playing" | "ready") => {
+		setRenderStateInternal(newState);
+	}, []);
 	const [gameData, setGameData] = useState<GameRenderData | null>(null);
 	const [roomStatus, setRoomStatus] = useState<RoomStatusData | null>(null);
 	const [tournamentStatus, setTournamentStatus] = useState<TournamentStatusData | null>(null);
@@ -59,6 +69,9 @@ export const GamePage: React.FC<GamePageProps> = ({
 		title?: string;
 		isTournamentMatch?: boolean;
 	}>({ message: "", show: false });
+	const [countdown, setCountdown] = useState<number | "Go" | null>(null);
+	const [showCountdown, setShowCountdown] = useState(false);
+	const [gameStartReceived, setGameStartReceived] = useState(false);
 
 	// URLパラメータから値を取得
 	const searchParams = new URLSearchParams(location.search);
@@ -129,13 +142,69 @@ export const GamePage: React.FC<GamePageProps> = ({
 	}, [auth?.isInitialized, auth?.isAuthenticated, navigate]);
 
 	// ゲームハンドラー
-	const handleGameStart = useCallback((data: GameStartData) => {
-		setRenderState("playing");
-		setGameResult({ message: "", show: false });
-	}, []);
+	const handleGameStart = useCallback(
+		(data: GameStartData) => {
+			// Set game start flag to prevent TournamentLobby from overriding render state
+			setGameStartReceived(true);
+
+			setGameResult({ message: "", show: false });
+
+			// Set initial game data with ball position from game.start
+			const initialGameData = {
+				ball: data.ball,
+				players: [
+					{
+						id: "player1",
+						name: "Player 1",
+						x: 250,
+						y: 15,
+						score: 0,
+					},
+					{
+						id: "player2",
+						name: "Player 2",
+						x: 250,
+						y: 785,
+						score: 0,
+					},
+				],
+			};
+
+			setGameData(initialGameData);
+
+			// Switch to playing state to show game screen - FORCE transition
+			setRenderState("playing");
+
+			// Start countdown based on delay (delay: 4 means 3, 2, 1, Go)
+			const countdownSeconds = data.delay - 1; // delay: 4 -> countdown: 3, 2, 1
+
+			setCountdown(countdownSeconds);
+			setShowCountdown(true);
+
+			// Countdown timer
+			let currentCount = countdownSeconds;
+			const timer = setInterval(() => {
+				currentCount -= 1;
+				if (currentCount > 0) {
+					setCountdown(currentCount);
+				} else {
+					setCountdown("Go");
+					clearInterval(timer);
+					// "Go" will remain until game.render arrives
+				}
+			}, 1000);
+		},
+		[setRenderState]
+	);
 
 	const handleGameRender = useCallback(
 		(data: GameRenderData) => {
+			// Hide countdown when game.render arrives
+			if (showCountdown) {
+				setShowCountdown(false);
+				setCountdown(null);
+			}
+
 			// Force re-render by creating new state
 			setGameData((prevData) => {
 				return data;
@@ -145,11 +214,17 @@ export const GamePage: React.FC<GamePageProps> = ({
 				setRenderState("playing");
 			}
 		},
-		[renderingState]
+		[renderingState, showCountdown, setRenderState]
 	);
 
 	const handleGameEnd = useCallback(
 		(data: GameEndData) => {
+			// Reset countdown state when game ends
+			setShowCountdown(false);
+			setCountdown(null);
+			// Reset game start flag to allow TournamentLobby to control render state again
+			setGameStartReceived(false);
+
 			// 結果メッセージを作成
 			const player1 = data.players[0];
 			const player2 = data.players[1];
@@ -210,7 +285,7 @@ export const GamePage: React.FC<GamePageProps> = ({
 			setGameData(null);
 			setRenderState("lobby");
 		},
-		[gameType, user]
+		[gameType, user, setRenderState]
 	);
 
 	// REMOVED: handleTournamentMatchEnd
@@ -223,12 +298,15 @@ export const GamePage: React.FC<GamePageProps> = ({
 	}, []);
 
 	// Tournament results handler - dedicated handler for final results
-	const handleTournamentResults = useCallback((data: TournamentStatusData) => {
-		setTournamentStatus(data);
+	const handleTournamentResults = useCallback(
+		(data: TournamentStatusData) => {
+			setTournamentStatus(data);
 
-		// Tournament ended, return to lobby
-		setRenderState("lobby");
-	}, []);
+			// Tournament ended, return to lobby
+			setRenderState("lobby");
+		},
+		[setRenderState]
+	);
 
 	// Tournament-specific handlers
 	const handleTournamentStatus = useCallback(
@@ -246,7 +324,7 @@ export const GamePage: React.FC<GamePageProps> = ({
 				}
 			}
 		},
-		[renderingState]
+		[renderingState, setRenderState]
 	);
 
 	const handleTournamentBracket = useCallback((data: TournamentBracketData) => {
@@ -272,7 +350,7 @@ export const GamePage: React.FC<GamePageProps> = ({
 				navigate("/home");
 			}, 3000);
 		},
-		[navigate]
+		[navigate, setRenderState]
 	);
 
 	// Tournament end handler for forced termination
@@ -295,7 +373,7 @@ export const GamePage: React.FC<GamePageProps> = ({
 			}
 			navigate("/home");
 		}, 2000);
-	}, [navigate, disconnect, isConnected]);
+	}, [navigate, disconnect, isConnected, setRenderState]);
 
 	// ゲームメッセージのリスナーを登録
 	useWebSocketMessage<GameStartData>("game.start", handleGameStart);
@@ -328,6 +406,20 @@ export const GamePage: React.FC<GamePageProps> = ({
 	const gameRendering = () => {
 		switch (renderingState) {
 			case "lobby":
+				// If game.start was received, skip lobby and go directly to playing state
+				if (gameStartReceived) {
+					return (
+						<RenderComponent
+							gameData={gameData}
+							send={send}
+							isConnected={isConnected}
+							currentUserId={user?.user_id}
+							disconnect={disconnect}
+							countdown={countdown}
+							showCountdown={showCountdown}
+						/>
+					);
+				}
 				return (
 					<LobbyComponent
 						setRenderState={setRenderState}
@@ -342,6 +434,7 @@ export const GamePage: React.FC<GamePageProps> = ({
 						tournamentBracket={tournamentBracket}
 						connectionStatus={connectionStatus}
 						isNavigating={isNavigating}
+						gameStartReceived={gameStartReceived}
 					/>
 				);
 			case "playing":
@@ -352,6 +445,8 @@ export const GamePage: React.FC<GamePageProps> = ({
 						isConnected={isConnected}
 						currentUserId={user?.user_id}
 						disconnect={disconnect}
+						countdown={countdown}
+						showCountdown={showCountdown}
 					/>
 				);
 			case "ready":
@@ -376,9 +471,10 @@ export const GamePage: React.FC<GamePageProps> = ({
 
 	return (
 		<div className="flex flex-col justify-center items-center h-screen relative">
-			{/* Tournament Bracket Widget - Only show in lobby, not during game or spectating */}
+			{/* Tournament Bracket Widget - Only show in lobby, not during game */}
 			{gameType === "tournament" &&
 				renderingState === "lobby" &&
+				!gameStartReceived &&
 				tournamentStatus &&
 				tournamentBracket && (
 					<TournamentBracketWidget
@@ -386,11 +482,7 @@ export const GamePage: React.FC<GamePageProps> = ({
 						className="absolute top-4 right-4 z-10 scale-50 md:scale-75 origin-top-right"
 					/>
 				)}
-			{/* Debug: Log tournament bracket display conditions */}
-			{gameType === "tournament" &&
-				(() => {
-					return null;
-				})()}
+
 			{gameRendering()}
 			{gameResult.show && (
 				<Popup

@@ -28,7 +28,9 @@ const mockUserRepository = {
 	findById: jest.fn(),
 } as any;
 
-const mockRoomRepository = {} as any;
+const mockRoomRepository = {
+	findByRoomId: jest.fn(),
+} as any;
 const mockGameSettingsRepository = {
 	findByRoomId: jest.fn(),
 } as any;
@@ -89,6 +91,18 @@ describe("TournamentGameManager", () => {
 			mockTournamentRepository.findTournamentMatchesByTournamentId.mockResolvedValue([]);
 			mockTournamentService.createInitialMatches.mockResolvedValue([mockMatch]);
 			mockGameSettingsRepository.findByRoomId.mockResolvedValue({ ball_speed: 10 });
+
+			// Add mock for room repository
+			const mockRoom = {
+				room_id: 1,
+				participants: [
+					{ user_id: 1, name: "Player1" },
+					{ user_id: 2, name: "Player2" },
+					{ user_id: 3, name: "Player3" },
+					{ user_id: 4, name: "Player4" },
+				],
+			};
+			mockRoomRepository.findByRoomId.mockResolvedValue(mockRoom);
 			mockUserRepository.findById
 				.mockResolvedValueOnce(
 					new User(
@@ -109,6 +123,15 @@ describe("TournamentGameManager", () => {
 					)
 				);
 
+			// Mock private methods to avoid internal dependencies
+			jest.spyOn(tournamentGameManager as any, "broadcastTournamentStatus").mockResolvedValue(
+				undefined
+			);
+			jest.spyOn(
+				tournamentGameManager as any,
+				"broadcastTournamentBracket"
+			).mockResolvedValue(undefined);
+
 			// Execute
 			const result = await tournamentGameManager.startTournament(tournamentId);
 
@@ -116,7 +139,13 @@ describe("TournamentGameManager", () => {
 			expect(result.isOk()).toBe(true);
 			expect(mockTournamentRepository.findById).toHaveBeenCalledWith(0, tournamentId);
 			expect(mockTournamentService.createInitialMatches).toHaveBeenCalledWith(mockTournament);
-			expect(mockWsService.sendMessageToUser).toHaveBeenCalled();
+			// Verify broadcast methods were called (mocked)
+			expect(tournamentGameManager["broadcastTournamentStatus"]).toHaveBeenCalledWith(
+				tournamentId
+			);
+			expect(tournamentGameManager["broadcastTournamentBracket"]).toHaveBeenCalledWith(
+				tournamentId
+			);
 		});
 
 		it("should return error when tournament not found", async () => {

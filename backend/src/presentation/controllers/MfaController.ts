@@ -8,6 +8,7 @@ import {
 	MfaNotEnabledError,
 	TooManyAttemptsError,
 } from "../../domain/errors/mfa";
+import { MfaAlreadyEnabledError } from "../../application/usecases/auth/dto/MfaSetup.dto";
 
 type JwtUser = { userId: number; identifier?: string };
 type JwtPayload = { userId: number };
@@ -22,6 +23,7 @@ export class MfaController {
 	async handleSetupStart(req: FastifyRequest, rep: FastifyReply) {
 		try {
 			const user = req.user as JwtUser | undefined;
+			req.log.info({ userId: user?.userId }, "Debug MFA setup called");
 			if (!user?.userId) {
 				return rep.code(401).send({ error: "Unauthorized" });
 			}
@@ -29,6 +31,9 @@ export class MfaController {
 			const out = await this.startMfaSetup.execute({ userId: user.userId, label });
 			return rep.send(out);
 		} catch (error) {
+			if (error instanceof MfaAlreadyEnabledError) {
+				return rep.code(409).send({ error: error.message });
+			}
 			req.log.error(error);
 			return rep.code(500).send({ error: "Internal Server error" });
 		}
@@ -53,7 +58,7 @@ export class MfaController {
 					case "InvalidCode":
 						return rep.code(400).send({ error: "Invalid code" });
 					case "TooManyAttempts":
-						return rep.code(400).send({ error: "Too many attempts" });
+						return rep.code(429).send({ error: "Too many attempts" });
 				}
 			}
 			return rep.send({ enabled: true });
@@ -86,7 +91,7 @@ export class MfaController {
 				},
 				req.server.jwt
 			);
-			return rep.send({ mfaToken: out.mfaToken, expiresIn: out.expiresInsec });
+			return rep.code(200).send({ mfaToken: out.mfaToken, expiresIn: out.expiresInsec });
 		} catch (error) {
 			if (error instanceof MfaNotEnabledError)
 				return rep.code(400).send({ error: error.message });

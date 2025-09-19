@@ -18,6 +18,7 @@ interface TournamentLobbyProps {
 	roomStatus?: RoomStatusData | null;
 	tournamentStatus?: TournamentStatusData | null;
 	tournamentBracket?: TournamentBracketData | null;
+	gameStartReceived?: boolean;
 }
 
 export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
@@ -31,6 +32,7 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 	roomStatus,
 	tournamentStatus,
 	tournamentBracket,
+	gameStartReceived,
 }) => {
 	const { user } = useUser();
 	const navigate = useNavigate();
@@ -51,6 +53,11 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 	// 対戦していないプレイヤーの場合は観戦画面
 	// 現在の対戦を観戦できるように setRenderState("playing") を呼び出す
 	React.useEffect(() => {
+		// game.startが受信された場合は、自動的なrenderState変更をスキップ
+		if (gameStartReceived) {
+			return;
+		}
+
 		if (
 			tournamentStatus &&
 			tournamentStatus.status === "in_progress" &&
@@ -63,10 +70,13 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 				tournamentStatus.current_match.player2?.id === user.user_id.toString();
 			const isPlaying = isPlayer1 || isPlayer2;
 
-			if (!isPlaying) {
+			// spectatorが観戦画面に遷移するのは、実際にゲームが開始された場合のみ
+			// ready待ちの段階では lobby に留まってブラケットとマッチ情報を表示
+			if (!isPlaying && tournamentStatus.current_match.status === "in_progress") {
 				// 観戦者として "playing" 状態に移行してゲーム画面を表示
 				setRenderState("playing");
 			}
+			// マッチはあるがまだ開始されていない場合はlobbyに留まる
 		} else if (
 			tournamentStatus &&
 			tournamentStatus.status === "in_progress" &&
@@ -75,7 +85,7 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 			// 現在の試合がない場合はロビーに戻る
 			setRenderState("lobby");
 		}
-	}, [tournamentStatus, user, setRenderState]);
+	}, [tournamentStatus, user, setRenderState, gameStartReceived]);
 
 	const handleStartTournament = () => {
 		if (user?.user_id && roomId) {
@@ -225,14 +235,14 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 	// トーナメント進行中の表示判定
 	if (tournamentStatus && tournamentStatus.status === "in_progress") {
 		// 現在のユーザーが対戦中の場合
+
 		if (
 			tournamentStatus.current_match &&
 			user?.user_id &&
 			(tournamentStatus.current_match.player1?.id === user.user_id.toString() ||
 				tournamentStatus.current_match.player2?.id === user.user_id.toString())
 		) {
-			// 対戦中プレイヤーの場合は通常の画面を表示（後でゲーム画面に切り替わる）
-			// 今はシンプルに待機メッセージを表示
+			// 対戦中プレイヤーの場合：readyボタンあり
 			return (
 				<div className="flex flex-col items-center w-full h-screen bg-[var(--background)] px-4 pt-8">
 					{/* タイトルコンテナ - ブラケットとの重複を避けるため左側に配置 */}
@@ -250,9 +260,18 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 								<h2 className="text-3xl font-bold text-[var(--accent)] mb-4">
 									Your Match
 								</h2>
-								<div className="text-xl text-white mb-4">
-									{tournamentStatus.current_match.player1?.name} vs{" "}
-									{tournamentStatus.current_match.player2?.name}
+								<div className="text-2xl text-white mb-2">
+									<span className="text-[var(--secondary)]">
+										{tournamentStatus.current_match.player1?.name}
+									</span>
+									<span className="text-[var(--primary)] mx-4">VS</span>
+									<span className="text-[var(--secondary)]">
+										{tournamentStatus.current_match.player2?.name}
+									</span>
+								</div>
+								<div className="text-lg text-gray-300 mb-4">
+									Round {tournamentStatus.current_match.round_number} • Match{" "}
+									{tournamentStatus.current_match.match_order_in_round}
 								</div>
 							</div>
 
@@ -274,7 +293,7 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 			);
 		}
 
-		// 対戦していないプレイヤーは既にuseEffectで自動的に観戦画面に切り替わる
+		// 対戦していないプレイヤー（観戦者）の場合：readyボタンなし
 		return (
 			<div className="flex flex-col items-center w-full h-screen bg-[var(--background)] px-4 pt-8">
 				{/* タイトルコンテナ - ブラケットとの重複を避けるため左側に配置 */}
@@ -287,22 +306,38 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 				</div>
 
 				<div className="flex-1 flex items-center justify-center">
-					<div className="text-center p-8 bg-black/60 border border-[var(--primary)] rounded-xl shadow-2xl backdrop-blur-sm max-w-2xl">
+					<div className="text-center p-8 bg-black/60 border border-[var(--accent)] rounded-xl shadow-2xl backdrop-blur-sm max-w-2xl">
 						<div className="mb-6">
-							<div className="w-16 h-16 mx-auto mb-4 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin"></div>
-							<h2 className="text-2xl font-bold text-[var(--primary)] mb-4">
-								Tournament in Progress
+							<h2 className="text-3xl font-bold text-[var(--accent)] mb-4">
+								Current Match
 							</h2>
-							<p className="text-lg text-white mb-4">
-								{tournamentStatus?.current_match ? (
-									<>
-										Watching: {tournamentStatus.current_match.player1?.name} vs{" "}
-										{tournamentStatus.current_match.player2?.name}
-									</>
-								) : (
-									"Please wait while other players compete."
-								)}
-							</p>
+							{tournamentStatus?.current_match ? (
+								<>
+									<div className="text-2xl text-white mb-2">
+										<span className="text-[var(--secondary)]">
+											{tournamentStatus.current_match.player1?.name}
+										</span>
+										<span className="text-[var(--primary)] mx-4">VS</span>
+										<span className="text-[var(--secondary)]">
+											{tournamentStatus.current_match.player2?.name}
+										</span>
+									</div>
+									<div className="text-lg text-gray-300 mb-4">
+										Round {tournamentStatus.current_match.round_number} • Match{" "}
+										{tournamentStatus.current_match.match_order_in_round}
+									</div>
+									<div className="text-lg text-[var(--primary)] font-semibold">
+										Spectating
+									</div>
+								</>
+							) : (
+								<>
+									<div className="w-16 h-16 mx-auto mb-4 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin"></div>
+									<p className="text-lg text-white mb-4">
+										Please wait while other players compete.
+									</p>
+								</>
+							)}
 						</div>
 					</div>
 				</div>

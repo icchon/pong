@@ -17,12 +17,16 @@ const Home = () => {
 		}
 	};
 
+	const handleLocalMatchClick = () => {
+		navigate("/local");
+	};
+
 	return (
 		<div className="flex flex-col justify-center items-center h-screen">
 			<MenuContainer
 				title="PONG"
 				buttons={[
-					{ text: "LOCAL MATCH", onClick: () => alert("ローカル対戦未対応です") },
+					{ text: "LOCAL MATCH", onClick: handleLocalMatchClick },
 					{ text: "ONLINE MATCH", onClick: handleOnlineMatchClick },
 				]}
 			/>

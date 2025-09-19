@@ -7,9 +7,9 @@ const TournamentLobbyWrapper = (props: React.ComponentProps<typeof TournamentLob
 );
 
 // Tournament Render Wrapper - GameRenderでラップ
-const TournamentRenderWrapper = (props: React.ComponentProps<typeof GameRender>) => (
-	<GameRender {...props} gameType="tournament" />
-);
+const TournamentRenderWrapper = (props: React.ComponentProps<typeof GameRender>) => {
+	return <GameRender {...props} gameType="tournament" />;
+};
 
 const Tournament = () => {
 	return (

@@ -2,20 +2,26 @@ import { FastifyInstance } from "fastify";
 import { UserController } from "../controllers/UserController";
 import { AuthController } from "../controllers/AuthController";
 import { requireMfa } from "../middlewares/requireMfa";
+type ChangeNicknameRoute = {
+	Body: { nickname: string };
+};
 
 export function createUserRoutes(
 	fastify: FastifyInstance,
 	userController: UserController,
 	authController: AuthController
 ) {
+	console.log("Creating user routes...");
+	// const auth = { preHandler: [fastify.authenticate] };
+
 	fastify.post("/api/auth/google", userController.handleFindOrCreateUser.bind(userController));
 	fastify.post("/api/auth/refresh", authController.handleRefresh.bind(authController));
 	fastify.post("/api/auth/logout", authController.handleLogout.bind(authController));
-	// fastify.patch(
-	// 	"/api/users/me/nickname",
-	// 	{ preHandler: [fastify.authenticate, requireMfa("nickname_change")] },
-	// 	userController.handleChangeNickname.bind(userController)
-	// );
+	fastify.patch<ChangeNicknameRoute>(
+		"/api/users/me/nickname",
+		{ preHandler: [fastify.authenticate, requireMfa("nickname_change")] },
+		userController.handleChangeNickname.bind(userController)
+	);
 
 	// ユーザのレーティング情報の取得
 	fastify.get("/api/users/:userId/stats", userController.handleGetUserStats.bind(userController));

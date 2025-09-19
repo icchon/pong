@@ -50,12 +50,18 @@ export class GameService {
 		private wsService: WsService, // WebSocketメッセージを送信
 		private onGameEnd: (match?: Match) => void,
 		private statsService?: StatsService,
-		private matchRepository?: IMatchRepository
+		private matchRepository?: IMatchRepository,
+		tournamentBroadcaster?: (message: string) => void
 	) {
 		this.match = match;
 		this.players = players;
 		this.gameSetting = gameSetting;
 		this.ball = this.initializeBall();
+
+		// トーナメント用broadcaster設定（ゲーム開始前に設定）
+		if (tournamentBroadcaster) {
+			this.tournamentBroadcaster = tournamentBroadcaster;
+		}
 
 		// パドルやスコアの初期化
 		this.player1Paddle = {
@@ -77,16 +83,22 @@ export class GameService {
 	private startGameLoop(): void {
 		if (this.gameLoop) return;
 
-		this.notifyGameStart(); // ゲーム開始を通知
+		const delay = 4; // 4秒のディレイ
+		this.notifyGameStart(delay); // ゲーム開始を通知（ディレイ情報付き）
 
-		this.gameLoop = setInterval(async () => {
+		// ディレイ後にゲームループを開始
+		setTimeout(() => {
 			if (this.match.status === "in_progress") {
-				await this.updateState(1000 / 60);
-				this.notifyGameRender(); // ゲーム状態を通知
-			} else {
-				this.stopGame();
+				this.gameLoop = setInterval(async () => {
+					if (this.match.status === "in_progress") {
+						await this.updateState(1000 / 60);
+						this.notifyGameRender(); // ゲーム状態を通知
+					} else {
+						this.stopGame();
+					}
+				}, 1000 / 60);
 			}
-		}, 1000 / 60);
+		}, delay * 1000);
 	}
 
 	public stopGame(): void {
@@ -299,10 +311,10 @@ export class GameService {
 		}
 	}
 
-	private notifyGameStart(): void {
+	private notifyGameStart(delay: number): void {
 		const message: ServerMessage = {
 			type: "game.start",
-			data: { ball: this.ball } as GameStartData,
+			data: { ball: this.ball, delay } as GameStartData,
 		};
 		this.broadcast(message);
 	}
@@ -344,36 +356,21 @@ export class GameService {
 	}
 
 	/**
-	 * この試合に参加している全プレイヤーにメッセージを送信します。
+	 * 全参加者にメッセージを送信します。
 	 */
 	private broadcast(message: ServerMessage): void {
 		const messageString = JSON.stringify(message);
 
-		if (
-			this.tournamentBroadcaster &&
-			(message.type === "game.render" || message.type === "game.end")
-		) {
-			// トーナメント試合の場合：game.renderとgame.endは全参加者に配信（観戦者含む）
+		if (this.tournamentBroadcaster) {
+			// トーナメント試合の場合：全参加者に配信（観戦者含む）
 			this.tournamentBroadcaster(messageString);
 		} else {
-			// 通常のDuel試合の場合：プレイヤーのみに配信
+			// Duel試合の場合：全参加者に配信（Duelでは参加者=プレイヤー）
 			for (const player of this.players) {
 				const sent = this.wsService.sendMessageToUser(player.user_id, messageString);
 				if (!sent) {
 					logger.warn(
-						`[GameService] No socket found for player ${player.user_id}. Cannot send message.`
-					);
-				}
-			}
-		}
-
-		// game.start, game.endは常にプレイヤーに送信（プレイヤーが確実に受信できるよう重複送信）
-		if (message.type !== "game.render") {
-			for (const player of this.players) {
-				const sent = this.wsService.sendMessageToUser(player.user_id, messageString);
-				if (!sent) {
-					logger.warn(
-						`[GameService] No socket found for player ${player.user_id}. Cannot send message.`
+						`[GameService] No socket found for participant ${player.user_id}. Cannot send message.`
 					);
 				}
 			}

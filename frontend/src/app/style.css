@@ -5,12 +5,134 @@
 	--primary: #00ff88;
 	--secondary: #00ffdd;
 	--buttonHover: #0f3e33;
+	--retro-cyan: #00ffff;
+	--retro-magenta: #ff00ff;
+	--retro-amber: #ffbf00;
+	--scanline: rgba(0, 255, 136, 0.03);
 }
 
 body {
 	background-color: var(--background);
 	color: var(--primary);
 	font-family: "Orbitron", sans-serif;
+	margin: 0;
+	padding: 0;
+	position: relative;
+	overflow-x: hidden;
+}
+
+body::before {
+	content: "";
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100vw;
+	height: 100vh;
+	background-image: radial-gradient(circle, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+	background-size: 4px 4px;
+	animation: subtle-noise 2s infinite;
+	pointer-events: none;
+	z-index: -1;
+}
+
+@keyframes subtle-noise {
+	0% {
+		background-position: 0 0;
+		opacity: 0.3;
+	}
+	50% {
+		background-position: 2px 2px;
+		opacity: 0.1;
+	}
+	100% {
+		background-position: 0 0;
+		opacity: 0.3;
+	}
+}
+
+.layout-container {
+	min-height: 100vh;
+	position: relative;
+	overflow: hidden;
+	background:
+		linear-gradient(to bottom, rgba(0, 255, 136, 0.1), transparent 300px),
+		linear-gradient(to top, rgba(0, 255, 136, 0.1), transparent 300px), var(--background);
+}
+
+.layout-container::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	background-image:
+		radial-gradient(circle at 2px 2px, rgba(0, 255, 136, 0.15) 1px, transparent 1px),
+		linear-gradient(90deg, rgba(0, 255, 136, 0.2) 1px, transparent 1px),
+		linear-gradient(0deg, rgba(0, 255, 136, 0.2) 1px, transparent 1px);
+	background-size:
+		30px 30px,
+		30px 30px,
+		30px 30px;
+	transform: perspective(1000px) rotateX(75deg);
+	transform-origin: bottom;
+	z-index: 1;
+	pointer-events: none;
+	animation: tron-grid 12s ease-in-out infinite alternate;
+}
+
+@keyframes tron-grid {
+	0% {
+		transform: perspective(1000px) rotateX(75deg) translateY(-20px);
+		opacity: 0.8;
+	}
+	100% {
+		transform: perspective(1000px) rotateX(75deg) translateY(20px);
+		opacity: 0.6;
+	}
+}
+
+.layout-container::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	background-image:
+		repeating-linear-gradient(
+			0deg,
+			transparent,
+			transparent 2px,
+			var(--scanline) 2px,
+			var(--scanline) 4px
+		),
+		linear-gradient(90deg, rgba(0, 255, 136, 0.15) 1px, transparent 1px),
+		linear-gradient(0deg, rgba(0, 255, 136, 0.1) 1px, transparent 1px);
+	background-size:
+		100% 100%,
+		40px 40px,
+		40px 40px;
+	transform: perspective(600px) rotateX(-45deg);
+	transform-origin: top;
+	z-index: 0;
+	pointer-events: none;
+	animation: scanlines 8s linear infinite;
+}
+
+@keyframes scanlines {
+	0% {
+		background-position:
+			0 0,
+			0 0,
+			0 0;
+	}
+	100% {
+		background-position:
+			0 100px,
+			0 0,
+			0 0;
+	}
 }
 
 .orbitron-500 {
@@ -25,4 +147,122 @@ body {
 	font-optical-sizing: auto;
 	font-weight: 400;
 	font-style: lighter;
+}
+
+/* VHS Noise Effect */
+.vhs-noise {
+	position: relative;
+}
+
+.vhs-noise::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	background-image:
+		radial-gradient(circle, rgba(0, 255, 136, 0.1) 1px, transparent 1px),
+		radial-gradient(circle, rgba(0, 255, 221, 0.1) 1px, transparent 1px);
+	background-size:
+		3px 3px,
+		5px 5px;
+	background-position:
+		0 0,
+		2px 2px;
+	opacity: 0.6;
+	animation: noise 0.3s infinite;
+	pointer-events: none;
+	z-index: 2;
+}
+
+@keyframes noise {
+	0% {
+		background-position:
+			0 0,
+			2px 2px;
+		opacity: 0.6;
+	}
+	25% {
+		background-position:
+			1px 1px,
+			3px 1px;
+		opacity: 0.4;
+	}
+	50% {
+		background-position:
+			2px 0px,
+			1px 3px;
+		opacity: 0.7;
+	}
+	75% {
+		background-position:
+			1px 2px,
+			0px 1px;
+		opacity: 0.5;
+	}
+	100% {
+		background-position:
+			0 0,
+			2px 2px;
+		opacity: 0.6;
+	}
+}
+
+/* Terminal Typography */
+.terminal-text {
+	position: relative;
+	overflow: hidden;
+}
+
+/* Holographic Floating Effect */
+.holographic {
+	position: relative;
+	background: linear-gradient(
+		135deg,
+		rgba(0, 255, 136, 0.1) 0%,
+		rgba(0, 255, 221, 0.05) 25%,
+		rgba(0, 255, 136, 0.1) 50%,
+		rgba(0, 255, 221, 0.05) 75%,
+		rgba(0, 255, 136, 0.1) 100%
+	);
+	backdrop-filter: blur(10px);
+	border: 1px solid rgba(0, 255, 136, 0.3);
+	border-radius: 8px;
+	box-shadow:
+		0 0 20px rgba(0, 255, 136, 0.2),
+		inset 0 0 20px rgba(0, 255, 136, 0.1);
+	animation: holographic-float 6s ease-in-out infinite;
+}
+
+@keyframes holographic-float {
+	0%,
+	100% {
+		transform: translateY(0px) rotateX(0deg);
+		box-shadow:
+			0 0 20px rgba(0, 255, 136, 0.2),
+			inset 0 0 20px rgba(0, 255, 136, 0.1);
+	}
+	50% {
+		transform: translateY(-5px) rotateX(2deg);
+		box-shadow:
+			0 5px 30px rgba(0, 255, 136, 0.3),
+			inset 0 0 25px rgba(0, 255, 136, 0.15);
+	}
+}
+
+/* Retro Accent Colors */
+.retro-accent-cyan {
+	color: var(--retro-cyan);
+	text-shadow: 0 0 10px var(--retro-cyan);
+}
+
+.retro-accent-magenta {
+	color: var(--retro-magenta);
+	text-shadow: 0 0 10px var(--retro-magenta);
+}
+
+.retro-accent-amber {
+	color: var(--retro-amber);
+	text-shadow: 0 0 10px var(--retro-amber);
 }
