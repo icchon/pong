@@ -13,7 +13,7 @@ type ContainerProps = {
 
 export const MenuContainer = ({ title, buttons }: ContainerProps) => {
 	return (
-		<div className="flex flex-col justify-center items-center border-1 rounded-md p-8 orbitron-500">
+		<div className="flex flex-col justify-center items-center holographic vhs-noise p-8 orbitron-500">
 			<Title text={title} />
 			<div className="flex flex-col space-y-4 mt-8">
 				{buttons.map((btn, index) => (
