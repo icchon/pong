@@ -45,8 +45,8 @@ const Local = () => {
 				);
 			case "lobby":
 				return (
-					<div className="flex flex-col justify-center items-center border-1 rounded-md p-8 orbitron-500">
-						<h1 className="text-4xl font-bold mb-8 text-[var(--primary)]">
+					<div className="flex flex-col justify-center items-center holographic vhs-noise p-8 orbitron-500">
+						<h1 className="text-4xl font-bold mb-8 text-[var(--primary)] terminal-text">
 							GAME SETUP
 						</h1>
 						<div className="text-center mb-8">
@@ -56,13 +56,13 @@ const Local = () => {
 						</div>
 						<div className="flex flex-col space-y-4">
 							<button
-								className="border-1 px-6 py-3 rounded-lg text-lg font-semibold hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)]"
+								className="border-1 px-6 py-3 rounded-lg text-lg font-semibold hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)] hover:shadow-[0_0_20px_rgba(0,255,136,0.4)] transition-all duration-300 orbitron-400"
 								onClick={handleStartMatch}
 							>
 								START MATCH
 							</button>
 							<button
-								className="border-1 px-6 py-3 rounded-lg text-lg font-semibold hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)]"
+								className="border-1 px-6 py-3 rounded-lg text-lg font-semibold hover:text-[var(--secondary)] hover:bg-[var(--buttonHover)] hover:shadow-[0_0_20px_rgba(0,255,136,0.4)] transition-all duration-300 orbitron-400"
 								onClick={handleBackToMenu}
 							>
 								BACK
