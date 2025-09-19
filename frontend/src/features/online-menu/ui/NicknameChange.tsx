@@ -10,7 +10,7 @@ export function NicknameChange() {
 	const mfaToken = state?.mfaToken;
 	const infoMsg = state?.msg;
 	const navigate = useNavigate();
-	const { saveNickname, error } = useNicknameChange();
+	const { changeNickname, error } = useNicknameChange();
 
 	// mfaTokenが無ければ戻す（リロード直後など）
 	useEffect(() => {
@@ -24,11 +24,11 @@ export function NicknameChange() {
 	const handleSave = async (nickname: string) => {
 		if (!mfaToken) return; // 念のため
 		try {
-			const newName = await saveNickname(nickname, mfaToken);
+			await changeNickname(nickname, mfaToken);
 
 			navigate("/home", {
 				replace: true,
-				state: { toast: `ニックネームを「${newName}」に更新しました` },
+				state: { toast: `ニックネームを「${nickname}」に更新しました` },
 			});
 		} catch {
 			// エラーはhook側が保持。必要ならここでトーストなど。
