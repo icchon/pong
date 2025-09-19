@@ -9,7 +9,7 @@ import type { UserContextType } from "../../app/model/UserContext";
 export const UserProfile = ({ name, userId }: { name: string; userId?: number }) => {
 	const [showStats, setShowStats] = useState(false);
 	const navigate = useNavigate();
-    const { user }: UserContextType = useUser();
+	const { user }: UserContextType = useUser();
 
 	return (
 		<div className="space-y-4">

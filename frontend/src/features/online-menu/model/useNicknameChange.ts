@@ -22,8 +22,8 @@ export function useNicknameChange() {
 				// APIを呼び出してバックエンドのニックネームを更新
 				await updateNickname(authFetch, mfaToken, name);
 
-                // UserContextのユーザー情報を更新
-                await refetchUser();
+				// UserContextのユーザー情報を更新
+				await refetchUser();
 			} catch (e) {
 				const errorMessage = e instanceof Error ? e.message : String(e);
 				setError(errorMessage);

@@ -11,7 +11,7 @@ import {
 import type { UserData } from "@pong/shared/types/userData";
 import { useAuth } from "./AuthContext";
 
-interface UserContextType {
+export interface UserContextType {
 	user: UserData | null;
 	isLoading: boolean;
 	error: string | null;
