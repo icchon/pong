@@ -38,6 +38,7 @@ body {
 	transform: perspective(800px) rotateX(60deg);
 	transform-origin: bottom;
 	z-index: 1;
+	pointer-events: none;
 }
 
 .layout-container::after {
@@ -53,6 +54,7 @@ body {
 	transform: perspective(800px) rotateX(-60deg);
 	transform-origin: top;
 	z-index: 0;
+	pointer-events: none;
 }
 
 .orbitron-500 {
