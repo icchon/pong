@@ -22,14 +22,13 @@ body {
 }
 
 body::before {
-	content: '';
+	content: "";
 	position: fixed;
 	top: 0;
 	left: 0;
 	width: 100vw;
 	height: 100vh;
-	background-image:
-		radial-gradient(circle, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+	background-image: radial-gradient(circle, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
 	background-size: 4px 4px;
 	animation: subtle-noise 2s infinite;
 	pointer-events: none;
@@ -37,9 +36,18 @@ body::before {
 }
 
 @keyframes subtle-noise {
-	0% { background-position: 0 0; opacity: 0.3; }
-	50% { background-position: 2px 2px; opacity: 0.1; }
-	100% { background-position: 0 0; opacity: 0.3; }
+	0% {
+		background-position: 0 0;
+		opacity: 0.3;
+	}
+	50% {
+		background-position: 2px 2px;
+		opacity: 0.1;
+	}
+	100% {
+		background-position: 0 0;
+		opacity: 0.3;
+	}
 }
 
 .layout-container {
@@ -48,12 +56,11 @@ body::before {
 	overflow: hidden;
 	background:
 		linear-gradient(to bottom, rgba(0, 255, 136, 0.1), transparent 300px),
-		linear-gradient(to top, rgba(0, 255, 136, 0.1), transparent 300px),
-		var(--background);
+		linear-gradient(to top, rgba(0, 255, 136, 0.1), transparent 300px), var(--background);
 }
 
 .layout-container::before {
-	content: '';
+	content: "";
 	position: absolute;
 	top: 0;
 	left: 0;
@@ -63,7 +70,10 @@ body::before {
 		radial-gradient(circle at 2px 2px, rgba(0, 255, 136, 0.15) 1px, transparent 1px),
 		linear-gradient(90deg, rgba(0, 255, 136, 0.2) 1px, transparent 1px),
 		linear-gradient(0deg, rgba(0, 255, 136, 0.2) 1px, transparent 1px);
-	background-size: 30px 30px, 30px 30px, 30px 30px;
+	background-size:
+		30px 30px,
+		30px 30px,
+		30px 30px;
 	transform: perspective(1000px) rotateX(75deg);
 	transform-origin: bottom;
 	z-index: 1;
@@ -83,7 +93,7 @@ body::before {
 }
 
 .layout-container::after {
-	content: '';
+	content: "";
 	position: absolute;
 	top: 0;
 	left: 0;
@@ -99,7 +109,10 @@ body::before {
 		),
 		linear-gradient(90deg, rgba(0, 255, 136, 0.15) 1px, transparent 1px),
 		linear-gradient(0deg, rgba(0, 255, 136, 0.1) 1px, transparent 1px);
-	background-size: 100% 100%, 40px 40px, 40px 40px;
+	background-size:
+		100% 100%,
+		40px 40px,
+		40px 40px;
 	transform: perspective(600px) rotateX(-45deg);
 	transform-origin: top;
 	z-index: 0;
@@ -108,8 +121,18 @@ body::before {
 }
 
 @keyframes scanlines {
-	0% { background-position: 0 0, 0 0, 0 0; }
-	100% { background-position: 0 100px, 0 0, 0 0; }
+	0% {
+		background-position:
+			0 0,
+			0 0,
+			0 0;
+	}
+	100% {
+		background-position:
+			0 100px,
+			0 0,
+			0 0;
+	}
 }
 
 .orbitron-500 {
@@ -132,7 +155,7 @@ body::before {
 }
 
 .vhs-noise::before {
-	content: '';
+	content: "";
 	position: absolute;
 	top: 0;
 	left: 0;
@@ -141,8 +164,12 @@ body::before {
 	background-image:
 		radial-gradient(circle, rgba(0, 255, 136, 0.1) 1px, transparent 1px),
 		radial-gradient(circle, rgba(0, 255, 221, 0.1) 1px, transparent 1px);
-	background-size: 3px 3px, 5px 5px;
-	background-position: 0 0, 2px 2px;
+	background-size:
+		3px 3px,
+		5px 5px;
+	background-position:
+		0 0,
+		2px 2px;
 	opacity: 0.6;
 	animation: noise 0.3s infinite;
 	pointer-events: none;
@@ -151,23 +178,33 @@ body::before {
 
 @keyframes noise {
 	0% {
-		background-position: 0 0, 2px 2px;
+		background-position:
+			0 0,
+			2px 2px;
 		opacity: 0.6;
 	}
 	25% {
-		background-position: 1px 1px, 3px 1px;
+		background-position:
+			1px 1px,
+			3px 1px;
 		opacity: 0.4;
 	}
 	50% {
-		background-position: 2px 0px, 1px 3px;
+		background-position:
+			2px 0px,
+			1px 3px;
 		opacity: 0.7;
 	}
 	75% {
-		background-position: 1px 2px, 0px 1px;
+		background-position:
+			1px 2px,
+			0px 1px;
 		opacity: 0.5;
 	}
 	100% {
-		background-position: 0 0, 2px 2px;
+		background-position:
+			0 0,
+			2px 2px;
 		opacity: 0.6;
 	}
 }
@@ -199,7 +236,8 @@ body::before {
 }
 
 @keyframes holographic-float {
-	0%, 100% {
+	0%,
+	100% {
 		transform: translateY(0px) rotateX(0deg);
 		box-shadow:
 			0 0 20px rgba(0, 255, 136, 0.2),
