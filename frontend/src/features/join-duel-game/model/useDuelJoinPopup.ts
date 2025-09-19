@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useContext } from "react";
+import { useState, useEffect, useCallback, useContext, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../../app/model/AuthContext";
 
@@ -27,6 +27,8 @@ type UseDuelJoinPopupProps = {
 export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoinPopupReturn => {
 	const [duelPopupType, setDuelPopupType] = useState<"initial" | "random" | "custom">("initial");
 	const [isLoading, setIsLoading] = useState(false);
+	const isLoadingRef = useRef(isLoading);
+	isLoadingRef.current = isLoading;
 	const [error, setError] = useState<string | null>(null);
 	const navigate = useNavigate();
 	const { authFetch, isAuthenticated } = useContext(AuthContext);
@@ -115,7 +117,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 
 	// 3. ランダムマッチに参加（検索）する
 	const findRandomMatch = useCallback(async () => {
-		if (isLoading) {
+		if (isLoadingRef.current) {
 			return;
 		}
 		if (!isAuthenticated) {
@@ -155,7 +157,7 @@ export const useDuelJoinPopup = ({ onClose }: UseDuelJoinPopupProps): UseDuelJoi
 		} finally {
 			setIsLoading(false);
 		}
-	}, [isAuthenticated, authFetch, navigate, onClose, isLoading]);
+	}, [isAuthenticated, authFetch, navigate, onClose]);
 
 	useEffect(() => {
 		if (duelPopupType === "random") {
