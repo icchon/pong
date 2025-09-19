@@ -10,7 +10,10 @@ export function AuthByGoogle() {
 	const { login } = useGoogleAuth();
 
 	const navigate = useNavigate();
-	const handleClose = () => setOpen(false);
+	const handleClose = () => {
+		setOpen(false);
+		navigate(-1);
+	};
 	const handleSuccess = async ({
 		token,
 		needsNickname,
