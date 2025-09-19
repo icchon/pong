@@ -1,5 +1,4 @@
 import { useCallback, useContext, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import { AuthContext } from "../../../app";
 import { startMfaSetup, verifyMfaSetup, verifyMfaCode } from "./mfaApi";
 import { MfaError, type SetupStartResponse } from "./types";
