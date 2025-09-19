@@ -15,7 +15,7 @@ import { NicknameChange } from "../features/online-menu";
 function App() {
 	return (
 		<UserProvider>
-			<main className="p-4">
+			<main className="min-h-screen">
 				<Routes>
 					<Route element={<Layout />}>
 						<Route path="/" element={<Home />} />

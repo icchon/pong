@@ -14,7 +14,7 @@ export const Title = ({
 	return (
 		<>
 			<h1
-				className={`text-[var(--secondary)] font-bold orbitron-500 ${variantClasses[variant]}`}
+				className={`text-[var(--secondary)] font-bold orbitron-500 terminal-text ${variantClasses[variant]}`}
 			>
 				{text}
 			</h1>
