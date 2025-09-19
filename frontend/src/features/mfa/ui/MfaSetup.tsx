@@ -1,6 +1,6 @@
 import { useMfaSetup } from "../model/useMfaSetup";
 import { useContext, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../../../app";
 import { Title } from "../../../shared/ui/Title";
 import { Button } from "../../../shared/ui/Button";
@@ -49,29 +49,42 @@ export function MfaSetup() {
 		start();
 	};
 
+	const [searchParams] = useSearchParams();
+	const forceVerify = searchParams.get("mode") === "verify";
+
+	useEffect(() => {
+		if (enabled) {
+			setCode("");
+			navigate("/settings/security?mode=verify", { replace: true });
+		}
+	}, [enabled, navigate]);
+
 	return (
 		<div className="flex flex-col justify-center items-center h-screen p-8">
 			<div className="max-w-md space-y-6 bg-[var(--background)] border border-[var(--primary)] p-8 rounded-lg">
-				<Title text="ニックネーム 設定" variant="secondary" />
-				{/* <Title text={title} variant="secondary" /> */}
+				<div className="text-center">
+					<Title text="二要素認証" variant="secondary" />
+				</div>
 
-				{!hideGuides && (
-					<div className="text-xs text-[var(--secondary)] orbitron-400">
+				{!hideGuides && !forceVerify && (
+					<div className="text-center text-xs text-[var(--secondary)] orbitron-400">
 						セットアップがまだの方はこちらクリック
 					</div>
 				)}
 
 				{/* ステップ1: セットアップ開始 */}
-				{showEnable && (
-					<Button
-						text={loading ? "CONNECTING..." : "ENABLE 2FA"}
-						onClick={handleStart}
-						disabled={loading}
-					/>
+				{showEnable && !forceVerify && (
+					<div className="flex justify-center">
+						<Button
+							text={loading ? "CONNECTING..." : "ENABLE 2FA"}
+							onClick={handleStart}
+							disabled={loading}
+						/>
+					</div>
 				)}
 
 				{/* QR と手動入力情報 */}
-				{qr && (
+				{qr && !forceVerify && (
 					<div className="space-y-4 border border-[var(--secondary)] rounded-lg p-4">
 						<div className="text-sm text-[var(--primary)] orbitron-400">
 							Scan the QR code below with your Authenticator app.
@@ -94,15 +107,15 @@ export function MfaSetup() {
 					</div>
 				)}
 
-				{!hideGuides && (
-					<div className="text-xs text-[var(--secondary)] orbitron-400">
+				{!hideGuides && !forceVerify && (
+					<div className="text-center text-xs text-[var(--secondary)] orbitron-400">
 						すでにセットアップしている方は６桁コードを入力
 					</div>
 				)}
 
 				{/* ステップ2: 6桁コードの検証 */}
 				<div className="space-y-4">
-					<label className="block text-sm text-[var(--secondary)] font-bold orbitron-500">
+					<label className="block text-center text-sm text-[var(--secondary)] font-bold orbitron-500">
 						6-DIGIT CODE
 					</label>
 					<TextInput
@@ -111,11 +124,17 @@ export function MfaSetup() {
 						placeholder="123456"
 						disabled={loading}
 					/>
-					<Button
-						text={qr ? "VERIFY & ACTIVATE" : "VERIFY CODE"}
-						onClick={qr ? verify : () => verifyForPurpose("nickname_change")}
-						disabled={loading || code.length !== 6}
-					/>
+					<div className="flex justify-center">
+						<Button
+							text={qr && !forceVerify ? "VERIFY & ACTIVATE" : "VERIFY CODE"}
+							onClick={
+								qr && !forceVerify
+									? verify
+									: () => verifyForPurpose("nickname_change")
+							}
+							disabled={loading || code.length !== 6}
+						/>
+					</div>
 				</div>
 
 				{/* 結果・メッセージ */}
@@ -139,9 +158,10 @@ export function MfaSetup() {
 
 				<div className="flex justify-center">
 					<Button
-						text="← BACK TO MAIN"
+						text="HOME"
 						onClick={() => navigate("/home")}
 						variant="secondary"
+						className="w-64"
 					/>
 				</div>
 			</div>
