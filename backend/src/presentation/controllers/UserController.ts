@@ -11,6 +11,9 @@ import { UserIdRequiredError } from "../../domain/errors";
 import { Result, ok, err } from "neverthrow";
 import { IUserRepository } from "../../domain/repositories/IUserRepository";
 import { UserData } from "@pong/shared/types/userData";
+import { UpdateUserUseCase } from "../../application/usecases/user/UpdateUser";
+import { GetUserUseCase } from "../../application/usecases/user/GetUser";
+type JwtPayload = { userId: number }; //これどこかでまとめるかも
 
 export class UserController {
 	private readonly errorHandler: ControllerErrorHandler;
@@ -20,7 +23,9 @@ export class UserController {
 		private findOrCreateUser: FindOrCreateUser,
 		private getUserStats: UserStats,
 		private getUserMatchHistory: UserMatchHistory,
-		private userRepository: IUserRepository
+		private userRepository: IUserRepository,
+		private updateUserUseCase: UpdateUserUseCase,
+		private getUserUseCase: GetUserUseCase
 	) {
 		this.errorHandler = new ControllerErrorHandler();
 	}
@@ -156,5 +161,42 @@ export class UserController {
 			return err(new UserIdRequiredError());
 		}
 		return ok(undefined);
+	}
+
+	public async handleChangeNickname(
+		req: FastifyRequest<{ Body: { nickname: string } }>,
+		rep: FastifyReply
+	) {
+		try {
+			const user = req.user as JwtPayload | undefined;
+			if (!user?.userId) {
+				return rep.code(401).send({ error: "Unauthorized" });
+			}
+
+			const nickname = (req.body?.nickname ?? "").trim();
+			// ここでバリデーションを入れる予定
+			if (!nickname) {
+				return rep.code(400).send({ error: "Nickname is required" });
+			}
+			if (nickname.length < 1 || nickname.length > 10) {
+				return rep.code(400).send({ error: "Nickname must be 1-10 characters" });
+			}
+			if (!/^[a-zA-Z0-9_-]+$/.test(nickname)) {
+				return rep.code(400).send({ error: "Nickname allows [a-zA-Z0-9_-] only" });
+			}
+
+			const updated = await this.updateUserUseCase.execute(user.userId, { name: nickname });
+			if (!updated) {
+				return rep.code(404).send({ error: "User not found" });
+			}
+			const savedname = await this.getUserUseCase.execute(user.userId);
+			if (!savedname) {
+				return rep.code(404).send({ error: "User not found" });
+			}
+			return rep.code(200).send({ ok: true, userId: user.userId, nickname: savedname.name });
+		} catch (error) {
+			console.error("Failed to change nickname", error);
+			return rep.code(500).send({ error: "Internal Server Error" });
+		}
 	}
 }

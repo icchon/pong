@@ -10,6 +10,7 @@ import Tournament from "../pages/tournament/index";
 import { MfaSetup } from "../features/mfa";
 
 import { UserProvider } from "./model/UserContext";
+import { NicknameChange } from "../features/online-menu";
 
 function App() {
 	return (
@@ -23,6 +24,7 @@ function App() {
 						<Route path="/local" element={<Local />} />
 						<Route path="/tournament" element={<Tournament />} />
 						<Route path="/settings/security" element={<MfaSetup />} />
+						<Route path="/settings/nickname" element={<NicknameChange />} />
 						<Route path="*" element={<Navigate to="/" replace />} />
 					</Route>
 				</Routes>
