@@ -60,7 +60,6 @@ export class GameService {
 		this.ball = this.initializeBall();
 		this.currentBallSpeed = this.gameSetting.ball_speed;
 
-
 		// トーナメント用broadcaster設定（ゲーム開始前に設定）
 		if (tournamentBroadcaster) {
 			this.tournamentBroadcaster = tournamentBroadcaster;
@@ -214,9 +213,8 @@ export class GameService {
 		this.currentBallSpeed = this.gameSetting.ball_speed;
 	}
 
-	private updateBallSpeed(): void
-	{
-		const dv:number = 1;
+	private updateBallSpeed(): void {
+		const dv: number = 1;
 		this.currentBallSpeed += dv;
 	}
 

@@ -533,7 +533,10 @@ export class RoomService {
 				if (!gameSettingsData) {
 					throw new Error(`Game settings not found for room ${updatedRoom.room_id}`);
 				}
-				const gameSetting = new GameSetting(updatedRoom.room_id, gameSettingsData.ball_speed);
+				const gameSetting = new GameSetting(
+					updatedRoom.room_id,
+					gameSettingsData.ball_speed
+				);
 
 				await this.gameManager.startNewGame(updatedMatch, gameSetting);
 			} catch (error) {
