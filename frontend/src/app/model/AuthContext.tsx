@@ -23,7 +23,7 @@ export function APIAuthProvider({ children }: Props) {
 	// コンテキストにセッションをセットする
 	const setSession = useCallback((session: Session) => {
 		setSessionState(session);
-		console.log("access token set", session?.accessToken);
+		// console.log("access token set", session?.accessToken);
 	}, []);
 
 	// ログアウト
@@ -77,7 +77,7 @@ export function APIAuthProvider({ children }: Props) {
 				clearTimeout(refreshTimeoutId);
 
 				if (!refreshRes.ok) {
-					console.error("Refresh token failed or expired. Logging out.");
+					// console.error("Refresh token failed or expired. Logging out.");
 					logout();
 					throw new Error("Session expired");
 				}
@@ -117,9 +117,9 @@ export function APIAuthProvider({ children }: Props) {
 			} catch (e) {
 				clearTimeout(timeoutId);
 				if (e instanceof DOMException && e.name === "AbortError") {
-					console.warn("Initial refresh request timed out.");
+					// console.warn("Initial refresh request timed out.");
 				} else {
-					console.error("Error during initial refresh:", e);
+					// console.error("Error during initial refresh:", e);
 				}
 			} finally {
 				// 認証確認が完了（成功でも失敗でも）
@@ -142,12 +142,12 @@ export function APIAuthProvider({ children }: Props) {
 	);
 
 	useEffect(() => {
-		console.log(
-			"AuthContext value updated. isAuthenticated:",
-			value.isAuthenticated,
-			"user:",
-			value.user
-		);
+		// console.log(
+		// 	"AuthContext value updated. isAuthenticated:",
+		// 	value.isAuthenticated,
+		// 	"user:",
+		// 	value.user
+		// );
 	}, [value]);
 
 	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

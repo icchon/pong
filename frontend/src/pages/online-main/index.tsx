@@ -57,7 +57,7 @@ const OnlineMain = () => {
 			await auth?.logout();
 			navigate("/");
 		} catch (error) {
-			console.error("Logout error:", error);
+			// console.error("Logout error:", error);
 			// エラーが発生してもホームにリダイレクト
 			navigate("/");
 		}

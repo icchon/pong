@@ -32,10 +32,10 @@ export function AuthByGoogle({ onClose }: AuthByGoogleProps) {
 		needsNickname: boolean;
 	}) => {
 		// needsNicknameの未使用エラーの対処
-		console.log("[Container] handleSuccess called.", needsNickname);
+		// console.log("[Container] handleSuccess called.", needsNickname);
 		try {
-			const result = await login(token);
-			console.log("ニックネーム要否：", result.needsNickname);
+			await login(token);
+			// console.log("ニックネーム要否：", result.needsNickname);
 			navigate("/home");
 		} catch {
 			handleClose();
