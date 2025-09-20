@@ -349,7 +349,10 @@ export class TournamentGameManager {
 		try {
 			// ゲーム設定を取得
 			const gameSettings = await this.gameSettingsRepository.findByRoomId(match.room_id);
-			const gameSetting = new GameSetting(gameSettings?.ball_speed || 10);
+			if (!gameSettings) {
+				throw new Error(`Game settings not found for room ${match.room_id}`);
+			}
+			const gameSetting = new GameSetting(match.room_id, gameSettings.ball_speed);
 			const players = await Promise.all(
 				match.participant_ids.map((id) => this.userRepository.findById(id))
 			);
@@ -1173,6 +1176,13 @@ export class TournamentGameManager {
 		const room = await this.roomRepository.findByRoomId(roomId);
 		if (!room) return;
 
+		// 実際のゲーム設定を取得
+		const gameSettingsData = await this.gameSettingsRepository.findByRoomId(roomId);
+		if (!gameSettingsData) {
+			throw new Error(`Game settings not found for room ${roomId}`);
+		}
+		const ballSpeed = gameSettingsData.ball_speed;
+
 		const roomStatusMessage = {
 			type: "room.status",
 			data: {
@@ -1184,7 +1194,7 @@ export class TournamentGameManager {
 				ownerId: room.owner_id?.toString(),
 				isRandom: room.is_random,
 				gameSettings: {
-					ballSpeed: 5,
+					ballSpeed: ballSpeed,
 				},
 			},
 		};

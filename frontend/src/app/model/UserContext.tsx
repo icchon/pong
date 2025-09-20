@@ -59,7 +59,7 @@ export function UserProvider({ children }: Props) {
 				throw new Error("Failed to fetch user data");
 			}
 		} catch (err) {
-			console.error("Error fetching user data:", err);
+			// console.error("Error fetching user data:", err);
 			setError(err instanceof Error ? err.message : "Failed to fetch user data");
 			setUser(null);
 		} finally {

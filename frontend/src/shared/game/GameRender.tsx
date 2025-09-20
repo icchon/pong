@@ -62,16 +62,16 @@ export const GameRender = ({
 			};
 			const success = send(message);
 			if (!success) {
-				console.error(
-					`${gameType.toUpperCase()} SURRENDER MESSAGE FAILED TO SEND - WebSocket not ready`
-				);
+				// console.error(
+				// 	`${gameType.toUpperCase()} SURRENDER MESSAGE FAILED TO SEND - WebSocket not ready`
+				// );
 				setSurrendering(false); // 失敗時はフラグをリセット
 			} else {
 				// 成功時は5秒後にフラグをリセット（ゲーム終了の通知が来るまでの時間稼ぎ）
 				setTimeout(() => setSurrendering(false), 5000);
 			}
 		} catch (error) {
-			console.error(`${gameType.toUpperCase()} SURRENDER SEND ERROR:`, error);
+			// console.error(`${gameType.toUpperCase()} SURRENDER SEND ERROR:`, error);
 			setSurrendering(false); // エラー時はフラグをリセット
 		}
 	}, [send, gameType, gameData, currentUserId, surrendering]);
@@ -252,7 +252,7 @@ export const GameRender = ({
 
 	// Render guards after all hooks
 	if (!send) {
-		console.error(`[GameRender] send function is not provided for ${gameType}!`);
+		// console.error(`[GameRender] send function is not provided for ${gameType}!`);
 		return <div>Error: Communication function is not available</div>;
 	}
 

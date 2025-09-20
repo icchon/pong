@@ -66,8 +66,10 @@ export class GameStartService {
 			// ゲームループを開始する
 			// ゲーム設定をDBから取得
 			const gameSettingsData = await this.gameSettingsRepository.findByRoomId(roomId);
-			const ballSpeed = gameSettingsData?.ball_speed || 10; // デフォルト値として10を使用
-			const gameSetting = new GameSetting(roomId, ballSpeed);
+			if (!gameSettingsData) {
+				throw new Error(`Game settings not found for room ${roomId}`);
+			}
+			const gameSetting = new GameSetting(roomId, gameSettingsData.ball_speed);
 			this.gameManager.startNewGame(match, gameSetting);
 
 			return ok(match);

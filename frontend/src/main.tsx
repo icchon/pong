@@ -7,8 +7,6 @@ import { APIAuthProvider } from "./app/model/AuthContext.tsx";
 import { WebSocketProvider } from "./shared/ws";
 
 createRoot(document.getElementById("root")!).render(
-	// Websocket通信のためコメントアウト(prodでは問題ないので、あくまで開発の時だけ)
-	// <StrictMode>
 	<BrowserRouter>
 		<APIAuthProvider>
 			<WebSocketProvider>
@@ -16,5 +14,4 @@ createRoot(document.getElementById("root")!).render(
 			</WebSocketProvider>
 		</APIAuthProvider>
 	</BrowserRouter>
-	// </StrictMode>
 );

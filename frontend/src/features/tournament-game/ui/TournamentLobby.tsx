@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "../../../app/model/UserContext";
 import { Title } from "../../../shared/ui/Title";
-import { NameDisplay } from "../../../entities/user/ui/NameDisplay";
+import { NameDisplay } from "../../../shared/ui/NameDisplay";
 import type { ClientMessage } from "../../../../../shared/types/events";
 import type { RoomStatusData } from "@pong/shared/types/room";
 import type { TournamentStatusData, TournamentBracketData } from "@pong/shared/types/tournament";
@@ -94,7 +94,7 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 				data: {},
 			});
 		} else {
-			console.warn("Cannot start tournament: userId or roomId is missing.");
+			// console.warn("Cannot start tournament: userId or roomId is missing.");
 		}
 	};
 
@@ -109,9 +109,9 @@ export const TournamentLobby: React.FC<TournamentLobbyProps> = ({
 			// 3秒後にready状態をリセット（実際のゲーム開始までのフィードバック）
 			setTimeout(() => setIsReady(false), 3000);
 		} else {
-			console.warn(
-				"Cannot send ready message: userId or roomId is missing, or already ready."
-			);
+			// console.warn(
+			// 	"Cannot send ready message: userId or roomId is missing, or already ready."
+			// );
 		}
 	};
 

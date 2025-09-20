@@ -1,11 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useGoogleAuth } from "../model/useGoogleAuth";
 import { GoogleLoginPopup } from "./GoogleLoginPopup";
 import { useNavigate } from "react-router-dom";
 
 //　modelとuiを結びつけるコンテナコンポーネント
 // useGoogleAuthを呼び出して、GoogleLoginPopupに渡す
-export function AuthByGoogle() {
+type AuthByGoogleProps = {
+	onClose?: () => void;
+};
+
+export function AuthByGoogle({ onClose }: AuthByGoogleProps) {
 	const [open, setOpen] = useState(true);
 	const { login } = useGoogleAuth();
 
@@ -14,6 +18,13 @@ export function AuthByGoogle() {
 		setOpen(false);
 		navigate("/home");
 	};
+
+	// openがfalseになったら親に通知
+	useEffect(() => {
+		if (!open && onClose) {
+			onClose();
+		}
+	}, [open, onClose]);
 	const handleSuccess = async ({
 		token,
 		needsNickname,
@@ -22,10 +33,10 @@ export function AuthByGoogle() {
 		needsNickname: boolean;
 	}) => {
 		// needsNicknameの未使用エラーの対処
-		console.log("[Container] handleSuccess called.", needsNickname);
+		// console.log("[Container] handleSuccess called.", needsNickname);
 		try {
-			const result = await login(token);
-			console.log("ニックネーム要否：", result.needsNickname);
+			await login(token);
+			// console.log("ニックネーム要否：", result.needsNickname);
 			navigate("/home");
 		} catch {
 			handleClose();

@@ -20,7 +20,7 @@ export const TournamentReady = ({
 
 	const handleReady = useCallback(() => {
 		if (!isConnected) {
-			console.error("[TournamentReady] Cannot send ready - not connected");
+			// console.error("[TournamentReady] Cannot send ready - not connected");
 			return;
 		}
 
