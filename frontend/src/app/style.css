@@ -19,9 +19,6 @@ body {
 	padding: 0;
 	position: relative;
 	overflow-x: hidden;
-	-webkit-overflow-scrolling: touch;
-	-webkit-font-smoothing: antialiased;
-	-moz-osx-font-smoothing: grayscale;
 }
 
 body::before {
@@ -59,12 +56,6 @@ body::before {
 	background:
 		linear-gradient(to bottom, rgba(0, 255, 136, 0.1), transparent 300px),
 		linear-gradient(to top, rgba(0, 255, 136, 0.1), transparent 300px), var(--background);
-}
-
-@media (max-width: 768px) {
-	.layout-container {
-		overflow-x: auto;
-	}
 }
 
 .layout-container::before {
@@ -239,16 +230,6 @@ body::before {
 		inset 0 0 20px rgba(0, 255, 136, 0.1);
 }
 
-@media (max-width: 768px) {
-	.holographic {
-		backdrop-filter: blur(5px);
-		border-radius: 6px;
-		box-shadow:
-			0 0 15px rgba(0, 255, 136, 0.15),
-			inset 0 0 15px rgba(0, 255, 136, 0.08);
-	}
-}
-
 @keyframes holographic-float {
 	0%,
 	100% {
@@ -279,57 +260,4 @@ body::before {
 .retro-accent-amber {
 	color: var(--retro-amber);
 	text-shadow: 0 0 10px var(--retro-amber);
-}
-
-/* Game Area Responsive Scaling */
-.game-area-wrapper {
-	width: 100vw;
-	max-width: 100%;
-	overflow-x: auto;
-	overflow-y: visible;
-	display: flex;
-	justify-content: center;
-	padding: 0 8px;
-}
-
-.game-area {
-	transform: scale(0.5);
-	transform-origin: top center;
-	margin-bottom: -320px;
-	flex-shrink: 0;
-}
-
-@media (max-width: 479px) {
-	.game-area {
-		transform: scale(calc(100vw / 600 * 0.8));
-		margin-bottom: calc(-800px * (1 - (100vw / 600 * 0.8)) + 10px);
-	}
-}
-
-@media (min-width: 480px) {
-	.game-area {
-		transform: scale(0.65);
-		margin-bottom: -280px;
-	}
-}
-
-@media (min-width: 640px) {
-	.game-area {
-		transform: scale(0.8);
-		margin-bottom: -160px;
-	}
-}
-
-@media (min-width: 768px) {
-	.game-area {
-		transform: scale(0.9);
-		margin-bottom: -80px;
-	}
-}
-
-@media (min-width: 1024px) {
-	.game-area {
-		transform: scale(1);
-		margin-bottom: 0;
-	}
 }
