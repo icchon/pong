@@ -30,14 +30,14 @@ const RightSidebar = () => {
 
 export const Layout = () => {
 	return (
-		<div className="layout-container flex flex-col md:flex-row">
-			<aside className="hidden md:flex md:flex-2 md:w-64 border-b md:border-b-0 md:border-r border-[var(--primary)]">
+		<div className="layout-container flex">
+			<aside className="flex-2 w-64 border-r border-[var(--primary)]">
 				<LeftSidebar />
 			</aside>
-			<main className="flex-1 md:flex-4 min-h-screen md:min-h-0">
+			<main className="flex-4">
 				<Outlet />
 			</main>
-			<aside className="hidden md:block md:flex-2 md:w-64 border-t md:border-t-0 md:border-l border-[var(--primary)] bg-[var(--background)]">
+			<aside className="flex-2 w-64 border-l border-[var(--primary)]">
 				<RightSidebar />
 			</aside>
 		</div>
