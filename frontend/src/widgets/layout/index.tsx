@@ -5,7 +5,6 @@ import { UserProfile } from "../user-profile/index"; // Import UserProfile
 const LeftSidebar = () => {
 	return (
 		<div className="left-sidebar">
-			<h2>Left Sidebar</h2>
 		</div>
 	);
 };
@@ -27,12 +26,10 @@ const RightSidebar = () => {
 				</>
 			);
 		}
-		return <p>Please log in</p>;
 	};
 
 	return (
 		<div className="right-sidebar">
-			<h2>Right Sidebar</h2>
 			{renderContent()}
 		</div>
 	);
