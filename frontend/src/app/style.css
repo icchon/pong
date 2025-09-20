@@ -333,3 +333,13 @@ body::before {
 		margin-bottom: 0;
 	}
 }
+
+/* Local Game Area - No Scaling */
+.local-game-area-container {
+	transform: none !important;
+	margin-bottom: 0 !important;
+}
+
+.local-game-area {
+	transform: none !important;
+}
