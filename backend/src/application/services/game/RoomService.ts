@@ -530,8 +530,10 @@ export class RoomService {
 				const gameSettingsData = await this.gameSettingsRepository.findByRoomId(
 					updatedRoom.room_id
 				);
-				const ballSpeed = gameSettingsData?.ball_speed || 10; // デフォルト値として10を使用
-				const gameSetting = new GameSetting(updatedRoom.room_id, ballSpeed);
+				if (!gameSettingsData) {
+					throw new Error(`Game settings not found for room ${updatedRoom.room_id}`);
+				}
+				const gameSetting = new GameSetting(updatedRoom.room_id, gameSettingsData.ball_speed);
 
 				await this.gameManager.startNewGame(updatedMatch, gameSetting);
 			} catch (error) {
