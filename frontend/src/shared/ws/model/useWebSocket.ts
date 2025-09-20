@@ -251,7 +251,6 @@ export const useWebSocket = (url?: string, options: WebSocketHookOptions = {}) =
 		// 	connectionStatus: state.connectionStatus,
 		// 	isConnected: state.isConnected,
 		// });
-
 		// No automatic reconnection logic at all
 		// Components should explicitly call connect() when they mount
 	}, [state.connectionStatus, state.isConnected]);
