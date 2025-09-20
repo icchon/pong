@@ -349,8 +349,8 @@ export const GameRender = ({
 				)
 			: true; // デュエルでは常にプレイ中とみなす
 
-	const titleText = gameType === "tournament" ? "TOURNAMENT PONG" : "PONG";
-	const statusText = gameType === "tournament" ? "TOURNAMENT STATUS" : "GAME STATUS";
+	// const titleText = gameType === "tournament" ? "TOURNAMENT PONG" : "PONG";
+	// const statusText = gameType === "tournament" ? "TOURNAMENT STATUS" : "GAME STATUS";
 
 	return (
 		<div className="w-full min-h-screen bg-[var(--background)] flex flex-col">
