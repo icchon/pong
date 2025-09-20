@@ -1,5 +1,5 @@
 import type { RoomStatusData } from "../../../../shared/types/room";
-import { NameDisplay } from "../../entities/user/ui/NameDisplay";
+import { NameDisplay } from "./NameDisplay";
 import { Title } from "../../shared/ui/Title";
 import { GameConfig } from "./GameConfig";
 

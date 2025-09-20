@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { GameConfig } from "../ui/GameConfig";
 import { useUser } from "../../app/model/UserContext";
 import { Title } from "../ui/Title";
-import { NameDisplay } from "../../entities/user/ui/NameDisplay";
+import { NameDisplay } from "../ui/NameDisplay";
 import type { ClientMessage } from "@pong/shared/types/events";
 import type { RoomStatusData } from "@pong/shared/types/room";
 import type {
