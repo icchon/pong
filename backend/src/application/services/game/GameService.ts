@@ -216,7 +216,7 @@ export class GameService {
 
 	private updateBallSpeed(): void
 	{
-		const dv:number = 0.5;
+		const dv:number = 1;
 		this.currentBallSpeed += dv;
 	}
 
