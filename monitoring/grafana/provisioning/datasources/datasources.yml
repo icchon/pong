@@ -11,3 +11,9 @@ datasources:
       tlsSkipVerify: true
       queryTimeout: 60s
       timeInterval: 15s
+
+  - name: VictoriaMetrics (cold)
+    type: prometheus
+    access: proxy
+    url: http://victoria:8428
+    editable: false
