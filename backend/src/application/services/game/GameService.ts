@@ -29,6 +29,7 @@ export class GameService {
 	private player2Paddle: { x: number; y: number };
 	private player1Score: number;
 	private player2Score: number;
+	private currentBallSpeed: number;
 
 	// プレイヤーの入力状態
 	private player1MoveDirection: "left" | "right" | "none" = "none";
@@ -57,6 +58,8 @@ export class GameService {
 		this.players = players;
 		this.gameSetting = gameSetting;
 		this.ball = this.initializeBall();
+		this.currentBallSpeed = this.gameSetting.ball_speed;
+
 
 		// トーナメント用broadcaster設定（ゲーム開始前に設定）
 		if (tournamentBroadcaster) {
@@ -179,8 +182,8 @@ export class GameService {
 		const radians = (angle * Math.PI) / 180;
 
 		// 角度から方向ベクトルを計算
-		const x = Math.cos(radians) * this.gameSetting.ball_speed;
-		const y = Math.sin(radians) * this.gameSetting.ball_speed;
+		const x = Math.cos(radians);
+		const y = Math.sin(radians);
 
 		return { x, y };
 	}
@@ -208,6 +211,13 @@ export class GameService {
 		const direction = this.getRandomDirection();
 		this.ball.direction.x = direction.x;
 		this.ball.direction.y = direction.y;
+		this.currentBallSpeed = this.gameSetting.ball_speed;
+	}
+
+	private updateBallSpeed(): void
+	{
+		const dv:number = 0.5;
+		this.currentBallSpeed += dv;
 	}
 
 	public async updateState(deltaTime: number): Promise<void> {
@@ -238,8 +248,8 @@ export class GameService {
 			);
 		}
 
-		this.ball.pos.x += this.ball.direction.x * dt;
-		this.ball.pos.y += this.ball.direction.y * dt;
+		this.ball.pos.x += this.ball.direction.x * dt * this.currentBallSpeed;
+		this.ball.pos.y += this.ball.direction.y * dt * this.currentBallSpeed;
 
 		if (
 			this.ball.pos.x <= 0 ||
@@ -263,8 +273,9 @@ export class GameService {
 			ball.pos.x < p1Paddle.x + GameService.PADDLE_WIDTH;
 
 		if (p1YCheck && p1XCheck) {
-			this.ball.direction.y = this.gameSetting.ball_speed; // 下向きに跳ね返す（設定速度で正の値）
+			this.ball.direction.y *= -1; // 下向きに跳ね返す（設定速度で正の値）
 			this.ball.pos.y = p1Paddle.y + GameService.PADDLE_HEIGHT + 1; // パドルの下に配置
+			this.updateBallSpeed();
 		}
 
 		// Player2パドル（下側）との衝突判定詳細チェック
@@ -277,8 +288,9 @@ export class GameService {
 			ball.pos.x < p2Paddle.x + GameService.PADDLE_WIDTH;
 
 		if (p2YCheck && p2XCheck) {
-			this.ball.direction.y = -this.gameSetting.ball_speed; // 上向きに跳ね返す（設定速度で負の値）
+			this.ball.direction.y *= -1; // 上向きに跳ね返す（設定速度で負の値）
 			this.ball.pos.y = p2Paddle.y - GameService.BALL_SIZE - 1; // パドルの上に配置
+			this.updateBallSpeed();
 		}
 
 		// スコアリング判定を衝突判定の後に行う
