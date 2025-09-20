@@ -12,7 +12,7 @@ export function AuthByGoogle() {
 	const navigate = useNavigate();
 	const handleClose = () => {
 		setOpen(false);
-		navigate(-1);
+		navigate("/home");
 	};
 	const handleSuccess = async ({
 		token,
