@@ -4,6 +4,7 @@ export type ButtonProps = {
 	variant?: "primary" | "secondary" | "ghost";
 	disabled?: boolean;
 	icon?: React.ReactNode;
+	className?: string;
 };
 
 export const Button = ({
@@ -12,6 +13,7 @@ export const Button = ({
 	variant = "primary",
 	disabled = false,
 	icon,
+	className = "",
 }: ButtonProps) => {
 	const baseClasses =
 		"rounded-md items-center flex justify-center text-base my-3 orbitron-400 transition-all duration-300";
@@ -25,9 +27,10 @@ export const Button = ({
 
 	return (
 		<button
-			className={`${baseClasses} ${variant && variantClasses[variant]}`}
+			className={`${baseClasses} ${variant && variantClasses[variant]} ${className}`}
 			onClick={onClick}
 			disabled={disabled}
+			type="button"
 		>
 			{icon && <span className="mr-2">{icon}</span>}
 			{text}
