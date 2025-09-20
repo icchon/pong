@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "../../../app/model/UserContext";
 import { Title } from "../../../shared/ui/Title";
-import { NameDisplay } from "../../../entities/user/ui/NameDisplay";
+import { NameDisplay } from "../../../shared/ui/NameDisplay";
 import type { ClientMessage } from "../../../../../shared/types/events";
 import type { RoomStatusData } from "@pong/shared/types/room";
 import type { TournamentStatusData, TournamentBracketData } from "@pong/shared/types/tournament";

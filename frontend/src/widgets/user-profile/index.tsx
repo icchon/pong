@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { NameDisplay } from "../../entities/user/ui/NameDisplay";
+import { NameDisplay } from "../../shared/ui/NameDisplay";
 import { UserStatsPopup } from "../user-stats";
 import { Button } from "../../shared/ui/Button";
 import { useUser } from "../../app/model/UserContext";

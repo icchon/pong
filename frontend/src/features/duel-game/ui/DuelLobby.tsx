@@ -5,7 +5,7 @@ import { useUser } from "../../../app/model/UserContext";
 import { Title } from "../../../shared/ui/Title";
 import { useDuelLobby } from "../model/useDuelLobby";
 import { Button } from "../../../shared/ui/Button";
-import { NameDisplay } from "../../../entities/user/ui/NameDisplay";
+import { NameDisplay } from "../../../shared/ui/NameDisplay";
 import type { ClientMessage } from "../../../../../shared/types/events";
 
 interface DuelLobbyProps {

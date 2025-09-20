@@ -3,11 +3,7 @@ import { useUser } from "../../app/model/UserContext";
 import { UserProfile } from "../user-profile/index"; // Import UserProfile
 
 const LeftSidebar = () => {
-	return (
-		<div className="left-sidebar">
-			<h2>Left Sidebar</h2>
-		</div>
-	);
+	return <div className="left-sidebar"></div>;
 };
 
 const RightSidebar = () => {
@@ -27,15 +23,9 @@ const RightSidebar = () => {
 				</>
 			);
 		}
-		return <p>Please log in</p>;
 	};
 
-	return (
-		<div className="right-sidebar">
-			<h2>Right Sidebar</h2>
-			{renderContent()}
-		</div>
-	);
+	return <div className="right-sidebar">{renderContent()}</div>;
 };
 
 export const Layout = () => {
