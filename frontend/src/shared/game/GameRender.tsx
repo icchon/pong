@@ -4,6 +4,7 @@ import type { GameRenderData } from "@pong/shared/types/game";
 import type { ClientMessage } from "@pong/shared/types/events";
 
 const GAME_WIDTH = 600;
+const GAME_HEIGHT = 800;
 const PADDLE_HEIGHT = 15;
 const PADDLE_WIDTH = 100;
 const BALL_SIZE = 15;
@@ -292,7 +293,7 @@ export const GameRender = ({
 		bottomPlayer = {
 			...currentPlayer,
 			// サーバーから送られてくるY座標に関係なく、画面下部に配置
-			y: 800 - 15 * 2, // GAME_HEIGHT - PADDLE_HEIGHT * 2
+			y: GAME_HEIGHT - PADDLE_HEIGHT * 2, // 画面下部に配置
 		};
 
 		if (opponentPlayer) {
@@ -300,7 +301,7 @@ export const GameRender = ({
 			topPlayer = {
 				...opponentPlayer,
 				// サーバーから送られてくるY座標に関係なく、画面上部に配置
-				y: 15, // PADDLE_HEIGHT
+				y: PADDLE_HEIGHT, // 画面上部に配置
 			};
 		} else {
 			topPlayer = bottomPlayer; // フォールバック
@@ -324,10 +325,10 @@ export const GameRender = ({
 
 		if (isCurrentPlayerServerTop) {
 			// 現在のユーザーがサーバー側では上側だが、画面では下側に表示される
-			// ボール位置をY軸反転 (800 - y)
+			// ボール位置をY軸反転 (GAME_HEIGHT - y)
 			return {
 				x: ball.pos.x,
-				y: 800 - ball.pos.y,
+				y: GAME_HEIGHT - ball.pos.y,
 			};
 		} else {
 			// 現在のユーザーがサーバー側でも下側なので、ボール位置はそのまま
@@ -352,206 +353,143 @@ export const GameRender = ({
 	const statusText = gameType === "tournament" ? "TOURNAMENT STATUS" : "GAME STATUS";
 
 	return (
-		<div className="flex flex-col justify-center items-center w-full h-screen bg-[var(--background)] px-4">
-			<div className="w-full max-w-4xl">
-				<div className="text-center mb-4">
-					<h1 className="text-3xl font-bold text-[var(--primary)] orbitron-400">
-						{titleText}
-					</h1>
-					{gameType === "tournament" && (
-						<div className="text-lg text-[var(--secondary)] orbitron-400 mt-2">
-							{isCurrentUserPlaying ? "Match in Progress" : "SPECTATING MATCH"}
+		<div className="w-full min-h-screen bg-[var(--background)] flex flex-col">
+			<div className="flex flex-col items-center px-2 py-1 flex-1">
+				<div className="text-center mb-2 sm:mb-4 w-full">
+					{/* Score Display */}
+					<div className="flex justify-between items-center max-w-lg mx-auto bg-black/30 rounded-lg px-4 py-3 border border-[var(--primary)]/30">
+						<div className="text-center">
+							<div className="text-xs sm:text-sm text-[var(--secondary)] orbitron-400 mb-1">
+								{topPlayer.name}
+							</div>
+							<div className="text-2xl sm:text-3xl md:text-4xl font-bold text-[var(--secondary)] orbitron-500">
+								{topPlayer.score}
+							</div>
 						</div>
-					)}
-					{!isCurrentUserPlaying && gameType === "tournament" && (
-						<div className="text-base text-[var(--accent)] orbitron-400 mt-1 font-bold animate-pulse">
-							You are watching this match
+						<div className="text-lg sm:text-xl md:text-2xl font-bold text-[var(--primary)] orbitron-400 px-2">
+							VS
+						</div>
+						<div className="text-center">
+							<div className="text-xs sm:text-sm text-[var(--primary)] orbitron-400 mb-1">
+								YOU
+							</div>
+							<div className="text-2xl sm:text-3xl md:text-4xl font-bold text-[var(--primary)] orbitron-500">
+								{bottomPlayer.score}
+							</div>
+						</div>
+					</div>
+
+					{gameType === "tournament" && !isCurrentUserPlaying && (
+						<div className="text-sm text-[var(--accent)] orbitron-400 mt-2 font-bold animate-pulse">
+							SPECTATING
 						</div>
 					)}
 				</div>
 
-				<div
-					className="game-area mx-auto"
-					style={{
-						width: GAME_WIDTH,
-						height: 800,
-						position: "relative",
-						overflow: "hidden",
-						backgroundColor: "var(--background)",
-						border: "4px solid var(--primary)",
-						borderRadius: "8px",
-					}}
-				>
-					{/* Countdown Overlay */}
-					{showCountdown && countdown !== null && (
-						<div
-							className="countdown-overlay"
-							style={{
-								position: "absolute",
-								top: 0,
-								left: 0,
-								right: 0,
-								bottom: 0,
-								backgroundColor: "rgba(0, 0, 0, 0.7)",
-								display: "flex",
-								alignItems: "center",
-								justifyContent: "center",
-								zIndex: 50,
-								borderRadius: "4px",
-							}}
-						>
+				<div className="game-area-wrapper">
+					<div
+						className="game-area"
+						style={{
+							width: GAME_WIDTH,
+							height: GAME_HEIGHT,
+							position: "relative",
+							overflow: "hidden",
+							backgroundColor: "var(--background)",
+							border: "2px solid var(--primary)",
+							borderRadius: "8px",
+						}}
+					>
+						{/* Countdown Overlay */}
+						{showCountdown && countdown !== null && (
 							<div
-								className="countdown-text orbitron-400 font-bold animate-pulse"
+								className="countdown-overlay"
 								style={{
-									fontSize: countdown === "Go" ? "72px" : "120px",
-									color: countdown === "Go" ? "var(--accent)" : "var(--primary)",
-									textShadow: "0 0 20px currentColor",
+									position: "absolute",
+									top: 0,
+									left: 0,
+									right: 0,
+									bottom: 0,
+									backgroundColor: "rgba(0, 0, 0, 0.7)",
+									display: "flex",
+									alignItems: "center",
+									justifyContent: "center",
+									zIndex: 50,
+									borderRadius: "4px",
 								}}
 							>
-								{countdown}
+								<div
+									className="countdown-text orbitron-400 font-bold animate-pulse"
+									style={{
+										fontSize: countdown === "Go" ? "72px" : "120px",
+										color:
+											countdown === "Go" ? "var(--accent)" : "var(--primary)",
+										textShadow: "0 0 20px currentColor",
+									}}
+								>
+									{countdown}
+								</div>
 							</div>
-						</div>
-					)}
-					{/* Opponent Player Paddle */}
-					<div
-						className="paddle opponent-paddle"
-						key={`opponent-${topPlayer.x}-${topPlayer.y}`}
-						style={{
-							top: `${topPlayer.y}px`,
-							left: `${topPlayer.x}px`,
-							width: `${PADDLE_WIDTH}px`,
-							height: `${PADDLE_HEIGHT}px`,
-							position: "absolute",
-							backgroundColor: "var(--secondary)",
-							border: "3px solid var(--primary)",
-							borderRadius: "4px",
-							zIndex: 10,
-							boxShadow: "0 0 15px var(--secondary)",
-						}}
-						title={`${topPlayer.name}: (${topPlayer.x}, ${topPlayer.y})`}
-					>
+						)}
+						{/* Opponent Player Paddle */}
 						<div
+							className="paddle opponent-paddle"
+							key={`opponent-${topPlayer.x}-${topPlayer.y}`}
 							style={{
-								color: "var(--background)",
-								fontSize: "10px",
-								textAlign: "center",
-								fontWeight: "bold",
-								marginTop: "1px",
+								top: `${topPlayer.y}px`,
+								left: `${topPlayer.x}px`,
+								width: `${PADDLE_WIDTH}px`,
+								height: `${PADDLE_HEIGHT}px`,
+								position: "absolute",
+								backgroundColor: "var(--secondary)",
+								border: "3px solid var(--primary)",
+								borderRadius: "4px",
+								zIndex: 10,
+								boxShadow: "0 0 15px var(--secondary)",
 							}}
-						>
-							{topPlayer.name}
-						</div>
-					</div>
-					{/* Current Player (You) Paddle */}
-					<div
-						className="paddle current-player-paddle"
-						key={`current-${bottomPlayer.x}-${bottomPlayer.y}`}
-						style={{
-							top: `${bottomPlayer.y}px`,
-							left: `${bottomPlayer.x}px`,
-							width: `${PADDLE_WIDTH}px`,
-							height: `${PADDLE_HEIGHT}px`,
-							position: "absolute",
-							backgroundColor: "var(--primary)",
-							border: "3px solid var(--secondary)",
-							borderRadius: "4px",
-							zIndex: 10,
-							boxShadow: "0 0 15px var(--primary)",
-						}}
-						title={`${bottomPlayer.name} (You): (${bottomPlayer.x}, ${bottomPlayer.y})`}
-					>
+							title={`${topPlayer.name}: (${topPlayer.x}, ${topPlayer.y})`}
+						/>
+						{/* Current Player (You) Paddle */}
 						<div
+							className="paddle current-player-paddle"
+							key={`current-${bottomPlayer.x}-${bottomPlayer.y}`}
 							style={{
-								color: "var(--background)",
-								fontSize: "10px",
-								textAlign: "center",
-								fontWeight: "bold",
-								marginTop: "1px",
+								top: `${bottomPlayer.y}px`,
+								left: `${bottomPlayer.x}px`,
+								width: `${PADDLE_WIDTH}px`,
+								height: `${PADDLE_HEIGHT}px`,
+								position: "absolute",
+								backgroundColor: "var(--primary)",
+								border: "3px solid var(--secondary)",
+								borderRadius: "4px",
+								zIndex: 10,
+								boxShadow: "0 0 15px var(--primary)",
 							}}
-						>
-							YOU
-						</div>
-					</div>
-					{/* Ball */}
-					<div
-						className="ball"
-						key={`ball-${transformedBallPos.x}-${transformedBallPos.y}`}
-						style={{
-							left: `${transformedBallPos.x}px`,
-							top: `${transformedBallPos.y}px`,
-							width: `${BALL_SIZE}px`,
-							height: `${BALL_SIZE}px`,
-							position: "absolute",
-							backgroundColor: "var(--secondary)",
-							borderRadius: "50%",
-							border: "2px solid var(--primary)",
-							boxShadow: "0 0 10px var(--secondary)",
-						}}
-						title={`Ball: (${transformedBallPos.x}, ${transformedBallPos.y}) [Original: (${gameData.ball.pos.x}, ${gameData.ball.pos.y})]`}
-					/>
-
-					<div
-						style={{
-							position: "absolute",
-							top: 10,
-							left: 10,
-							color: "var(--primary)",
-							zIndex: 20,
-							backgroundColor: "rgba(10, 10, 24, 0.9)",
-							padding: "12px",
-							borderRadius: "8px",
-							border: "1px solid var(--primary)",
-							fontFamily: "Orbitron, sans-serif",
-							fontSize: "14px",
-						}}
-					>
+							title={`${bottomPlayer.name} (You): (${bottomPlayer.x}, ${bottomPlayer.y})`}
+						/>
+						{/* Ball */}
 						<div
+							className="ball"
+							key={`ball-${transformedBallPos.x}-${transformedBallPos.y}`}
 							style={{
-								color: "var(--secondary)",
-								fontWeight: "bold",
-								marginBottom: "8px",
+								left: `${transformedBallPos.x}px`,
+								top: `${transformedBallPos.y}px`,
+								width: `${BALL_SIZE}px`,
+								height: `${BALL_SIZE}px`,
+								position: "absolute",
+								backgroundColor: "var(--secondary)",
+								borderRadius: "50%",
+								border: "2px solid var(--primary)",
+								boxShadow: "0 0 10px var(--secondary)",
 							}}
-						>
-							{statusText}
-						</div>
-						Connection:{" "}
-						{isConnected ? (
-							<span style={{ color: "var(--primary)" }}>ONLINE</span>
-						) : (
-							<span style={{ color: "#ff4444" }}>OFFLINE</span>
-						)}{" "}
-						<br />
-						<div
-							style={{
-								color: "var(--secondary)",
-								fontWeight: "bold",
-								margin: "8px 0 4px 0",
-							}}
-						>
-							SCORE
-						</div>
-						{topPlayer.name}:{" "}
-						<span style={{ color: "var(--secondary)" }}>{topPlayer.score}</span> <br />
-						{bottomPlayer.name}
-						{isCurrentUserPlaying ? " (You)" : ""}:{" "}
-						<span style={{ color: "var(--secondary)" }}>{bottomPlayer.score}</span>{" "}
-						<br />
+							title={`Ball: (${transformedBallPos.x}, ${transformedBallPos.y}) [Original: (${gameData.ball.pos.x}, ${gameData.ball.pos.y})]`}
+						/>
 					</div>
 				</div>
 
-				<div className="mt-4 flex flex-col gap-4">
+				<div className="mt-1 w-full max-w-[90vw] sm:max-w-[450px] md:max-w-[540px] lg:max-w-[600px] px-4">
 					{isCurrentUserPlaying ? (
 						<>
-							<div className="flex gap-4 justify-center">
-								<Button
-									text={surrendering ? "Surrendering..." : "Surrender"}
-									disabled={surrendering}
-									onClick={() => {
-										handleSurrender();
-									}}
-								/>
-							</div>
-							<div className="flex gap-4 justify-center">
+							<div className="grid grid-cols-2 gap-2 mb-1">
 								<Button
 									text="← Left"
 									onClick={() => {
@@ -565,13 +503,24 @@ export const GameRender = ({
 									}}
 								/>
 							</div>
-							<div className="text-center text-sm text-[var(--primary)] orbitron-400">
+							<div className="text-center text-xs text-[var(--primary)] orbitron-400 mb-1">
 								Use Arrow Keys or Buttons to Control Paddle
+							</div>
+							<div className="flex justify-center">
+								<button
+									className="text-xs text-[var(--secondary)] orbitron-400 hover:text-[var(--primary)] transition-colors duration-200 opacity-70 hover:opacity-100"
+									disabled={surrendering}
+									onClick={() => {
+										handleSurrender();
+									}}
+								>
+									{surrendering ? "Surrendering..." : "Surrender"}
+								</button>
 							</div>
 						</>
 					) : (
 						<div className="text-center">
-							<div className="text-lg text-[var(--secondary)] orbitron-400">
+							<div className="text-base text-[var(--secondary)] orbitron-400">
 								{gameType === "tournament" ? "You are spectating this match" : ""}
 							</div>
 						</div>
