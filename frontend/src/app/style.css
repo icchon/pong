@@ -19,6 +19,9 @@ body {
 	padding: 0;
 	position: relative;
 	overflow-x: hidden;
+	-webkit-overflow-scrolling: touch;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
 }
 
 body::before {
@@ -30,7 +33,6 @@ body::before {
 	height: 100vh;
 	background-image: radial-gradient(circle, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
 	background-size: 4px 4px;
-	animation: subtle-noise 2s infinite;
 	pointer-events: none;
 	z-index: -1;
 }
@@ -59,6 +61,12 @@ body::before {
 		linear-gradient(to top, rgba(0, 255, 136, 0.1), transparent 300px), var(--background);
 }
 
+@media (max-width: 768px) {
+	.layout-container {
+		overflow-x: auto;
+	}
+}
+
 .layout-container::before {
 	content: "";
 	position: absolute;
@@ -78,7 +86,6 @@ body::before {
 	transform-origin: bottom;
 	z-index: 1;
 	pointer-events: none;
-	animation: tron-grid 12s ease-in-out infinite alternate;
 }
 
 @keyframes tron-grid {
@@ -117,7 +124,6 @@ body::before {
 	transform-origin: top;
 	z-index: 0;
 	pointer-events: none;
-	animation: scanlines 8s linear infinite;
 }
 
 @keyframes scanlines {
@@ -171,7 +177,6 @@ body::before {
 		0 0,
 		2px 2px;
 	opacity: 0.6;
-	animation: noise 0.3s infinite;
 	pointer-events: none;
 	z-index: 2;
 }
@@ -232,7 +237,16 @@ body::before {
 	box-shadow:
 		0 0 20px rgba(0, 255, 136, 0.2),
 		inset 0 0 20px rgba(0, 255, 136, 0.1);
-	animation: holographic-float 6s ease-in-out infinite;
+}
+
+@media (max-width: 768px) {
+	.holographic {
+		backdrop-filter: blur(5px);
+		border-radius: 6px;
+		box-shadow:
+			0 0 15px rgba(0, 255, 136, 0.15),
+			inset 0 0 15px rgba(0, 255, 136, 0.08);
+	}
 }
 
 @keyframes holographic-float {
@@ -265,4 +279,67 @@ body::before {
 .retro-accent-amber {
 	color: var(--retro-amber);
 	text-shadow: 0 0 10px var(--retro-amber);
+}
+
+/* Game Area Responsive Scaling */
+.game-area-wrapper {
+	width: 100vw;
+	max-width: 100%;
+	overflow-x: auto;
+	overflow-y: visible;
+	display: flex;
+	justify-content: center;
+	padding: 0 8px;
+}
+
+.game-area {
+	transform: scale(0.5);
+	transform-origin: top center;
+	margin-bottom: -320px;
+	flex-shrink: 0;
+}
+
+@media (max-width: 479px) {
+	.game-area {
+		transform: scale(calc(100vw / 600 * 0.8));
+		margin-bottom: calc(-800px * (1 - (100vw / 600 * 0.8)) + 10px);
+	}
+}
+
+@media (min-width: 480px) {
+	.game-area {
+		transform: scale(0.65);
+		margin-bottom: -280px;
+	}
+}
+
+@media (min-width: 640px) {
+	.game-area {
+		transform: scale(0.8);
+		margin-bottom: -160px;
+	}
+}
+
+@media (min-width: 768px) {
+	.game-area {
+		transform: scale(0.9);
+		margin-bottom: -80px;
+	}
+}
+
+@media (min-width: 1024px) {
+	.game-area {
+		transform: scale(1);
+		margin-bottom: 0;
+	}
+}
+
+/* Local Game Area - No Scaling */
+.local-game-area-container {
+	transform: none !important;
+	margin-bottom: 0 !important;
+}
+
+.local-game-area {
+	transform: none !important;
 }

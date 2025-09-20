@@ -47,7 +47,7 @@ export function useMfaSetup() {
 		try {
 			await verifyMfaSetup(authFetch, code);
 			setEnabled(true);
-			setMsg("2FAが有効になりました");
+			setMsg("2FAが有効になりました。6桁コードを入力してください。");
 		} catch (error) {
 			setMsg(`検証に失敗しました: ${toMsg(error)}`);
 		} finally {

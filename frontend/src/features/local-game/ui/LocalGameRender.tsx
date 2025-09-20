@@ -21,7 +21,7 @@ export const LocalGameRender = ({
 
 	const renderGameField = () => (
 		<div
-			className="game-area"
+			className="local-game-area"
 			style={{
 				width: DEFAULT_SETTINGS.gameWidth,
 				height: DEFAULT_SETTINGS.gameHeight,
@@ -222,9 +222,9 @@ export const LocalGameRender = ({
 	);
 
 	return (
-		<div className="flex gap-6 items-start justify-center">
+		<div className="flex flex-col lg:flex-row gap-6 items-start justify-center">
 			{/* Left Sidebar with Controls */}
-			<div className="flex flex-col gap-4 w-56">
+			<div className="flex flex-col gap-4 w-full lg:w-56">
 				{/* Game Controls */}
 				<div className="border-1 rounded-md p-4 orbitron-500">
 					<h3 className="text-sm font-bold mb-3 text-[var(--secondary)]">CONTROLS</h3>
@@ -282,7 +282,9 @@ export const LocalGameRender = ({
 			</div>
 
 			{/* Game Field */}
-			<div>{renderGameField()}</div>
+			<div className="game-area-wrapper">
+				<div className="local-game-area-container">{renderGameField()}</div>
+			</div>
 		</div>
 	);
 };

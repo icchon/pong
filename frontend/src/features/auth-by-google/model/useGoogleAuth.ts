@@ -15,14 +15,14 @@ export function useGoogleAuth() {
 		});
 		if (!res.ok) throw new Error(`HTTP ${res.status}`);
 		const data: AuthResult = await res.json();
-		console.log("Data received from /api/auth/google:", data);
+		// console.log("Data received from /api/auth/google:", data);
 
 		// AuthContextにもセット
 		setSession({
 			accessToken: data.accessToken,
 			user: data.user,
 		});
-		console.log("session set");
+		// console.log("session set");
 		return data;
 	}
 	return { login };

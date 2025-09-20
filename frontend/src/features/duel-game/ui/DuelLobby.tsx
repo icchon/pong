@@ -5,7 +5,7 @@ import { useUser } from "../../../app/model/UserContext";
 import { Title } from "../../../shared/ui/Title";
 import { useDuelLobby } from "../model/useDuelLobby";
 import { Button } from "../../../shared/ui/Button";
-import { NameDisplay } from "../../../entities/user/ui/NameDisplay";
+import { NameDisplay } from "../../../shared/ui/NameDisplay";
 import type { ClientMessage } from "../../../../../shared/types/events";
 
 interface DuelLobbyProps {
@@ -48,8 +48,8 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({
 				data: {},
 			});
 		} else {
-			console.warn("Cannot send ready message: userId or roomId is missing.");
-			console.warn("DEBUG: Missing values - userId:", user?.user_id, "roomId:", roomId);
+			// console.warn("Cannot send ready message: userId or roomId is missing.");
+			// console.warn("DEBUG: Missing values - userId:", user?.user_id, "roomId:", roomId);
 		}
 	};
 
