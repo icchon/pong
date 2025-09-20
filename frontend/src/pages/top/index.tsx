@@ -21,6 +21,10 @@ const Home = () => {
 		navigate("/local");
 	};
 
+	const handleLoginPopupClose = () => {
+		setIsLoginPopupOpen(false);
+	};
+
 	return (
 		<div className="flex flex-col justify-center items-center h-screen">
 			<MenuContainer
@@ -30,7 +34,7 @@ const Home = () => {
 					{ text: "ONLINE MATCH", onClick: handleOnlineMatchClick },
 				]}
 			/>
-			{isLoginPopupOpen && <AuthByGoogle />}
+			{isLoginPopupOpen && <AuthByGoogle onClose={handleLoginPopupClose} />}
 		</div>
 	);
 };
