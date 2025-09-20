@@ -88,8 +88,8 @@ export const GameLobby: React.FC<GameLobbyProps> = ({
 				data: {},
 			});
 		} else {
-			console.warn(`Cannot send ${gameType} ready message: userId or roomId is missing.`);
-			console.warn("DEBUG: Missing values - userId:", user?.user_id, "roomId:", roomId);
+			// console.warn(`Cannot send ${gameType} ready message: userId or roomId is missing.`);
+			// console.warn("DEBUG: Missing values - userId:", user?.user_id, "roomId:", roomId);
 		}
 	};
 

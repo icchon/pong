@@ -37,13 +37,13 @@ export const GameConfig = ({
 	const handleSpeedSelect = (speed: "slow" | "normal" | "fast") => {
 		// ランダムマッチでは設定変更不可
 		if (isRandom) {
-			console.log("Cannot change settings in random match");
+			// console.log("Cannot change settings in random match");
 			return;
 		}
 
 		// オーナー以外は設定変更不可
 		if (!isOwner) {
-			console.log("Only room owner can change settings");
+			// console.log("Only room owner can change settings");
 			return;
 		}
 
@@ -72,7 +72,7 @@ export const GameConfig = ({
 				},
 			};
 			onSettingsChange(message);
-			console.log(`Settings updated: ball speed ${ballSpeed}`);
+			// console.log(`Settings updated: ball speed ${ballSpeed}`);
 		}
 	};
 

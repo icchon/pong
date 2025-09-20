@@ -39,14 +39,14 @@ export const useUserStats = (userId?: number, gameType = "duel") => {
 
 		try {
 			const url = `/api/users/${targetUserId}/stats?game_type=${gameType}`;
-			console.log(`[useUserStats] Fetching: ${url}`);
+			// console.log(`[useUserStats] Fetching: ${url}`);
 
 			const response = await authFetch(url);
 			if (!response.ok) {
 				throw new Error(`Failed to fetch user stats: ${response.status}`);
 			}
 			const data = await response.json();
-			console.log(`[useUserStats] Response:`, data);
+			// console.log(`[useUserStats] Response:`, data);
 			setStats(data);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Failed to fetch stats");
@@ -79,14 +79,14 @@ export const useUserMatchHistory = (userId?: number, gameType = "duel", page = 1
 
 		try {
 			const url = `/api/users/${targetUserId}/matches?game_type=${gameType}&page=${page}&limit=${limit}`;
-			console.log(`[useUserMatchHistory] Fetching: ${url}`);
+			// console.log(`[useUserMatchHistory] Fetching: ${url}`);
 
 			const response = await authFetch(url);
 			if (!response.ok) {
 				throw new Error(`Failed to fetch match history: ${response.status}`);
 			}
 			const data = await response.json();
-			console.log(`[useUserMatchHistory] Response:`, data);
+			// console.log(`[useUserMatchHistory] Response:`, data);
 			setMatchHistory(data);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Failed to fetch match history");

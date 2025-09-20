@@ -55,7 +55,7 @@ export const useTournamentJoinPopup = ({
 				onClose();
 			} catch (e) {
 				const errorMessage = e instanceof Error ? e.message : "An unknown error occurred";
-				console.error("API call failed:", errorMessage);
+				// console.error("API call failed:", errorMessage);
 				setError(errorMessage);
 			} finally {
 				setIsLoading(false);
