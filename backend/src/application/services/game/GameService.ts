@@ -41,7 +41,7 @@ export class GameService {
 	private static readonly PADDLE_HEIGHT = 15;
 	private static readonly PADDLE_WIDTH = 100;
 	private static readonly BALL_SIZE = 15;
-	private static readonly WINNING_SCORE = 10;
+	private static readonly WINNING_SCORE = 3;
 	private static readonly PADDLE_SPEED = 10;
 
 	constructor(
